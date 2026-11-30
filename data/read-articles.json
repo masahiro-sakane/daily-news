@@ -177,142 +177,6 @@
       "feedName": "クラスメソッド開発ブログ"
     },
     {
-      "id": "82d556f4205c4e24fa8bc1a5859ce86e38018b9eaf7530417905d0280026b6fb",
-      "title": "aws updateコマンドでmacOSとCloudShell環境をアップデートして違いを見てみた",
-      "url": "https://dev.classmethod.jp/articles/check-aws-update-diff/",
-      "description": "aws updateコマンドを使って実際にバージョンアップしてみました！実はaws --versionにインストール方法が反映されていたのでそれをちょっと調べてみました",
-      "publishedAt": "2026-10-31T06:17:57.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "84dcda5f21934795dde28ad511fe9d26f007ba804e90b5bbb0015537f1a3dd58",
-      "title": "「基本から分かる！AWSセキュリティ運用の考え方と任せ方」というタイトルで登壇しました",
-      "url": "https://dev.classmethod.jp/articles/aws-security-operations-basics/",
-      "description": "AWSセキュリティを基礎から積み上げていき、どうやってAWSのセキュリティサービスに任せつつ運用していくのか、という話をしました。一朝一夕ではうまくいきませんが、現在地を把握して進んでいきましょう！",
-      "publishedAt": "2026-10-31T05:06:39.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "682cd8e2404ef070901989018d2cdb6961d8d10ab38b80796346fcaa580858ec",
-      "title": "1Passwordに全部賭けろ。情報セキュリティ＆AIエージェント時代で生き残るために。｜hayatosc",
-      "url": "https://sizu.me/hayatosc/posts/oxi9cff8k2bn",
-      "description": "上記で紹介している事例がほんの一部なのはわざわざ言うまでもないだろう。もはや逆にどの個人情報が漏えいしていないのか探すほうが簡単なレベルである。どこのワッパーが漏らしたのか知らないが自分のところにも早速迷惑メールが送られてきた。 さて、こんな時代なのだから、個人のセキュリティも向上させることが急務...",
-      "publishedAt": "2026-10-31T03:55:45.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "88c535ff7bc4b26be78eb0fbfbe3d70e2b680a5ff22b922dded61bd1b831200b",
-      "title": "Spec it safe：セキュリティ要件で仕様をハードニングし、シフトレフトを実現する",
-      "url": "https://aws.amazon.com/jp/blogs/news/spec-it-safe/",
-      "description": "spec 駆動開発 (SDD) は、大規模なチームのソフトウェア開発のやり方を変えつつあります。プロンプトだけに頼るのではなく spec を書き、それに沿って AI コーディングエージェントに設計、タスク、実装を進めさせます。",
-      "publishedAt": "2026-10-31T02:33:02.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "d3a376c70770341876bbf9e437d542c56057a890b173e7fb088a40a19b081da8",
-      "title": "AI 時代の新しいCMS「EmDash」を AWS 環境で動かして、WordPress からの移行を試してみた",
-      "url": "https://dev.classmethod.jp/articles/emdash-cms-mcp-wordpress-migration/",
-      "description": "WordPress に近い操作感ながら AI にも対応したCMS 「EmDash」 を AWS へデプロイして、AI エージェントからの記事投稿と WordPress からの移行を試しました。",
-      "publishedAt": "2026-10-31T00:45:00.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "81cbd5ae2e8f525869d923693ef81c6538a7b97f2354cb085d732fe7f47fab08",
-      "title": "【Docker入門】Ubuntu 24.04コンテナ環境構築",
-      "url": "https://qiita.com/NoguchiHikaru/items/dccd98d85a31c0cec279?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nLinuxとコンテナ技術の学習として、Windows 11上にDocker DesktopとWSL2を使った環境を用意し、Ubuntu 24.04コンテナを実行します。\n今回は単にコンテナを起動するだけでなく、次の項目を検証します。\n\nWSL2とDocker E...",
-      "publishedAt": "2026-10-31T00:07:52.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "a29510b5eab0f264058cbbbc44758c8164af578439fc2b2b6f257218ac13e47a",
-      "title": "OpenHandsのDockerポート公開、全インターフェースに出る症状と1.52.0対応",
-      "url": "https://qiita.com/orca-forge/items/145909fc7dff845b19ca?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "📝 この記事は forge.workstyle.tech に掲載した記事の転載です。\n\n環境はOpenHands Software Agent SDKをDockerのサンドボックスで動かす構成です。症状はホスト側ポートが全インターフェースに公開され、外から到達できる可能性...",
-      "publishedAt": "2026-10-30T23:21:47.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "4147e51f48e71e95f8d6a1a18dd074bf1dc620556263e09f012357582d6c8a5f",
-      "title": "EmDash on CloudflareでWebサイトを公開してClaudeからAIで更新してみた",
-      "url": "https://qiita.com/tamaoki_t/items/d68f0cf4883100546e7b?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "「WordPressのプラグイン更新やセキュリティ対策に疲れた」「生成AIにブログ更新を任せたいけど、管理画面を操作させるのは不安」——そんな悩みを抱えていませんか。2026年9月に正式版となったCloudflare発のCMS「EmDash」は、サーバーレスで動き、AIとつ...",
-      "publishedAt": "2026-10-30T23:10:14.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "3dc1a4d75895e545832ec1dc160c960c851a036e08242bfddf1d434353aca0bc",
-      "title": "スマホゲーム「チェインクロニクル」、セキュリティ問題で1〜2カ月サービス停止へ",
-      "url": "https://japan.cnet.com/article/35254243/",
-      "description": "セガのスマートフォン向けゲーム「チェインクロニクル」（チェンクロ）で、緊急メンテナンスが1～2カ月ほど続く見通しとなった。運営チームが10月30日に発表した。一部のシステムでセキュリティ上の問題が見つかり、アプリ全体の大規模な改修が必要になる可能性があるという。現時点で不正アクセスや情報流出は確認されていない。",
-      "publishedAt": "2026-10-30T23:10:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
-      "id": "11ecc77780f4e6b7f68a353ab10a7e9b6a682c0aad2cba76e0c17989f095efef",
-      "title": "[アップデート] AWS SAM CLI の sam build で、npm workspaces モノレポの依存インストールが1回で済むようになりました",
-      "url": "https://dev.classmethod.jp/articles/samcli-11710-npm-workspaces-monorepo-build/",
-      "description": "速くなった",
-      "publishedAt": "2026-10-30T17:23:37.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "ebcec663bd045e0fa153b502decbf1f258ce5f1ee10283e60424aa31aac7cc57",
-      "title": "Control Towerのコントロール、何から設定する？",
-      "url": "https://dev.classmethod.jp/articles/control-tower-controls-getting-started/",
-      "description": "AWS Control Towerのコントロールは1,600個以上もあり、初めてみた方は何から手をつければいいのか分からないのではないでしょうか…。\nというわけで本記事では、コントロールの分類方法と優先順位を整理して、実装に向けた考え方をまとめました。",
-      "publishedAt": "2026-10-30T14:59:04.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "4f519f606214f8d498b1387f66c81eeb6faf9e20c7c4cae64ad1bc545b87ee10",
-      "title": "バイナンス、「ビットコイン」など約1兆円相当が不正流出　日本法人も出庫停止",
-      "url": "https://japan.cnet.com/article/35254235/",
-      "description": "暗号資産取引所のBinance（バイナンス）は10月30日、不正出金が発生したセキュリティ事案について、影響額を約63億ドルと推定していると発表した。日本法人のBinance Japanは同日、同社の顧客資産への影響は確認されていないと説明した。ただし、予防措置として暗号資産の外部送付（出庫）を一時停止している。",
-      "publishedAt": "2026-10-30T11:23:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
-      "id": "9c13970cb9391780bb96d19c21ed111911465ac52b51ca6e212ef5f49bf5ceba",
-      "title": "今後のセキュリティの考え方",
-      "url": "https://zenn.dev/cscloud_blog/articles/a987163efae5d8",
-      "description": "どうもサイバーセキュリティクラウド 脅威インテリジェンスグループの西川です。\n本日のウェビナー（【緊急開催セミナー】重大脆弱性を狙うサイバー攻撃への備え ～パッチ適用までのリスクを低減する「仮想パッチ」とは～）にお越しくださった皆様ありがとうございます。\n当日は時間の関係でお伝えしきれなかった、今後のセキュリティの考え方について、改めて書いてみます。\n特に AWS 環境の話をしていきますが、すべての環境において共通です。\n\n アタックサーフェスや管理面を減らす\n管理面を減らすというのはどういうことかというと、例えばポートを閉じるとかです。意外に思われるかもしれませんが、例えば Amazo...",
-      "publishedAt": "2026-10-30T10:30:27.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "564c2ba731c610cd84f0f4b35f14dec9fb433eea26e875b1efc51c6c98b1d4cd",
-      "title": "GitHub、AIモデルを自動選択・連携するCopilot Fusionを一般提供、資料とエージェントの作業をまとめるCopilot Projectsをパブリックプレビューに ——GitHub Universe 2026で自動化・コードレビュー・セキュリティも更新",
-      "url": "https://gihyo.jp/article/2026/10/github-universe-2026?utm_source=feed",
-      "description": "GitHubは、2026年10月28・29日に開催した「GitHub Universe 2026」にあわせ、自動モデル選択と複数モデルの連携を統合したCopilot Fusionの一般提供を発表した。デスクトップ向けのGitHub Copilotアプリでは、資料とエージェントの作業をまとめるProjectsのパブリックプレビューを開始した。",
-      "publishedAt": "2026-10-30T09:30:00.000Z",
-      "feedName": "gihyo.jp"
-    },
-    {
-      "id": "93226877cf181cd8ad54159aaadbbdedb4cb5fc3c390ea5f1edbae0dccd647eb",
-      "title": "エージェント時代の運用：re:Invent 2026 の AIOps セッション",
-      "url": "https://aws.amazon.com/jp/blogs/news/operating-in-the-agentic-era-aiops-sessions-at-reinvent-2026/",
-      "description": "re:Invent 2026 のクラウド運用トラックから、AI エージェントによるインシデント調査、修復、リリース検証、監査、モダナイゼーションを扱う AIOps セッションをテーマ別に紹介します。AWS DevOps Agent の事例やハンズオンを含め、目的に応じた推奨ルートもまとめます。",
-      "publishedAt": "2026-10-30T08:00:12.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "d2c1fc819912d5db5042f424930502a1f568116bb6c9614bf3b38b4c97e894e2",
-      "title": "米国土安全保障省で4万1000人超の情報流出",
-      "url": "https://japan.cnet.com/article/35254222/",
-      "description": "米国土安全保障省（DHS）の職員4万1000人超の個人情報が流出したと、米TechCrunchが10月28日（現地時間）に報じた。税関・国境警備局（CBP）の職員や移民・税関捜査局（ICE）の捜査官、政府のサイバーセキュリティー業務を担う職員らの情報が含まれるという。データを公開した団体は、政治的な主張を掲げるハッカー集団がDHSの認証システムに侵入し、情報を盗み出したと説明している。",
-      "publishedAt": "2026-10-30T07:10:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
-      "id": "bc52d791762b9bb76d42c42c40f42b4a1603818d44232db539b8e8ca58648c7a",
-      "title": "【随時更新】Inter BEE 2026 AWS ブースのご案内：人が創り、人が決める。AI エージェントが支える次世代放送局",
-      "url": "https://aws.amazon.com/jp/blogs/news/jpmne-interbee2026-aws-introduction/",
-      "description": "アマゾン ウェブ サービス ジャパン合同会社（AWS）は、2026 年 11 月 18 日（水）から 20 日 […]",
-      "publishedAt": "2026-10-30T06:00:08.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
       "id": "1f4cbeac5956e027a1ab6a3113961ad750b869228ff7e791237a22131fb0c5b0",
       "title": "\"FIRST EVER Human-AI Co-Authorship Certified on NPM + PyPI - SCDR-002\" •",
       "url": "https://dev.to/marcorojas17/first-ever-human-ai-co-authorship-certified-on-npm-pypi-scdr-002--4pac",
@@ -493,22 +357,6 @@
       "url": "https://qiita.com/ryu0947/items/0c96cb3a529feb18e33a?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
       "description": "はじめに\nReactアプリのテストを行うためにVitestを利用しています。\n環境構築からテストの実行までの手順と躓いたところをまとめていきます。\n\nテストとは\nテストとは書いたコードが期待通りの動作をするか自動的に確認する仕組みです。\nテスト自体は手動で行う事もできます...",
       "publishedAt": "2026-10-31T06:42:07.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "28187796ff6546422ac50ef300f890b1c509717e8301d0825b4091bfdbe27c43",
-      "title": "Vitestでdata-testidで取得した要素の文字列だけを期待したい",
-      "url": "https://qiita.com/J-T_ky2g/items/e6df6e90c887421efeb1?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\n\nそれらしいマッチャがなかった\n\n問題\n\ndomを厳密に比較してしまい落ちる\n\nimport { render } from \"@testing-library/react\";\nimport { describe, expect, it, vi } from ...",
-      "publishedAt": "2026-10-31T00:48:15.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "71f26235db5a2955202c0512b4fb4ddb440ead18f2477b43d0b72a759b7efe04",
-      "title": "サブディレクトリに対してGithub Actionsを動かしたいが動かなかった",
-      "url": "https://qiita.com/J-T_ky2g/items/4869fad4b21834f073b5?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\n\n一つのgit repositoryに複数のviteプロジェクトを作成している\n\n問題\n\n以下のファイルを .github/workflows/deploy.yml として登録し、 ./path/to/subprj へpushしてもうまくいかなかった\n\nnam...",
-      "publishedAt": "2026-10-30T14:55:54.000Z",
       "feedName": "Qiita"
     },
     {
@@ -7258,6 +7106,262 @@
       "description": "こんにちは。AWS ソリューションアーキテクトの北川です。 Innovation Sandbox on AWS（以下 ISB）は、期限付きの AWS サンドボックス環境をセルフサービスで払い出し、使い終わったら自動でクリーンアップして再利用する仕組みを構築できる AWS ソリューションです。前回の v1.3 については Innovation Sandbox on AWS v1.3 がリリースされました！ で紹介しました。 2026 年 11 月 24 日にリリースされた v1.4 は、公式の告知で「A governed place to build with AI」と銘打たれています。サ...",
       "publishedAt": "2026-11-27T06:44:56.000Z",
       "feedName": "Zenn"
+    },
+    {
+      "id": "0be7a8e1afe99ee3a1eb4a7ea1b46e32e050851d227520192ad4d65cd5f71d9b",
+      "title": "Back up a VPS properly: restic to S3-compatible storage, cron, and a real restore test",
+      "url": "https://dev.to/phantomvps/back-up-a-vps-properly-restic-to-s3-compatible-storage-cron-and-a-real-restore-test-6k2",
+      "description": "Most VPS backup plans fail the same way: something was set up once, nobody checked it, and the first real test is the day it is needed. This guide builds a backup you can trust on Ubuntu 24.04 or Debian 12:\nrestic for encrypted, deduplicated, compressed snapshots,\nan S3-compatible bucket as the off-server destination,\na cron job with locking, retention and integrity checks,\nand a restore test, which is the part that turns a backup into a backup.\nEverything is encrypted on the client before it leaves the server. The storage side only sees opaque blobs.\nDeduplication: daily snapshots of a mostly unchanged server cost little extra space.\nAny S3-compatible storage works, as do SFTP servers and a local disk.\nRestores are a single command, and you can mount snapshots to browse them.\napt update && apt install -y restic\nrestic version\n\nUbuntu 24.04 ships restic 0.16 and Debian 12 ships 0.14; both support compression (repository format v2) and everything below.\nAt your object storage, create:\na dedicated bucket for backups (for example vps-backups),\nan access key limited to that bucket only. If the server is ever compromised, the attacker gets access to this bucket and nothing else.\nIf your storage supports object versioning or object lock, turning it on protects older backups even if someone deletes files with that key.\nKeep all secrets in one root-only file:\numask 077\nopenssl rand -base64 32 > /root/.restic-password\n\ncat > /root/.restic.env <<'EOF'\nexport RESTIC_REPOSITORY=\"s3:https://s3.example-storage.com/vps-backups/web1\"\nexport RESTIC_PASSWORD_FILE=\"/root/.restic-password\"\nexport AWS_ACCESS_KEY_ID=\"your-key-id\"\nexport AWS_SECRET_ACCESS_KEY=\"your-secret-key\"\nEOF\n\nchmod 600 /root/.restic.env /root/.restic-password\n\nReplace the endpoint with your storage's S3 endpoint. The path after the bucket (web1) lets several servers share one bucket in separate repositories.\nSome storage needs a region too: add export AWS_DEFAULT_REGION=\"...\".\nCopy the repository password somewhere off this server now (a password manager is ideal). Without it, the backups cannot be decrypted by anyone, including you. Losing the server and the password means losing the backups.\nInitialise the repository:\nsource /root/.restic.env\nrestic init\n\nBack up data and configuration, not the operating system. A typical list:\n\n\n\nPath\nWhy\n\n\n\n\n/etc\nAll service configuration\n\n\n\n/home, /root\n\nUsers' files, scripts, SSH keys\n\n\n\n/var/www, /srv, /opt\n\nSites and applications (whichever exist)\n\n\n/var/backups/db\nDatabase dumps (see below)\n\n\n/var/spool/cron\nUsers' crontabs\n\n\n\nNever back up live database files (/var/lib/mysql, /var/lib/postgresql) as plain files; a copy taken while the database writes can be unusable. Dump first, then back up the dump.\ncat > /usr/local/sbin/restic-backup.sh <<'EOF'\n#!/usr/bin/env bash\nset -euo pipefail\nsource /root/.restic.env\n\n# 1. database dumps (keep the lines you need)\ninstall -d -m 700 /var/backups/db\n# mysqldump --single-transaction --all-databases > /var/backups/db/mysql.sql\n# sudo -u postgres pg_dumpall > /var/backups/db/postgres.sql\n\n# 2. snapshot\nrestic backup \\\n  --exclude-caches \\\n  --exclude '/home/*/.cache' \\\n  --tag daily \\\n  /etc /home /root /var/www /var/backups/db\n\n# 3. retention\nrestic forget --prune \\\n  --keep-daily 7 --keep-weekly 4 --keep-monthly 6\n\n# 4. integrity: on Sundays, read back 5% of the stored data\nif [ \"$(date +%u)\" = \"7\" ]; then\n  restic check --read-data-subset=5%\nfi\n\necho \"backup ok $(date -Is)\"\nEOF\n\nchmod 700 /usr/local/sbin/restic-backup.sh\n\nEdit the path list to match folders that exist on your server; restic stops with an error on a path that does not exist, which is what you want (a typo should not silently skip data).\nNotes:\n--exclude-caches skips folders marked with a standard CACHEDIR.TAG file.\nforget --prune removes snapshots outside the policy and frees their space.\ncheck --read-data-subset=5% downloads and verifies a different random 5% each week, so over time the whole repository gets read back.\nRun it once by hand and watch the output:\n/usr/local/sbin/restic-backup.sh\nsource /root/.restic.env && restic snapshots\n\ncat > /etc/cron.d/restic-backup <<'EOF'\nSHELL=/bin/bash\nPATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n17 3 * * * root flock -n /run/restic-backup.lock /usr/local/sbin/restic-backup.sh >> /var/log/restic-backup.log 2>&1\nEOF\n\nflock -n makes sure a slow run is never overlapped by the next one.\nPick an odd minute; many servers run jobs at exactly 03:00.\nRotate the log by adding /var/log/restic-backup.log to a file in /etc/logrotate.d/ (weekly, rotate 8, compress).\nTo get told when backups stop, have the script ping a heartbeat monitor (for example a self-hosted Uptime Kuma push monitor) as its last line. A missing ping then raises the alarm, which catches failures that never produce an error at all.\nDo this today, then once a month or after every big change.\nsource /root/.restic.env\nrestic snapshots\n\n# restore one folder from the latest snapshot into a scratch directory\nrestic restore latest --target /tmp/restore-test --include /etc/ssh\n\n# compare with the live copy\ndiff -r /etc/ssh /tmp/restore-test/etc/ssh && echo \"identical\"\n\n# what changed between the two most recent snapshots?\nrestic diff $(restic snapshots --json | python3 -c 'import json,sys; s=json.load(sys.stdin); print(s[-2][\"short_id\"], s[-1][\"short_id\"])')\n\nrm -rf /tmp/restore-test\n\nFor a full drill, spin up a fresh, cheap server, install restic, copy over /root/.restic.env and the password, and restore everything there. Time it. That number is your real recovery time, and doing it once exposes what you forgot (a crontab, a TLS key, a .env file outside the backed-up paths).\nTo browse snapshots like a file system (needs apt install fuse3):\nmkdir -p /mnt/restic && restic mount /mnt/restic\n\n\n\n\nMistake\nFix\n\n\n\n\nRepository password only on the server\nKeep a copy in a password manager\n\n\nRoot key for the whole storage account on the server\nBucket-scoped key\n\n\nBacking up live database files\nDump first\n\n\nNever restoring\nMonthly restore test, heartbeat monitoring\n\n\nBackup in the same place as the server\nDifferent storage, ideally a different location\n\n\n\nHost-level backups and snapshots are a good complement: they bring back the whole server quickly after a bad upgrade. They do not replace an independent, encrypted copy that you control in a separate place.\nI work with PhantomVPS, so as an example: our Instant VPS plans include a Server tools box where you can add automatic daily and weekly backups (priced per plan, shown on the service page) and keep up to 3 snapshots, for example before a risky change. Use them for fast rollback, and restic for the off-server copy you can restore anywhere. The restic setup above works on any Ubuntu or Debian server.",
+      "publishedAt": "2026-11-30T06:20:05.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "4dc0f48509cc2d50fb80ff4b60c6a4d71e073458c39ed8adf50c3572ef4e3f17",
+      "title": "Aurora DSQL 用 MCP ツール: クエリの実行とスキーマの管理",
+      "url": "https://aws.amazon.com/jp/blogs/news/mcp-tools-for-amazon-aurora-dsql-query-execution-and-schema-management/",
+      "description": "Amazon Aurora DSQL MCP サーバーを使うと、AI コーディングアシスタントから離れずにクエリの実行、スキーマの変更、互換性の確認ができます。本記事では、Kiro を例に MCP サーバーのセットアップ方法と 7 つのツールを紹介し、スキーマを踏まえたクエリ生成やクエリパフォーマンスの分析など実践的な使い方を説明します。",
+      "publishedAt": "2026-11-30T06:18:02.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "32e338d49afad61cfbf873561b90ccbaddfdb46a4f58cc7288b03bd6504a7a21",
+      "title": "「RSA暗号がAIに破られた」うわさ拡散　平将明・元デジタル相、政府に「対応の準備を」",
+      "url": "https://www.itmedia.co.jp/news/article/2611/30/2000003559/",
+      "description": "RSAは公開鍵暗号で最も一般的な手法の一つで、銀行アプリやWebブラウザのセキュリティなどを支えている。2つの大きな素数を掛け合わせるのは簡単だが、掛け合わせた数から元の2つの素数を割り出すには非常に時間がかかるという性質を利用し、安全を保っている。 Natureの11月26日の記事によると、「OpenAIやAnthropicと...",
+      "publishedAt": "2026-11-30T05:47:10.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "0233c17b616c655fa4e96089d77f4185d6fcced18a3be87d2848f338990aff47",
+      "title": "NEC、Oracle AI Databaseの月次パッチ適用プロセスを策定　社内運用を開始",
+      "url": "https://enterprisezine.jp/news/detail/25600",
+      "description": "NECは2026年11月30日、Oracle AI Databaseの月次セキュリティパッチを継続的に適用するための専用プロセスを策定したと発表した。今後、社内で稼働中の業務システムで運用を開始し、...",
+      "publishedAt": "2026-11-30T05:20:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "34e662887353e1122bbc7bbe41e96418fd887c401c76cf1f1b7e83f4d9f6cdcc",
+      "title": "SCSK、開発・保守の全工程をAIエージェントで支援する「AI駆動開発ワークフロー」を導入",
+      "url": "https://enterprisezine.jp/news/detail/25599",
+      "description": "SCSKは11月30日、要件定義から設計、実装、テストに至るシステム開発・保守の全工程をAIエージェントで支援する「AI駆動開発ワークフロー」を、10月より導入開始したと発表した。同社が大規模システ...",
+      "publishedAt": "2026-11-30T05:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "309df33f75681279738717d15ea952b0b6a1b4c37939a1da9a9cea1793ae05a4",
+      "title": "AWS Certificate Manager の ACM plans（Essentials / Pro）がリリースされました",
+      "url": "https://dev.classmethod.jp/articles/aws-certificate-manager-essentials-pro-plans/",
+      "description": "ACM plans は、組織内の全アカウント・リージョンの ACM 証明書を 1 つのインベントリで確認でき、メンバーアカウントへサインインせずに操作もできる有料プランです。月額は Essentials が 500 ドル、Pro が 2,000 ドルです。",
+      "publishedAt": "2026-11-30T04:34:31.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "15d1b3fbeb70b639895d6c3e0f4478094a7135988cef9c09c5b0e1733873822f",
+      "title": "NTTドコモが進める「9000万超契約レガシーCRMのフロントエンド分離」、“通信制御の基盤”をどう刷新？",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2611/30/news025.html",
+      "description": "マイクロサービス化によって個々のサービスの開発や拡張が容易になっても、システム全体の制御や運用が容易になるとは限らない。特に既存システムと連携する環境では、アクセス急増時の負荷制御も課題となる。NTTドコモのシステム刷新事例から、その解決策を探る。",
+      "publishedAt": "2026-11-30T04:00:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "a6bb5c02137b101aa93573aa784e884c412da149bb10f53abbff0923936cc1c0",
+      "title": "ZOZOTOWNの開発環境に不正アクセス、最大約594万人分の注文情報など漏えいの恐れ　本番の複製データを保存 | テクノエッジ TechnoEdge",
+      "url": "https://www.techno-edge.net/article/2026/11/30/5847.html",
+      "description": "ZOZOは11月27日、ZOZOTOWNとWEAR by ZOZOのシステムが第三者による不正アクセスを受け、一部の顧客情報が漏えいした、またはその恐れがあると発表しました。ZOZOTOWNの開発環境に保存していた最大約594万人分の情報が、漏えいの恐れがある対象に含まれます。 同社のセキュリティ監視システムが10月21日に異常を検知し、...",
+      "publishedAt": "2026-11-30T03:36:22.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "7ca38358243057a508d57d30653f2cd9f7c4ff7004c6a11b4ec61b935b59ed19",
+      "title": "RSA暗号解読のうわさ、平元デジタル相が政府に備えを要請",
+      "url": "https://japan.cnet.com/article/35255575/",
+      "description": "自民党の国家サイバーセキュリティ戦略本部長を務める平氏は、科学誌Natureが記事を紹介したXの投稿を引用した。平氏は自身の投稿で、米国などの同盟国・同志国や、最先端のAIを開発する企業、国際社会と危機感を共有し、連携を強めるよう政府に求めた。 RSAは、データの暗号化や電子署名に使われる公開鍵暗号方式の一つ...",
+      "publishedAt": "2026-11-30T01:56:48.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "28c5abb8021111dd874ba56d88febe67adab894e7757d010426a0119e3c39b2a",
+      "title": "Kiro Galaxy Runを体験しKiroのグッズを手に入れよう！ #AWSreInvent",
+      "url": "https://dev.classmethod.jp/articles/lets-get-kiro-swag-in-reinvent-2026/",
+      "description": "Kiroかわいいいいいいいいいいいいいいいいいいいいいいいいいいい",
+      "publishedAt": "2026-11-30T00:54:35.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "03e2087b7f9337d9911bb67b3a314a13abad8341c8b5a304f96e65dc1faef4e2",
+      "title": "Glue（Python Shell）で動かしていた Snowflake ロードジョブを ECS Fargate に移してみた",
+      "url": "https://dev.classmethod.jp/articles/fargate-snowlake-load-dms-parquet/",
+      "description": "AWS Glue の Python Shell で動かしていた Snowflake ロードジョブを、ECS Fargate に移行してみました。Python バージョンの制限を解放し、シンプルな処理は小さいタスクで実行できるよう、疎結合でシンプルな設計を含めて紹介します。",
+      "publishedAt": "2026-11-30T00:30:05.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "61e1a0288db09bb1e2a8477e8fb41316cdce71bfc54dffb79abfab810c3142ec",
+      "title": "アクセンチュアに「データ削除」の相談が急増、立ちはだかる証跡と保管義務の壁",
+      "url": "https://enterprisezine.jp/article/detail/25491",
+      "description": "フロンティアAIで脆弱性が大量に見つかるようになり、企業はパッチ当てに追われてきた。10月にはPHPの深刻な脆弱性への緊急対応があり、大手企業の不正アクセス被害も続いた。攻撃は何が想定と違い、企業はどこでつまずいているのか。アクセンチュアでセキュリティの日本統括を務める藤井大翼氏に聞いた。",
+      "publishedAt": "2026-11-30T00:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "e48cb50b236acb1aace5b5d5d10f81eb9e659ac8de994e1c284065f368e9ad7c",
+      "title": "寄稿：三菱電機デジタルイノベーションが挑む、AWS Quick全社活用（第1回）全員がAIで仕事を変える会社へ",
+      "url": "https://aws.amazon.com/jp/blogs/news/mitsubishi-electric-digital-innovation-quick-vol1/",
+      "description": "本記事は、三菱電機デジタルイノベーション株式会社の幸 毅彦様、今井 功様にご寄稿いただきました。全社規模での利用開始という目標を短期間で達成した、Amazon Quick の全社導入事例です。全 3 回の連載の第 1 回です。",
+      "publishedAt": "2026-11-29T23:30:59.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "d6b43270f18ccf2150802ed36035157dfdb7b10dec87730f541d965362be496c",
+      "title": "ゼロから新たにレンダリングエンジンやJavaScriptエンジンを開発するWebブラウザ「Ladybird」がアルファ版に到達。MacやLinuxで利用可能に",
+      "url": "https://www.publickey1.jp/blog/26/javascriptwebladybirdmaclinux.html",
+      "description": "ゼロから新たにレンダリングエンジンやJavaScriptエンジンを開発しWebブラウザとして実装する「Ladybird」の開発を進めている非営利の独立団体「Ladybird Browser Initiative」は、Ladybirdがアルファ版に到達したことを発表しました。 LadybirdはもともとオープンソースのOSとして開発されていたSerenityOSの一部として...",
+      "publishedAt": "2026-11-29T22:19:55.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "3c63ea9f8e8d53e593722063a394ee3baa09b5362348584c2fddc1a20f505333",
+      "title": "[アップデート] AWS Config に AWS が保守するマネージドコンフォーマンスパックが追加されました",
+      "url": "https://dev.classmethod.jp/articles/aws-config-managed-conformance-packs/",
+      "description": "AWS Config に AWS が保守するマネージドコンフォーマンスパックが追加されました。東京リージョンに CIS Critical Security Controls v8 IG1 のパックをデプロイして、デプロイされるルールやパラメータの扱い、組織への展開の制約を検証しました。",
+      "publishedAt": "2026-11-29T21:01:36.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "d75046f36afe02938fb701e9693d7b5813118a79834862ece13037f1fdffe9f3",
+      "title": "Prisma のトランザクションを引数で引き回さずに、1 つのユースケースで複数の集約を更新する",
+      "url": "https://zenn.dev/jay_gatsby/articles/c237e520809158",
+      "description": "DDD で開発をしていると、集約を適切に切ったつもりでも、1 つのユースケースで複数の集約を更新したい場面がどうしても出てくるかと思います。 そのときにパッと思いつくのが、ユースケースで Prisma の $transaction を開いて、コールバックが受け取るトランザクション用のクライアントを repository まで引数で渡していく書き方です。このクライアントは Prisma の公式ドキュメントの例に倣って、以下 tx と呼びます。動くは動くんですが、Prisma の型が domain 層の interface まで広がって、層を分けている意味が薄れます。 他にやり方は無いのかと...",
+      "publishedAt": "2026-11-29T16:08:10.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "dad14f6e60cd541c24a772dbc5b9b169cdb2ffd9fe731ce5406f68576a6d18d0",
+      "title": "[アップデート] AWS Quick で既存のデータセットを作り直さずにセマンティクスを追加できるようになったので、Dataset Evaluation で正解率を比べてみた",
+      "url": "https://dev.classmethod.jp/articles/202611230-aws-quick-ai-ready-datasets/",
+      "description": "AWS Quick は、既存のデータセットを作り直さずに AI 向けのセマンティクス（データセットの説明、列の説明、カスタム指示）を追加できるようになりました。従来の API で作ったデータセットを新しいデータ準備画面に移し、Dataset Evaluation で追加前後の AI の回答の正解率を比べた手順と結果を紹介します。",
+      "publishedAt": "2026-11-29T13:26:57.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "5e2352f0a1e06db7f078c75a3b23056e7892b4bd96c78845b8d05ec2e3b56729",
+      "title": "NLB なしで PrivateLink！ VPC Lattice の Resource Gateway で RDS をクロスアカウント公開してみた",
+      "url": "https://dev.classmethod.jp/articles/shoma-privatelink-without-nlb-tried-publishing-rds-cross-account-with-vpc-lattice-resource-gateway/",
+      "description": "AWS VPC Latticeの新機能を使ったNLB不要のPrivateLinkについて、RDS Proxyを経由した接続でクロスアカウント検証を実施しましたので、構築手順と接続確認の結果をご紹介します。",
+      "publishedAt": "2026-11-29T12:51:11.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "488ae2df7ba9694665bea5774586cf9c41ff02af4a1e43d08e6010ac932f4a23",
+      "title": "EC2 のセカンダリ ENI の付け替えについて整理して、実際に試してみた",
+      "url": "https://dev.classmethod.jp/articles/ec2-secondary-eni-reattach-attributes/",
+      "description": "セカンダリ ENI をインスタンス A からインスタンス B へ付け替え、AWS 側の属性と OS 上の表示を比較してみました。プライベート IP アドレス・MAC アドレス・セキュリティグループの関連付けは保持され、ENI の接続先が変わることを確認し、「ENI を付け替える」という操作の仕組みを整理しました。",
+      "publishedAt": "2026-11-29T12:01:20.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "9b2e696fdaa226829e1506eabe2488ea62a998e01a1d0d8a2644523021cdeb02",
+      "title": "【JISSEN】第3回リアルイベントに参加して",
+      "url": "https://qiita.com/polymetisoutis/items/03046c1d54a73e0fa15b?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\nセキュリティに対する意識が高まる昨今の情勢を鑑み、\nJISSENのリアルイベントに今日11月29日日曜日参加してきました！\n新宿にて11:00~18:30くらいに渡って、グループワークや講義が行われました。\n\nこのイベントのガイドとなる記事は次のQiita記...",
+      "publishedAt": "2026-11-29T10:42:19.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "2e2580ee7e597c0aab076034eda21bb08d338ba69a8ac6dfce831119fb7a32e4",
+      "title": "AI にデータを丸ごと読ませてない？",
+      "url": "https://zenn.dev/motimotinotch/articles/afa2b7300c7680",
+      "description": "手元にリポジトリが24個ある（この記事の数字は、断りが無ければ 2026-11-27 時点のもの）。共通の道具を入れ替えるとき（たとえば Cloudflare の CLI を新しいものに替えるとき）に、どのプロジェクトが影響を受けるかを毎回記憶から組み立てていた。それをやめたくて、全部のリポジトリを走査して、何を使っているかをタグにして1つのファイルに書き出す小さなスクリプトを作った。 週に1回、AI にセキュリティ情報やリリースノートを読ませて、どのプロジェクトに当てはまるかを判定させている。そこでこのスクリプトを使う。タグごとにプロジェクトの名前を並べた目次を出させて、ニュースが触れ...",
+      "publishedAt": "2026-11-29T10:32:36.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "c7b0b69b16e721fff29ec8a8a27e858e744860bb7a9453fb15f8629e1936f705",
+      "title": "AWS Health の通知を受け取るには？ Dashboard・API・User Notifications・EventBridge の違い",
+      "url": "https://dev.classmethod.jp/articles/aws-health-notification-methods/",
+      "description": "AWS Health の通知をどこで、どうやって受け取るのか、その方法と特徴を整理しました。Dashboard、API、User Notifications、EventBridge など複数の受け取り方があり、目的によって使い分ける必要があります。自分のチームに最適な方法を見つけるヒントになればと思います。",
+      "publishedAt": "2026-11-29T09:43:46.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "309dc15fcfb5db903ea14973a2970417e8f45579d547d77fe990a0ad8fc44f74",
+      "title": "AWS Lambda のセルフマネージド Kafka イベントソースマッピングの Queue モードを試してみた",
+      "url": "https://dev.classmethod.jp/articles/aws-lambda-kafka-esm-queue-mode/",
+      "description": "Queue モードのイベントソースマッピング（ESM）を、EC2 上の Kafka 4.2 と 1 パーティションのトピックで試しました。処理に 5 秒かかるレコード 60 件が、最大 10 件の同時呼び出しにより 31.6 秒で処理されました。Kafka、関数、ESM の作成手順も載せています。",
+      "publishedAt": "2026-11-29T09:40:22.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "9a38aa62b6f61d96edf75057ec62c5ce8858e8a240dbf2180f3e5095cbb9f14c",
+      "title": "Day0 (11/29) AWS re:Invent 2026 参加レポート・現地速報",
+      "url": "https://qiita.com/yakumo_09/items/5c75166a042d81a55a7d?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\nこんにちは、やくもです。\nこれから羽田を出て、AWS re:Invent 2026 に現地参加してきます。\n\n会期は 11/30〜12/4 の5日間で、会場はラスベガスです。Day0 の今回は、出発前に「何をしに行くのか」「どんな準備をしたのか」「どういう...",
+      "publishedAt": "2026-11-29T09:33:23.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "dc236241a4ac031618f4723b13d3027b568d56f06786d783753acd7152c6cf79",
+      "title": "【Teams＋Copilot】母語で話し、母語で理解する多言語会議。Azure Speechで自動言語検出と91言語の翻訳字幕も試してみた",
+      "url": "https://qiita.com/makinono/items/df210971af30c0f69c0c?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\n多言語でコミュニケーションを取りたい場面は、仕事以外にもあるのではないでしょうか。\nコミュニティ、技術の勉強会など。それぞれが話したい言語で話し、分かる言語で理解できれば、参加の機会も増えそうです。\n私自身、Teamsの多言語会議を業務でも使っています。仕事で使...",
+      "publishedAt": "2026-11-29T09:01:41.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "d14d7ae4d67c7b6acb855a520bbb7c5db302e0669acbdcb3886130807728db3f",
+      "title": "Reactを使っているそこの学生エンジニア諸君、Spring Bootが何かすら知らずにエンジニアなんてできるのかい？",
+      "url": "https://qiita.com/Shiro_Shihi/items/2b8aadeed4377ead989b?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\nなんとも炎上しそうなタイトルですが、私自身も学生エンジニアです。(某社でインターンもしています)\nそして、普通にReactもNext.jsも使います。\nさて、学生エンジニアのポートフォリオやハッカソンの成果物を眺めていると、実に面白い現象が起きています。\n\nNe...",
+      "publishedAt": "2026-11-29T07:48:28.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "204604deaaaa99ef04d9ee5d532c2e63d5011cdff4cbb968ee9d9aad121237b1",
+      "title": "AWS Health のイベントにリソースタグが付くようになったので試してみた",
+      "url": "https://dev.classmethod.jp/articles/aws-health-event-tags/",
+      "description": "AWS Health のアップデートで、イベントにリソースタグが付くようになりました。設定から EventBridge での活用方法まで、実際に検証した内容をお伝えします。",
+      "publishedAt": "2026-11-29T07:18:24.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "d3ee5f5ec151f42e78d801df3715d34c8823e436c4b719c17f1f452c7088a790",
+      "title": "【Docker入門】Nginxコンテナを起動してWindowsからWebページにアクセスする",
+      "url": "https://qiita.com/NoguchiHikaru/items/2de25296eb5af3b88e3b?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\n前回はWindows 11にDocker DesktopとWSL2で環境を作り、Ubuntuコンテナの起動や、コンテナを削除したときにデータがどうなるかを確認しました。\n今回はNginxコンテナを起動し、WindowsのブラウザからWebページを開きます。\n前回...",
+      "publishedAt": "2026-11-29T04:49:17.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "283416d49760d1779cbd51470ae69277fddb2c35b4b04f946fee6e2d7c3158c1",
+      "title": "【VIVANT×AWS・前編】1000万ドルのつもりが1億ドル！誤送金システムを作ってみた",
+      "url": "https://qiita.com/KyoyaNishida/items/6a6bbfefabd8b40cd5a0?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "※この記事には、ドラマ「VIVANT」の前作のネタバレが少し含まれます。\n登場する組織や人物は作品の設定を借りたパロディで、実在の組織とは関係ありません。\n検証用のAWS環境で行い、本物のお金は1円も動いていません。\n\nはじめに\nどうも、丸菱商事財務部の太田です。\n今回...",
+      "publishedAt": "2026-11-29T04:40:01.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "a87bcd9223486fe6d3fd64286e98e3a2a1bb60488d39347f03339b2d8415e525",
+      "title": "Kiroと Lambda MicroVMs で Software Factory を作る（準備編）：AWSへのデプロイ",
+      "url": "https://zenn.dev/aws_japan/articles/kiro-factory-manual-aws-setup",
+      "description": "こんにちは！ AWSでソリューションアーキテクトをしている齋藤 拓巳です。Kiro CLI のコントリビューターでもあります。 今回は、kirodotdev-labsで公開されたサンプル Kiro Factory Manual を実際に試してみました。タスクボードに置いたアイテムを、人が1ステップずつ指示しなくてもリリースまで進める Software Factory を構築するための一式です。 背景は、Kiroの開発チームが書いたブログ記事で説明されています。出発点は、エージェントがコードを書く速さに人のレビューが追いつかなくなったことです。エージェントに任せられる量を決めているのは人の...",
+      "publishedAt": "2026-11-29T01:20:16.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "bc06f80a2d4f13a3f7b05e45497e1a5c7de5f3cc896cf49309253434665b404c",
+      "title": "Javaの更新通知に慌てない：サーバー内のJavaと配布元を数分で棚卸しするPythonスクリプト",
+      "url": "https://qiita.com/takumi_engineer/items/fb13f1322adea36c84bf?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "2026年11月18日(日本時間)に、IPAがOracle Javaのセキュリティ更新について注意喚起を出しました。こうした通知で最初に困るのは、「うちのサーバーのどこで、どの配布元の、どのバージョンのJavaが動いているか」を誰も即答できないことです。\nこの記事では、Li...",
+      "publishedAt": "2026-11-28T00:00:18.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "cf179352fbd531fba96d3984b80deec8cd6c7c3f23430a76f028aaa30544db62",
+      "title": "AIで作った小さなアプリを、人に渡す前に試す9つのテスト",
+      "url": "https://qiita.com/sansakamoto/items/8659f44e061b29d1b27d?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "AIに作ってもらった小さなアプリを、明日の自分や家族に使ってもらう前に、何を確かめていますか。\n海外の個人開発コミュニティ（Indie Hackers）で「小さなAI製アプリを信用する前に、実際に何を試すか」を聞いたところ、具体的な答えがたくさん返ってきました。機能の話はほ...",
+      "publishedAt": "2026-11-27T10:36:48.000Z",
+      "feedName": "Qiita"
     }
   ]
 }
