@@ -1,173 +1,6 @@
 {
   "articles": [
     {
-      "id": "89fface0ba63294c65407abd4a4fce22fa324a4df9b442784f904e9fa0f459d3",
-      "title": "Synology C3RB3R Ransomware: SA-26:13 vs SA-24:20 Fixes",
-      "url": "https://dev.to/shaam_ai/synology-c3rb3r-ransomware-sa-2613-vs-sa-2420-fixes-11dj",
-      "description": "Synology C3RB3R ransomware is encrypting internet-exposed Synology NAS devices that run outdated DSM, and the verdict is simple: install a DSM build that satisfies the newer advisory, SA-26:13, because it also supersedes the older SA-24:20 fix. On October 29, 2026, Synology publicly warned that attackers are exploiting a flaw patched in December 2024, and BleepingComputer reported the wave on November 2, 2026. Two September 2026 flaws, CVE-2026-13639 and CVE-2026-13684, both carry a CVSS score of 9.8 and are the entry points named by one security vendor, so patching to the newest build closes both possibilities at once.\nC3RB3R is a Cerber-family variant. It appends .L0CK3D to files and drops read-me3.txt in each folder.\nSynology points to a flaw fixed in December 2024 (SA-24:20); Qihoo 360 names two flaws fixed in September 2026 (SA-26:13). Neither claim is confirmed.\nPatching to a SA-26:13 build covers both advisories on every supported DSM branch listed below.\nBlock the DSM management interface from the internet and turn on automatic updates.\nNo public decryptor exists. Isolate an infected unit before assessing scope.\nThere is no victim count; the only scale figure is open-internet exposure.\nSynology C3RB3R ransomware is a file-encrypting threat that Qihoo 360's anti-ransomware team classifies as a Cerber variant. The team says it began fielding help requests from NAS owners in early October 2026; all malware-analysis claims here come from its sampling, and Synology has not confirmed them.\nAccording to Qihoo 360, each file gets its own 256-bit ChaCha8 key wrapped with an embedded RSA-2048 key and appended to the file. It fully encrypts the 187 priority extensions, partially encrypts others, and skips 27 system directories, keeping the NAS running so the victim can read the note.\nThe note tells victims to buy a \"C3rb3r Decryptor\" from a dark-web portal, and each note carries a six-digit device ID. Qihoo 360 lists the analysed sample's MD5 as a1375e0f82ae86df528876c049b5a23c.\nBoth matter, but SA-26:13 is the one to aim for. Synology's own warning refers to a vulnerability patched in December 2024, which maps to advisory Synology-SA-24:20. Qihoo 360 instead attributes the intrusions to flaws fixed in Synology-SA-26:13, published September 18, 2026. Synology has not said which flaw the current wave uses, so a cautious admin treats both as live.\n\n\n\n\nSA-24:20 (December 2024)\nSA-26:13 (September 2026)\n\n\n\n\nWho names it\nSynology, in its October 29 warning\nQihoo 360, as a \"1-day\" attack\n\n\nCVEs\nCVE-2024-10441 (remote code execution, CVSS 9.8), CVE-2024-50629 (file read), CVE-2024-10445 (file write)\nCVE-2026-13639 (insufficient entropy in login logic, CVSS 9.8), CVE-2026-13684 (improper output encoding in SCGI, CVSS 9.8)\n\n\nAttacker position\nRemote\nRemote, unauthenticated, arbitrary file read or write\n\n\nConfirmed by Synology\nReferenced, exact flaw not stated\nNot confirmed\n\n\nMinimum fixed builds\n7.2.2-72806-1, 7.2.1-69057-6, 7.2-64570-4, 7.1.1-42962-7, 6.2.4-25556-8\n7.4-90075, 7.3.2-86009-4, 7.2.2-72806-9, 7.2.1-69057-12\n\n\n\nThe practical difference is build numbers: on shared branches the SA-26:13 build is later, so reaching it satisfies both advisories. But DSM 7.2, 7.1.1 and 6.2.4 appear only in the SA-24:20 list, so those units cannot reach the September fix without a newer branch. If a unit is stuck there, patching still helps, but taking it off the internet is the stronger control.\nWork through these steps in order; build numbers come from Synology's two advisories.\nCheck your DSM version under Control Panel, then Update & Restore.\nUpdate to 7.4-90075, 7.3.2-86009-4, 7.2.2-72806-9 or 7.2.1-69057-12 or above. These cover SA-26:13 and, on the same branches, SA-24:20.\nIf you cannot reach those builds, install at least 7.2-64570-4, 7.1.1-42962-7 or 6.2.4-25556-8 from SA-24:20, then plan a migration to a supported branch.\nTurn on automatic updates, which Synology explicitly recommends.\nRemove the DSM web interface from the internet. Disable router port forwarding to the NAS and switch off QuickConnect and other external access unless you need it. Use a VPN for remote administration instead.\nHunt for indicators: files ending in .L0CK3D, read-me3.txt in any folder, and the MD5 above. A hit means you should assume compromise, whatever your DSM version now says.\nPatching does not repair a unit that was already breached. An attacker with arbitrary file write may have left persistence, so a patched box with the indicators present is still an incident. Edge appliances fail the same way, as in our Ivanti Connect Secure zero-days and CISA patch deadline coverage.\nIsolate the device from the network first, by unplugging the network cable rather than powering it off. ThaiCERT's advisory of November 3, 2026 recommends preserving evidence, keeping the ransom note and logs, and assessing scope before any recovery or rebuild. Wiping first destroys the information you need to learn how the intruder got in.\nDo not pay: no free decryptor existed as of November 2, 2026, and payment guarantees nothing. Restore from a backup the NAS cannot write to, then rebuild on a patched build with credentials changed, and treat every account used with the device as exposed. Our AI agent sandbox containment playbook covers the same isolate-then-investigate order, and AI agent production access security covers limiting standing access.\nNobody has published a victim count. The figure in circulation, more than 380,000 internet-exposed Synology NAS units, comes from the Shadowserver Foundation dashboard. That measures exposure, not infections.\nAs of catalogue version 2026.11.04, released November 4, 2026, none of CVE-2026-13639, CVE-2026-13684 or CVE-2024-10441 appears in CISA's Known Exploited Vulnerabilities catalog. There has also been no law-enforcement announcement and no attribution to a named group or country. Absence from KEV is not a reason to wait, since entries often follow confirmed exploitation.\nYes: Indian small businesses and home labs commonly run Synology hardware, and the older flaw has long been on CERT-In's radar. CERT-In, India's national CERT, issued CIVN-2025-0052 on March 24, 2025, rated critical, covering the same three SA-24:20 CVEs that Synology's warning now points to. Any Indian user who ignored it is in the at-risk group. There is no CERT-In note yet for the September 2026 CVEs. For context on what this kind of exposure costs, see our DRDO breach report.\nQ: Is there a free decryptor for C3RB3R ransomware?\nA: No public decryptor was available as of November 2, 2026. Restore from an offline or unmounted backup instead.\nQ: Which DSM version is safe from C3RB3R?\nA: Builds at or above 7.4-90075, 7.3.2-86009-4, 7.2.2-72806-9 or 7.2.1-69057-12 carry the SA-26:13 fixes. Synology has not confirmed which flaw the attackers use, so these builds are the safest available target.\nQ: Which flaws does C3RB3R exploit?\nA: Synology points to a flaw patched in December 2024 under SA-24:20, while Qihoo 360 names CVE-2026-13639 and CVE-2026-13684. Neither claim has been reconciled publicly.\nQ: How can I tell if my NAS has been hit?\nA: Look for files ending in .L0CK3D and a read-me3.txt note in folders, and search for the MD5 a1375e0f82ae86df528876c049b5a23c. These indicators come from Qihoo 360.\nQ: Is turning off port forwarding enough to protect my Synology?\nA: It removes the most direct route in, and Synology and BleepingComputer both advise blocking internet access to the management interface. It does not fix the underlying flaws, so you still need to update DSM.\nFor most owners the decision is not close. Update to a SA-26:13 build, turn on automatic updates, and take the management interface off the internet today. Keep one backup the NAS cannot write to; it is the only thing that turns this incident into an inconvenience.",
-      "publishedAt": "2026-11-07T04:43:37.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "c4b4000beca2dbdedc6f095d054748a165abae9b40c3f1a641216fcab47dfd58",
-      "title": "From Piscine Go to a Bitcoin node in Kisumu: what eight months of building taught me",
-      "url": "https://dev.to/altradits/from-piscine-go-to-a-bitcoin-node-in-kisumu-what-eight-months-of-building-taught-me-5b0k",
-      "description": "In March I was writing IsNegative and PrintNbr in the Zone01 Kisumu Piscine. This week a Lightning node I run is paying merchants in Kisumu straight to their M-Pesa. This post is the path between those two points, written down so I can see it clearly and so anyone starting out can see that the small exercises lead somewhere.\nThe Piscine was 21 days of small Go exercises: runes, slices, pointers, linked lists, binary trees. Hundreds of commits, most of them tiny. I did not see the point of BTreeDeleteNode at the time. I see it now every time I read Bitcoin Core code that walks a structure and has to leave it valid.\nThen came the group projects: go-reloaded, ascii-art, push-swap, groupie-tracker, lem-in, forum. They taught me the things a tutorial skips. How to split work across a team, how to review a pull request without breaking someone else's branch, how to write the test before arguing about the code.\nIn parallel I kept starting small products of my own:\nA coding platform where a learner writes Go on one side and reads the instructions on the other.\nBursaryHub, a full-stack bursary application.\nYeboBank, a savings and chama product for Kenyan groups.\nConvert, my first attempt at a Bitcoin to M-Pesa screen.\nMost of them were not finished. All of them taught me something I used later: Docker, PostgreSQL, Next.js, payment APIs, and above all that a product is the part the user touches, not the code I am proud of.\nBy September the problem was clear. In Kisumu many small shop owners have M-Pesa but no smartphone, and some cannot read. Bitcoin payments are cheap and fast, but only if the merchant can actually receive them in the money they already use.\nSo I built Yebente, a Bitcoin and Lightning wallet with M-Pesa Daraja integration, and started studying Bitcoin Core properly: PSBTs, HTLCs, mempool policy, reading real pull requests in the Bitcoin Core repository.\nIn mid October I connected my own LND node and moved altradits.com onto it. Everything since then runs on that node:\nkTown, a Bitcoin till. The merchant gets a QR code. A customer pays from any Lightning wallet, and the merchant receives the shilling amount on their M-Pesa phone. The merchant does not need a smartphone or a wallet.\nA hosted wallet with very small fees for Kisumu merchants.\nLearning tools: a Bitcoin Core lab, Go challenges and small games that teach how blocks and the mempool work.\nI also joined the work around BitDevs Kisumu with Btrust, signed the Education Network Charter with My First Bitcoin, and submitted Altradits to the Meta Global AI Developer Hackathon on 4 November.\nThe small exercises are the foundation. Linked lists and runes come back when you read real systems code.\nShip something a real person can touch, even if it is ugly. Feedback from one shop owner is worth more than a week of polish.\nPick one hard domain and stay in it. For me that is Bitcoin. Going deep in one place made everything else easier to learn.\nWrite it down. Commits, standups, posts like this one. Your record of the work is how others, and you, can see the progress.\nNext is Go without shortcuts. I am working through Bitcoin and Lightning code by hand, without AI writing it for me, so that by 2027 I can contribute to Bitcoin open source and help the BitDevs Kisumu students do the same.\nIf you are building with Bitcoin in East Africa, or you run a small shop in Kisumu and want to try kTown, find me at altradits.com.",
-      "publishedAt": "2026-11-07T04:43:09.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "dfb3f37fbc69d2f3282f237b4f0ca05b7ae6445096d8f74ceaecce52cb3cba15",
-      "title": "10 Best Browser Agent APIs that let your AI use the web 🧙🪄",
-      "url": "https://dev.to/composiodev/10-best-browser-agent-apis-that-let-your-ai-use-the-web-12m9",
-      "description": "AI agents are already pretty good at reasoning.\nBut reasoning only gets them so far. At some point, they need a way to reach the web, search it, read pages, log in, click around, and actually get things done.\nThat is where browser agent APIs come in.\nThe problem is that this category is so populated. Some tools focus on search. Some turn websites into clean markdown. Others give you a remote browser to control. And some just take a goal and handle the whole task for you. So, it’s a whole spectrum and it gets tougher to decide which one to pick.\nSo I went through the major options and picked the ones I would actually use today. ✅\nQuick Note: These are completely my picks based on my extensive usage for the past few months.\n\n\n\n#\nAPI\nI would use it for\nStarts at\n\n\n\n\n1\nTinyFish\nSearch, fetch, browsers and web agents under one key\nSearch & Fetch free; Agent $0.016/step\n\n\n2\nFirecrawl\nTurning pages and whole sites into LLM-ready markdown\n1,000 free credits/mo; $19/mo\n\n\n3\nExa\nSemantic web search on its own index\n$10 free credit/mo; $4 per 1K searches\n\n\n4\nParallel\nCheap search and structured deep research\n$1 per 1K searches\n\n\n5\nTavily\nThe fastest way to give an agent web search\n1,000 free credits/mo; $0.008/credit\n\n\n6\nBrowser Use\nOpen-source autonomous browser agents\nFree tier; $0.02/browser-hour\n\n\n7\nBrowserbase\nHosted browsers when you write the agent logic yourself\n1 free browser-hour; $20/mo\n\n\n8\nBright Data\nSites that block everyone else\n5,000 free credits/mo; $1.50 per 1K requests\n\n\n9\nKernel\nFast, cheap browser fleets at scale\n$5/mo free usage; ~$0.06/hr headless\n\n\n10\nApify\nPrebuilt scrapers for specific sites\n$5/mo free usage; $19/mo\n\n\n\n⚠️ NOTE: These prices are as of November 2026. Tools like these often change their pricing, so make sure to double-check the official pricing page before making a decision.\nFor most agents, one good search API and one reliable way to act on websites will cover most of what you need.\nA browser agent API gives your agent access to the web without forcing you to build your own scraping stack, proxy setup, or headless Chrome infrastructure.\nMost of the tools here fall into four broad groups.\nSearch APIs return ranked results that are easier for LLMs to work with, such as Exa, Parallel and Tavily\nCrawl and extract APIs turn URLs into clean markdown or structured JSON, such as Firecrawl and Apify\nBrowser infrastructure gives you hosted browsers that you control with Playwright, an SDK, or an agent framework, such as Browserbase, Kernel and Bright Data\nAutonomous web agents take a goal in plain English and handle the clicking and navigation for you, such as TinyFish and Browser Use\nThe first two mostly help agents read the web. The last two help them act on it.\nIf you are looking specifically for search, check out our guide to the best AI search APIs for agents.\nℹ Seven of the ten tools on this list work through one Composio wallet, so you do not need a separate account, subscriptions, or API key for each one. And there is zero markup on API cost. Get started: dashboard.composio.dev\n\nThere is one annoying part of building web agents. Your agent might need a search API, a scraper, and a browser agent. Now you have three accounts, three API keys, three dashboards, and three separate bills to take care of.\nAnd chances are your agent will barely use some of them every month.\nComposio Instant makes this much simpler. Your agent gets one wallet and pays for each call at the provider's own price with 0% markup 🙈.\nTo kick things off, we loaded $1M into agent wallets, so your agent’s first few calls are on us.\n\nTinyFish, Firecrawl, Exa, Parallel, Tavily, Browser Use and Bright Data are available through Instant. Browserbase, Kernel and Apify are also available through Composio, but you connect your own API key for those.\nAdding it to a custom agent only takes a few lines. See Instant developer docs for more.\nfrom composio import Composio\n\ncomposio = Composio()\nsession = composio.sessions.create(\n    user_id=\"test_blog_user_composio\",\n    toolkits=[\"exa\", \"firecrawl\", \"browser_use\"],\n)\ntools = session.tools()\n\nOne wallet for all supported tools with billing per call\nProvider pricing with no markup\nNo API keys to manage for Instant tools\nExecution logs that show what every call costs\nYour own connected accounts still work without an Instant charge\nWorks with Claude, ChatGPT, Cursor and any MCP client\n$2 of free credit to get started\nInstant calls cost exactly the provider’s price, so every number in this post applies whether you go direct or through Composio\nResources\nComposio Instant\nInstant documentation\nNow to the actual list. 👇\nℹ️ The one I would pick when I want both reading and acting on the web through a single API.\n\nIt gives you a Search API, a Fetch API that turns URLs into markdown or JSON, a managed stealth browser, and a web agent that can complete multi-step tasks from a plain-English instruction.\nSearch and Fetch are free. You only start paying when the browser or agent actually does work. The agent pricing already includes the LLM, proxies, and anti-bot handling, so there is no separate model bill hiding somewhere else.\nIt also supports logins through stored credentials and browser profiles. Every run gives you logs, screenshots, and source URLs, which makes it much easier to understand what the agent actually did when something goes wrong.\nWeb search with structured JSON results\nFetches and renders URLs into markdown, HTML or JSON\nManaged stealth Chrome with fast cold starts\nGoal-based agent runs with logins, forms and structured output\nHosted MCP server plus Python and TypeScript SDKs\nSearch and Fetch are free (30 searches and 150 fetches per minute)\nAgent costs $0.016 per step and Browser $0.002 per minute, paid from a prepaid wallet\nNew accounts get $8 free, with no subscription or monthly minimum\nWhen I would pick it\n\n\nWhen I want the agent to find information and then act on it without wiring together three different providers.\nℹ️ Probably the first tool I would reach for when I need to turn the web into clean data for an LLM.\n\nIt also handles JavaScript rendering and anti-bot measures for you, which saves you from building that part yourself.\nPricing works through credits per page, so it is relatively easy to estimate what a crawl will cost. A basic page uses one credit, while things like structured JSON extraction use more.\nFirecrawl has also been expanding beyond scraping. It recently launched Alexandria, which combines the live web with licensed data and Firecrawl's own indexes, so it is slowly becoming a broader web data layer rather than only a scraper.\nFirecrawl plans to pay the publishers and experts whose knowledge ends up powering agents. 🫡\n\nScrape, crawl and map endpoints\nLLM-powered extraction into structured JSON\nBuilt-in web search\nInteractive browser mode and an Agent endpoint in preview\nOpen-source core and an MCP server\nFree plan with 1,000 credits a month\nHobby is $19/month for 5,000 credits, Standard is $99/month for 100,000\nOne credit per basic page, more for JSON extraction. Unused credits don't roll over\nWhen I would pick it\n\n\nRAG pipelines, documentation crawling, research systems, or pretty much any workflow where the agent mainly needs clean content from web pages.\nℹ️ A search engine built for AI from the beginning rather than a thin layer on top of Google.\n\nThose are the kinds of searches where normal keyword matching starts to struggle.\nExa also has deeper search modes that run multiple searches and reason across the results before returning an answer. That makes it especially useful for research agents.\nIt is already used as the search layer behind products such as Cursor. The main thing I would watch is cost, since asking for more results or requesting the full contents of pages can increase the price beyond the basic search call.\n\nSemantic search with fast, deep and deep-reasoning modes\nCan return full page contents alongside search results\nDedicated people and company search\nMonitors and Websets for tracking and list building\nFree hosted MCP server\n$10 of free credit every month\nSearch costs $4 per 1,000 requests on Lite and $7 on Auto, with deep search from $12 per 1,000\nPage contents add $1 per 1,000 pages\nWhen I would pick it\n\n\nResearch agents, coding agents that need to search documentation, and anything where I care more about finding the right result than getting the absolute cheapest search.\nℹ️ Search and deep research APIs designed with agents as the main user.\n\nThe research tiers range from quick lookups to longer, multi-minute research jobs. Each Task tier has a fixed price per run, which I like because it makes batch research much easier to budget.\nParallel was founded by former Twitter CEO Parag Agrawal, and companies such as Clay and Harvey use it. One thing to know is that Parallel is focused on reading the web, so it is not the tool I would pick for logging into websites, clicking buttons, or filling forms.\nParag’s bet is that agents will end up using the web far more than people ever have. 🥴\n  \n  \n\n\n  \n  \n  What it does\n\n\n\nWeb search starting at $1 per 1,000 requests\nExtract API that works with JavaScript pages and PDFs\nTask API for structured research with citations\nFindAll for discovering lists of entities\nMonitor for tracking changes across the web\nSearch costs $1 to $5 per 1,000 requests, depending on the mode\nExtract costs $1 per 1,000 URLs\nTask runs go from $5 to $2,400 per 1,000, depending on how deep the research goes\nWhen I would pick it\n\n\nLead enrichment, research at scale, or any workflow where I want structured answers and predictable pricing.\nℹ️ Probably the quickest way to give an agent web search.\n\nThere isn't much difference I can show here, but I think you get the idea.\nA single credit pool covers search, extract, map and crawl, so you are not dealing with separate quotas for each feature.\nNebius acquired Tavily in 2026, but Tavily continues to operate under its own brand. Its search can cost a little more than Parallel's cheapest option, but getting it running is about as straightforward as it gets.\nHere’s the headline from when Nebius bought Tavily.\n\nSearch with basic, advanced and fast modes\nExtract, map and crawl endpoints\nResearch endpoint for multi-step answers\nBroad support across LangChain and other frameworks\n1,000 free credits each month\n1,000 free credits a month, no card needed\nPay-as-you-go at $0.008 per credit, or monthly plans from $30\nA basic search uses 1 credit and an advanced search uses 2\nWhen I would pick it\n\n\nPrototypes, chatbots that need current information, or those moments when I just want web search working quickly without thinking too much about the setup.\nℹ️ One of the most popular open-source browser agents, with a managed cloud option when you need it.\n\nAgents can use Browser Use's own models or an LLM you choose. Pricing combines the model cost, a small margin, and the browser time used by the task.\nBrowser Use has also shipped a faster agent mode that can finish typical tasks in around 20 seconds. It is also what powers Composio's own Browser Tool under the hood.\nStealth is also where browser agents get controversial. Last year, Cloudflare accused Perplexity of disguising its crawlers to get past blocks.\n\nPlain-English tasks with navigation, forms and logins\nPersistent browser profiles that keep sessions logged in\nLive browser view with human takeover\nStealth and CAPTCHA handling\nBrowsers starting from $0.02 per browser-hour\nFree tier, no card needed\nBrowsers cost $0.02 per browser-hour, and proxies $5 per GB\nAgent tasks cost the model price plus 20%, plus browser time\nWhen I would pick it\n\n\nWhen I want the freedom of open source while developing locally, but also want a managed version when the agent goes into production.\nℹ️ Hosted browsers for teams that want to write the agent logic themselves.\n\nact(), extract() and observe() on top of Playwright.\nYou bring your own LLM, so Browserbase mainly charges you for the browser infrastructure. There is a free browser hour for testing, and paid plans start at $20 per month.\nThe feature I probably like most is session replay. When an agent fails halfway through a workflow, you can watch the session and see exactly what happened instead of trying to reconstruct everything from logs.\nThat becomes very useful once browser agents start doing longer tasks.\nHosted browsers with stealth, proxies and CAPTCHA solving\nSession replay for debugging agent runs\nReusable browser contexts that keep accounts logged in\nStagehand SDK for AI-driven browser actions\nOfficial MCP server\nFree plan with 1 browser-hour\nDeveloper is $20/month for 100 hours, then $0.12 per extra hour\nStartup is $99/month for 500 hours\nWhen I would pick it\n\n\nWhen I want to build the browser agent logic myself but do not want to spend time managing browser infrastructure.\nℹ️ The one I would try when other tools keep getting blocked.\n\nThe free tier is shared across its products, so the same 5,000 monthly credits can be used to try the browser, search results data, and scraping tools.\nThe trade-off is pricing complexity. Different Bright Data products use different billing models, and browser usage is billed based on traffic, so if I were planning to use it heavily, I would model the cost before scaling anything up.\nBright Data has also fought for this in court. Meta, once a customer, sued it over scraping Facebook and Instagram, and lost. I love it. 🙂\n\nRemote browsers with built-in unblocking\nSearch results data and scrape-as-markdown\nReady-made scrapers for major websites\nMCP server with dozens of tools\n5,000 free credits each month\n5,000 free credits a month, shared across products (includes 1 GB of Browser API traffic)\nPay-as-you-go from $1.50 per 1,000 requests\nThe Browser API is billed by traffic, at $8 per GB on pay-as-you-go\nWhen I would pick it\n\n\nGeo-restricted websites, heavily protected pages, or anything where the easier browser tools keep getting blocked.\nℹ️ Fast browser infrastructure where idle time does not keep running up the bill.\n\nKernel bills browser usage by the second, and idle browsers are free. That can matter a lot for agents that spend time waiting on a user, another tool, or some external process.\nThe browser can stay logged into the session while sitting idle, and you are not paying for all of that waiting time.\nKernel is backed by Accel and Y Combinator. Like Browserbase, it is mainly infrastructure, so you still bring the agent logic and the LLM yourself.\nHeadless, visible and GPU browsers\nBrowser pools, profiles and proxies\nManaged logins for agents\nLive view and session replays\nHosted MCP server\nFree: $0/month plus usage, $5 of monthly credits, 5 browsers at once\nHobbyist: $30/month, 10 browsers at once\nStart-up: $200/month, 150 browsers at once\nWhen I would pick it\n\n\nWhen I need to run a lot of browsers at once, or I am building an interactive agent where startup time and latency actually matter.\nℹ️ A huge marketplace of ready-made scrapers that your agent can call instead of building one from scratch.\n\nInstead of building the scraper yourself, your agent can pick the right Actor and run it.\nSome Actors are built by Apify and others come from the community, so quality can vary quite a bit. I would always check reviews, usage numbers, and recent activity before depending on one in production.\nPricing is mostly based on compute, although some Actors also charge per result. Agents can even pay for Actor runs on their own without needing a separate Apify account.\nThousands of prebuilt Actors for specific websites\nWebsite Content Crawler and RAG Web Browser for LLM applications\nScheduling and storage for recurring scraping jobs\nHosted MCP server\n$5 of free usage each month\n$5 of free usage every month\nPaid plans start at $19/month, then $199 and $999\nSome Actors also charge per result on top of compute\nWhen I would pick it\n\n\nWhen I need structured data from one specific platform and somebody has already done the annoying work of building a good scraper for it.\nThere is no single browser agent API that makes sense for every agent.\nIf I need to read and act on the web through one API, I would probably start with TinyFish.\nFor clean page content and RAG pipelines, Firecrawl is still the obvious starting point.\nFor search, I would use Exa when result quality matters most, Parallel when price matters most, and Tavily when I just want to get search working quickly.\nIf I am building the browser agent logic myself, I would look at Browserbase or Kernel.\nAnd whichever tools I end up choosing, I would try the supported ones through Composio Instant first.\nManaging one wallet is a lot nicer than managing ten API keys.\nIf I missed a good one, let me know. ✌\nShrijal AcharyaFollow\n\n    \nSDE • GOLD @Microsoft Student Ambassador • Prev Lead Collab and Dev-Team Lead @oppiaorg • Mail for collaboration",
-      "publishedAt": "2026-11-07T04:40:24.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "5eeab7d7d7affc2468fcd6acfa071e3339a2afe3324dfee5f76813ffff1730d2",
-      "title": "毎朝のセキュリティ確認をAIに任せたら、判定の基準が「人が動く必要があるか」に変わった",
-      "url": "https://zenn.dev/stock_inc/articles/ai-daily-security-check-criteria",
-      "description": "本番環境に攻撃の兆候が来ていないかを、AIエージェントが平日の朝に確認して、判定付きのレポートを作るルーティンを動かしています。 動かし始めて1週間で、判定の基準を3回変えました。最初は「何かが起きたら赤」でしたが、それだと社員の普段の作業でも毎週赤になります。最後は、何が起きたかではなく、人が動く必...",
-      "publishedAt": "2026-11-07T00:36:39.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "c0a06a35ece2fe2d7af30a9ff5b46f36588bcc9385fd0cd1e38cf0cffef3afe6",
-      "title": "Google、脆弱性修正AI「CodeMender」を強化　Gemini 4 Argonなど複数AIモデルを使用",
-      "url": "https://japan.cnet.com/article/35254533/",
-      "description": "Googleは、ソフトウェアの脆弱性（セキュリティー上の欠陥）を発見・修正するAI「CodeMender」を強化した。脆弱性の検証に使う隔離環境や、調査するファイルの範囲を選べるようにしたと、11月4日付の公式ブログで発表した。CodeMenderは現在、プレビュー版として提供している。",
-      "publishedAt": "2026-11-07T00:10:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
-      "id": "a506eba319dfc3bc6104f073e8cd9bb1a9a7028b8864009f692a38653c3771e7",
-      "title": "AWSでWebリクエストを受ける8パターンと「オリジンを裸にしない」設定プラクティス",
-      "url": "https://zenn.dev/anfangd/articles/aws-web-ingress-origin-protection",
-      "description": "この記事は、Claude と一緒に AWS 公式ドキュメントを調べ、構成図を作りながら整理した内容をまとめたものです。各設定の根拠は、記事中のリンク先の公式ドキュメントで確認できます。 はじめに 先日、X（旧Twitter）でこんな趣旨の話題が流れてきました。 CloudFront + WAF → ALB の構成では、ALB の SG に CloudFront...",
-      "publishedAt": "2026-11-06T23:36:13.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "222c9055642a79960cf781bae98f39aee66697bf05e2faacd99f757562feb4a3",
-      "title": "無印良品ネットストアを一時停止　セキュリティ強化が理由",
-      "url": "https://japan.cnet.com/article/35254529/",
-      "description": "良品計画は11月6日、セキュリティ強化のため「無印良品ネットストア」を一時停止したと発表した。公式アプリ「MUJIアプリ」も、会員証のバーコード表示を除くすべての機能を停止した。実店舗は通常通り営業する。",
-      "publishedAt": "2026-11-06T23:20:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
-      "id": "702d55214670097d7314eecd4dacab9d1480a17eeccbbd286672bd55340a11b5",
-      "title": "政府、サイバー緊急対策に約100億円　基幹インフラの攻撃情報は同日中の集約目指す",
-      "url": "https://japan.cnet.com/article/35254531/",
-      "description": "政府は11月6日、相次ぐサイバー攻撃を受け、被害者支援や情報収集の強化などを盛り込んだ「サイバーセキュリティ緊急対策パッケージ」を決定した。同日の閣議では、緊急対策に充てる約100億円の予備費の使用も決めた。高市早苗首相は関係閣僚会議で、基幹インフラ事業者がサイバー攻撃を受けた際の情報を、遅くとも同日中に国家サイバー統括室へ集約するよう指示した。",
-      "publishedAt": "2026-11-06T23:05:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
-      "id": "d8dffa02b353fc8e11eb356c8e800e3919ca8026045b4b00935d3aa6bac7903c",
-      "title": "「PHP重大脆弱性でEOL版にも異例パッチ」「勘定系にClaude Code適用」、現場を揺るがすセキュリティと生成AI最前線",
-      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2611/07/news005.html",
-      "description": "＠ITで公開された記事の中から、特に注目を集めた10本をランキング形式で紹介します。何が読者の関心を引いたのでしょうか。",
-      "publishedAt": "2026-11-06T23:00:00.000Z",
-      "feedName": "＠IT"
-    },
-    {
-      "id": "3daa94afc8e677f534c50261a369e021e68f9c27ebb54a50cff6d3cda1134364",
-      "title": "[破壊的変更] 明治時代の開始日が変更になって単体テストが失敗した件",
-      "url": "https://zenn.dev/xin9le/articles/9a1cf8e10494d6",
-      "description": "「お前は何を言っているんだ？」と思うかもしれませんが、本当なのだから仕方ない！動いていたはずの CI の単体テストが突然コケるという事態に遭遇してビックリ。「何もしてないのに壊れた」。まじで。 何が起きたか ありのままのコードを載せるわけにはいかないのでポイントを絞って記載します。ざっくり以下のような...",
-      "publishedAt": "2026-11-06T16:49:21.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "500c84f0c265cc994d5521355fb4c5676773c8b61356ac4079294c64530ffecd",
-      "title": "[アップデート] AWS Glue ETL ジョブで Glue バージョンに Auto を指定できるようになったので、5.1 から 6.0 への自動アップグレードを試してみた",
-      "url": "https://dev.classmethod.jp/articles/20261106-aws-glue-auto-upgread-version/",
-      "description": "AWS Glue ETL ジョブの Glue バージョンに Auto を指定すると、ジョブの実行を観測して互換性を確認し、承認後に最新の Glue 6.0 で実行して出力・性能・コストを比較したうえで移行が完了します。スクリプトは変更されず、追加料金もかかりません。Glue 5.1 のジョブで 6.0 への移行を試しました。",
-      "publishedAt": "2026-11-06T14:53:47.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "3daa94afc8e677f534c50261a369e021e68f9c27ebb54a50cff6d3cda1134364",
-      "title": "[破壊的変更] 明治時代の開始日が変更になって単体テストが失敗した件",
-      "url": "https://zenn.dev/xin9le/articles/9a1cf8e10494d6",
-      "description": "「お前は何を言っているんだ？」と思うかもしれませんが、本当なのだから仕方ない！動いていたはずの CI の単体テストが突然コケるという事態に遭遇してビックリ。「何もしてないのに壊れた」。まじで。\n\n\n 何が起きたか\nありのままのコードを載せるわけにはいかないのでポイントを絞って記載します。ざっくり以下のような感じです。サンプルコードは C# / .NET です。\n\n和暦への変換\n// 和暦のカルチャ情報を作る\nvar culture = new CultureInfo(\"ja-jp\");\nculture.DateTimeFormat.Calendar = new Jap...",
-      "publishedAt": "2026-11-06T14:39:45.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "c163431774a4835eecc127ceca10e38fdb5bf901beb2d6c82f287abf171c5785",
-      "title": "AWS Managed Services（AMS）で AWS クラウドインフラのセキュリティを強化する",
-      "url": "https://aws.amazon.com/jp/blogs/news/enhance-your-aws-cloud-infrastructure-security-with-aws-managed-services-ams/",
-      "description": "セキュリティやデータ損失インシデントは、金銭的損失だけでなく社会的信用の失墜にもつながります。AWS の責任共有モデルにおいて「クラウドにおけるセキュリティ」はお客様の責任範囲ですが、IAM ガバナンス、パッチ管理、脅威検出、インシデント対応、コンプライアンス維持を大規模に実装・運用し続けることは容易ではありません。AWS Managed Services（AMS）は、GuardDuty による 24/365 の脅威監視、NIST 準拠のインシデント対応、自動パッチ適用、AWS Config を活用したコンプライアンスの可視化など、予防・検出・対応にわたるセキュリティのベストプラクティスを包括的に提供します。本記事では、AMS を活用してクラウドインフラのセキュリティ体制を強化する方法を紹介します。",
-      "publishedAt": "2026-11-06T13:06:43.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "a8ec989aee43bbd240121e0b0751535ec0325aa88fe5fad2d37e94fb6bb1f58c",
-      "title": "GitHub - ppmpreetham/BUI: Blender's GPU Accelerated UI, Decoupled from it's original codebase. Supports Rust, Python, JS, React, C & C++. Twice as good as GPUI",
-      "url": "https://github.com/ppmpreetham/BUI",
-      "description": "BUI takes the user interface of Blender (its widget drawing, its interaction rules and its look) and turns it into a standalone UI library with a small C core. Your code builds the widget tree and handles callbacks. Layout, input, drawing and presenting all happen in fast native code, on the CPU ...",
-      "publishedAt": "2026-11-06T12:09:09.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "27d8bc65da68df1cd545e459bd69552d3d21f47609e936bd64733d4921ee2b02",
-      "title": "もし「社長」から怪しい指示が来たら？　2～3月も続く「CEO詐欺」メールをラックが分析、対策を提言",
-      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2611/06/news058.html",
-      "description": "2025年末から、企業代表者の実名をかたってLINEのグループ作成やアカウント情報の提供を求める「CEO詐欺」メールが相次いでいる。サイバーセキュリティ企業ラックの調査では、150社以上が注意喚起していることが判明した。年度末に向けてさらなる攻撃の可能性があり、警戒が必要だ。",
-      "publishedAt": "2026-11-06T08:15:00.000Z",
-      "feedName": "＠IT"
-    },
-    {
-      "id": "97b72dfd86b4b299135adc6319efce0337671229d7fc143baedbd03750a40c9e",
-      "title": "OpenAIの新たなセキュリティ特化モデル「GPT-6 Cyber」、攻め・守りの両面で能力が向上",
-      "url": "https://enterprisezine.jp/news/detail/25440",
-      "description": "OpenAIは、サイバーセキュリティ研究に特化した新モデル「GPT-6 Cyber」を発表した。脆弱性を発見し、実際に悪用可能かを検証し、修正案を作成する能力を高めると同時に、研究者が定めた対象やル...",
-      "publishedAt": "2026-11-06T07:27:00.000Z",
-      "feedName": "EnterpriseZine"
-    },
-    {
-      "id": "b5d5465ba5fa4587ac6f2b0f23ffa8393a3dbc2ed4c738c8326d44a31bfb48ea",
-      "title": "ヤマハ、ルーターにDNSセキュリティ機能を追加する拡張ライセンスを発売　中小企業・SOHOのセキュリティ強化を支援",
-      "url": "https://cloud.watch.impress.co.jp/docs/news/2154335.html",
-      "publishedAt": "2026-11-06T07:24:31.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "c03f2331a0b7aad9185ca00d4b253cb9a4f77c43ba1ca9ab14a1d19b918d127c",
-      "title": "Claude Certified Developer - Foundations (CCDV-F) 昨日受けてきました。【日本語受験】",
-      "url": "https://qiita.com/takeshi_Qiita/items/f8298084825898921cb4?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\n2026年11月5日、テストセンターで Claude Certified Developer – Foundations（CCDV-F） を受験し、896点で合格しました。\nざっくりまとめると、\n\n勉強時間は 10時間未満\n\n教材は みのるんさんが公開している問...",
-      "publishedAt": "2026-11-06T07:20:39.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "771b95ece41381846da22d03d6c88404ccaedc9373affffb99a092e606d670d3",
-      "title": "XboxのPCアプリ、起動を最大60％高速化　テスト参加者に提供開始",
-      "url": "https://japan.cnet.com/article/35254494/",
-      "description": "Microsoftは11月5日、PC向け「Xbox」アプリの起動を最大60％高速化した改良版を発表した。テストプログラム「Xbox Insider」の参加者向けに、同日から提供を始めた。",
-      "publishedAt": "2026-11-06T07:20:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
-      "id": "e817e6a254723b208f9d9088db36a03b525e409cf26ec28a1277526b34c2dcae",
-      "title": "【覚書】テナント管理者ロールがない状態で Copilot Studio の従量課金環境を構成する",
-      "url": "https://qiita.com/ryoma-nagata/items/fc016f8d949191947384?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nCopilot Studio の Microsoft Copilot Harness の検証やプロジェクト用に、Azure サブスクリプションで従量課金される Power Platform 環境 を用意する機会がよくあるので、手順をメモしておきます。\nM365 ...",
-      "publishedAt": "2026-11-06T06:47:19.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "ac03b5921cb4c9debed832827e172fcbf90f226f6744f0543dfa276b2187cbcf",
-      "title": "AWS Continuumの脅威モデリング（プレビュー）に設計書だけを渡して、仕込んだ弱点をどこまで見つけるか試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-continuum-threat-modeling-design-doc-only/",
-      "description": "AWS Continuumの脅威モデリング機能に、架空のファイル共有サービスの設計書を渡して、仕込んでおいた16個の弱点がどこまで脅威として検出されるかを試してみました。設計の段階で活用できる可能性と、実際の限界について紹介します。",
-      "publishedAt": "2026-11-06T05:57:49.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
       "id": "905fe6e78f73bd36d3218d9ec3366d50b844dc3a2034b8070d837010b4474854",
       "title": "The Genesis Manifesto: Why We Don't Sell Model Routing, and How We Engineered the Sovereign Autonomous Substrate",
       "url": "https://dev.to/bennialencar/the-genesis-manifesto-why-we-dont-sell-model-routing-and-how-we-engineered-the-sovereign-2i8",
@@ -310,46 +143,6 @@
       "description": "はじめに\n2026年11月、Cloudflare Radar に Zero Wire という脆弱性インテリジェンスのフィードが公開されました。全 CVE を網羅するのではなく、Web アプリやランタイム、インターネットに公開されたサービスなど「外向きのソフトウェアの重大な CVE」に絞って、ニュースのように読めるブリーフィングを出してくれるものです。\nhttps://blog.cloudflare.com/zero-wire/\n読み物としても便利ですが、せっかく RSS もあるので、自分の公開サーバーに影響するかを毎朝自動で判定する仕組みを GitHub Actions で作ってみま...",
       "publishedAt": "2026-11-07T06:44:47.000Z",
       "feedName": "Zenn"
-    },
-    {
-      "id": "2626fcaf220a20c09821f35c8a285da3f44998629d874e4edfe1ab448727df90",
-      "title": "生成AI時代のIAMのマニアックな話",
-      "url": "https://speakerdeck.com/takuros/jaws-festa-2026-public",
-      "description": "JAWS FESTA 2026 in AKITA(2026年11月7日)の登壇資料です。 プログラムには鍵を渡せるのに、なぜLLMには渡してはいけないのか。AIエージェントからAWSを操作するときに、鍵ではなく権限を渡す考え方を、IAMの代理実行とAI専用ロールから解説しました。 関連書籍 …",
-      "publishedAt": "2026-11-07T02:15:16.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "b65e2a0ecd9ad427bd7371b4fb0db4b125c70993ea5f1449895547eeed7ecc6a",
-      "title": "Active Directory と Entra ID のむむむな関係",
-      "url": "https://speakerdeck.com/murachiakira/entraidandaddc-20261106",
-      "description": "第63回 Tokyo Jazug Night【Microsoft Entra 回】で実施したセッションのスライドです。 Azure や Microsoft 365 などのクラウド サービスの ID プロバイダーである Entra ID と、オンプレミスの組織の ID プロバイダーとして利用されている …",
-      "publishedAt": "2026-11-06T14:52:40.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "213fa21c0f0cf7933a6a12d98335be59696fae513106f096617a5f721e091965",
-      "title": "【Mac】React の環境構築をして、GitHub に最初のコミットを上げてPRを作るまで",
-      "url": "https://qiita.com/Tukirukiki/items/2a9d046a5d79e605e62d?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nMac で React の開発環境を作り、GitHub に最初のコミットを push するまでの手順をまとめます。\nGitHub のリポジトリ作成からブランチ作成まで、git の操作はすべてコマンドで行います。\nこの記事で使うもの:\n\nツール\n役割\n\n...",
-      "publishedAt": "2026-11-06T11:41:39.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "e8198fc793c98ebb5a84d4ff01050630c7bfea066dcd47fcd62e6c9a7a9a9777",
-      "title": "Claude Code で WPF 業務アプリに単体テストを作成した話 ― 意識した 3 つのこと",
-      "url": "https://qiita.com/kazutoyamaura/items/d63520304cca26f033d3?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\n.NET Framework / WPF の業務アプリに、Claude Code を使って MSTest の単体テストを後付けしました。\n対象は、パン屋さんの「作業実績入力アプリ（店頭タブレット版）」のような画面だと思ってください。\nもとのアプリは、テストのしや...",
-      "publishedAt": "2026-11-06T08:45:40.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "ee2715f141872218090b9066bed699c738cea9fc8f767de9c0eec05e901cad01",
-      "title": "種族値合計600以上のポケモンを返すAPIをクリーンアーキテクチャで作成した【TypeScript/Hono/Vitest/TDD/PokeAPI】",
-      "url": "https://qiita.com/keikeigo/items/937f993ba3bdafa4184c?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "1. はじめに\n今回は、Honoとクリーンアーキテクチャを学ぶことを目的としてAPIを作成しました。\n↓作ったAPIのリポジトリ\n\n2. 何を作ったか\n\nAPIの概要\n種族値の合計が600以上の第一世代のポケモンを返すAPIです。\n600以上をハイスタッツと定義して...",
-      "publishedAt": "2026-11-06T06:24:13.000Z",
-      "feedName": "Qiita"
     },
     {
       "id": "b9cfd0501080a68c4c6492d99fde31a5b14e137b23952b1ed244b9559ef9fecc",
@@ -605,14 +398,6 @@
       "url": "https://qiita.com/J-T_ky2g/items/a0284d1131cfc643cbbe?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
       "description": "はじめに\n\nvitestでapiレスポンスが取れている時、取れていない時のモックを差し替えたい\n\n追記） この記事の内容でモックが差し替えできるようにはなるが、残ってしまい毎回内容を書かないといけないことについては以下に記載\n\n問題\n\nもともと以下のようにモックして...",
       "publishedAt": "2026-11-07T21:51:44.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "0eaf500a68fa334556ee15f5538fbd7831758ee200b442c090b7db4bd62a6711",
-      "title": "東京リージョンで使っていてもバージニア北部に依存しているもの",
-      "url": "https://qiita.com/yama3133/items/5416c243e14a5406dd6f?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\n2025年10月20日、us-east-1(バージニア北部)で大規模な障害が起きました。\n東京リージョンでシステムを動かしている人にも影響が出ました。\n一方で、AWS の設定には\n「ロググループは us-east-1 に作ること」\nのように、東京で使っていても ...",
-      "publishedAt": "2026-11-06T13:18:11.000Z",
       "feedName": "Qiita"
     },
     {
@@ -7636,6 +7421,326 @@
       "url": "https://qiita.com/KoheiYamashita1/items/d7ea5c8479a2f7b9672a?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
       "description": "免責事項: 本記事において表明される意見は投稿者本人の個人的意見であり、所属組織の公式見解ではありません。\n\n自由参加の社内勉強会で「Gitがわからない」壁をどう越えたか 〜ハードルを下げる『平らな言葉×漫画HTML×10問テスト』の実践記〜\n\nはじめに：自由参加の...",
       "publishedAt": "2026-12-04T22:09:04.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "cc3268199adb69b0d71493ba83b0d1caef1fba2e6aad010c5ee58f6a689d671c",
+      "title": "Best MCP servers for B2B lead data in 2026",
+      "url": "https://dev.to/arslannasir/best-mcp-servers-for-b2b-lead-data-in-2026-3p77",
+      "description": "Originally published at arslannasir.hashnode.dev.\nShort answer: for B2B lead data inside Claude, ChatGPT or Cursor, the hosted MCP servers that matter in December 2026 are Apollo, ZoomInfo, Lusha, Hunter, Crustdata, Clay and Leadsets. They all let an agent search and enrich people or companies. They differ in how you sign in, what one call costs, and whether you need a plan or contract first. Apollo, ZoomInfo, Lusha, Hunter and Crustdata bill through credits or plan usage. Leadsets is the one on this list priced flat monthly with no credits.\nDisclosure: this post is published by Leadsets, and Leadsets is one of the servers listed. Every other vendor's details come from that vendor's own docs, checked on 5 December 2026. Where a vendor's page did not state something, the table says \"not stated\".\nHow we compared: we opened each vendor's MCP setup page and tools page on 5 December 2026 and recorded the endpoint, sign-in method, what the tools cover and how usage is billed. We did not run a data-quality test and we do not score data quality. The list is grouped by fit, not scored.\n\n\n\nServer\nEndpoint\nSign-in\nWhat the agent can do\nHow usage is billed\nWhat you need first\n\n\n\n\nApollo\nhttps://mcp.apollo.io/mcp\nOAuth 2.0; API key for clients that cannot open a browser\nSearch, enrich, sequences, tasks\nApollo credits for enrichment and other credit actions\nAn Apollo account with credits\n\n\nZoomInfo\nhttps://mcp.zoominfo.com/mcp\nOAuth 2.0 (user sign-in with PKCE, or service account)\nCompany and contact search, enrichment, research\nData credits for enrichment, AI credits for research\nA ZoomInfo license (GTM.ai self-serve or Enterprise)\n\n\nLusha\nhttps://mcp.lusha.com\nOAuth for Claude, ChatGPT and Codex; x-api-key header for other clients\n61 tools: enrichment, prospecting, signals, lookalikes, CRM export\nSame API credit pool as the Lusha REST API\nA Lusha account on any plan, with API credits\n\n\nHunter\nhttps://mcp.hunter.io/mcp\nOAuth for Claude, ChatGPT, Gemini and Codex; X-API-Key header for other clients\nEmail finder and verifier, company and people search, leads, sequences\nDiscover (company search) is free; other calls count against your Hunter plan\nA Hunter account\n\n\nCrustdata\nhttps://mcp.crustdata.com/mcp\nOAuth for interactive clients; Bearer API key for file-based clients\n40 tools: company and people search and enrichment, jobs, social posts, web research, watchers\nCredits; tools to check credit cost and balance\nA Crustdata account\n\n\nClay\nClay connector in Claude's directory\nClay account sign-in, then pick a workspace\nFind and enrich contacts through Clay\nNot stated on the setup page we read\nA Clay workspace\n\n\nLeadsets\nhttps://mcp.leadsets.ai\nOAuth where the client offers it; otherwise Authorization: Bearer API key\n8 tools: search_people, search_companies, enrich_person, enrich_company, verify_email, scrape_company, scrape_jobs, get_usage\nFlat monthly, no credits. Solo $29/mo to Max $999/mo, with published limits per five hours and per week; records count only when data comes back\nFree plan: 1,000 free enrichments plus 100 free search records, no card\n\n\n\nChecked on 5 December 2026 from each vendor's docs. Vendor database sizes are the vendors' own claims.\nAsk five questions before you connect one:\nWho signs in? Per-user OAuth means each call runs with one person's permissions. A shared API key means everyone acts as one account. Apollo, ZoomInfo, Lusha, Hunter, Crustdata and Leadsets all offer OAuth for at least some clients.\nWhat does one call cost? Agents page, retry and loop. On credit plans that makes spend harder to predict. Check whether an empty result costs anything, and whether the agent can read its own balance. Crustdata and Leadsets both expose a usage or credit-balance tool.\nWhat do you need before you start? ZoomInfo needs a license. Most others need an account with credits. Leadsets has a free plan with 1,000 free enrichments plus 100 free search records, no card.\nDoes the record say how fresh it is? An agent should be able to drop stale data. Leadsets returns match reasons and a checked date on each field.\nWhat do the terms allow? Apollo and ZoomInfo both tell you to turn off AI model training in your AI client before you connect their MCP servers.\nApollo's MCP server is a remote Streamable HTTP endpoint with OAuth. It covers search and enrichment, and also sequences and tasks, so an agent can act in your Apollo workspace, not just read data. Usage draws on your Apollo credits.\nZoomInfo's hosted server needs a ZoomInfo license. Enrichment uses data credits and research uses AI credits. Custom apps can use a service account, and the guide lists a rate limit of 25 requests per second.\nLusha's tools reference lists 61 tools, from prospecting search and enrichment to signals, lookalikes and CRM export. MCP calls use the same credit pool as the REST API.\nHunter's server covers email finding, email verification, company and people search, leads and sequences. Its Discover company search is free; other calls count against your plan.\nCrustdata's server has 40 tools across company and people data, jobs, social posts, web research and watchers. It also has utility tools to check credit cost and balance before a larger run.\nClay connects to Claude as a directory connector. You sign in and pick your workspace, then ask Claude to find or enrich contacts.\nLeadsets is a remote MCP server and REST API: Unlimited B2B Contact Data for AI Agents, Starting from $29/mo. It has eight tools for people and company search, enrichment, work-email verification, website and careers-page scraping, and a get_usage tool so the agent can pace itself. Pricing is flat monthly with no credits, and the limits per five hours and per week are published. Records count only when data comes back. Every record carries match reasons and a last-checked date, and emails come back as verified, catch-all, unknown or invalid. Leadsets does not return phone numbers.\nYou need phone numbers: Lusha, Apollo or ZoomInfo. Leadsets does not return phones.\nYour team lives in a sales tool: Apollo, because the same server also runs sequences and tasks.\nYou need company signals and job data: Crustdata.\nYou only verify or find emails: Hunter.\nYou have an enterprise contract: ZoomInfo.\nMany teams connect two: one for leads and one for the CRM, or one for company signals and one for contacts. If you do, give each server a clear name in your client config, keep spend controls per server, and let one system own each CRM field so the agent does not overwrite curated data.\nMCP servers for B2B lead data, compared on leadsets.ai\nContact and company enrichment APIs compared\nBest email verification tools and how to choose one\nHow to find B2B leads with Claude: a practical workflow using an MCP server\nWhat is a B2B lead-data MCP server?\nWhich lead-data MCP server has no credits?\nDo I need to install anything?\nCan I connect Leadsets today?\nSign up free: 1,000 free enrichments plus 100 free search records, no card.\nApollo MCP docs: https://docs.apollo.io/docs/apollo-mcp\n\nZoomInfo MCP: https://docs.gtm.ai/docs/connect-to-zoominfo-mcp and https://gtm.ai/guides/how-to-build-a-custom-mcp-app\n\nLusha MCP: https://docs.lusha.com/mcp/overview and https://docs.lusha.com/mcp/tools\n\nHunter MCP: https://hunter.io/mcp and https://hunter.io/llms-full.txt\n\nCrustdata MCP: https://docs.crustdata.com/for-agents/mcp and https://www.crustdata.com/mcp-server\n\nClay in Claude: https://university.clay.com/docs/using-clay-in-claude\n\nLeadsets: https://www.leadsets.ai/docs/mcp and https://www.leadsets.ai/pricing\n\n\n\n\n\n\nLeadsets is a B2B data API and remote MCP server for AI agents. Sign up free: 1,000 free enrichments plus 100 free search records, no card.",
+      "publishedAt": "2026-12-07T06:23:02.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "3f69f398e87e9b3395611646731f9913b418f2c90ef00a8b27b87c0e46fa9672",
+      "title": "AI coding tools added Tailwind classes and nothing changed: fix missing styles, dynamic class names and v3/v4 setup mix-ups",
+      "url": "https://dev.to/attilaalbert/ai-coding-tools-added-tailwind-classes-and-nothing-changed-fix-missing-styles-dynamic-class-names-3i1b",
+      "description": "By Tomás Herrera, NBT\nYou ask for a red \"Delete\" button, the AI adds bg-red-600 text-white rounded-lg px-4 py-2, and the button stays plain grey. Or half the page is styled and one component isn't. Or nothing has styles at all after the AI \"upgraded Tailwind\".\nTailwind only generates CSS for class names it finds in your files, at build time, using a setup that changed a lot between version 3 and version 4. AI coding tools learned from both versions and often blend them. This guide walks through finding which of the common causes you have, in the order that finds it fastest.\nOpen the page, right-click the element, choose Inspect, and look at the Styles panel.\nThe class is on the element, but no rule for it appears: Tailwind didn't generate it. Go to Steps 2 to 4.\nThe rule appears but is crossed out: something else wins. Go to Step 5.\nThe class isn't on the element at all: the component didn't re-render, or the AI edited a different file. Check the file the page really uses.\nYou can also search the built CSS directly. In a Vite project:\nnpm run build\ngrep -o \"bg-red-600\" dist/assets/*.css | head -1\n\nNo match means the class was never generated.\nnpm ls tailwindcss\ngrep -rn \"@tailwind\\|@import \\\"tailwindcss\\\"\\|@config\\|@theme\" src/ --include=\"*.css\"\nls tailwind.config.* postcss.config.* 2>/dev/null\n\nThe two setups look different:\nVersion 3 has a tailwind.config.js with a content list, and the main CSS file starts with:\n@tailwind base;\n@tailwind components;\n@tailwind utilities;\n\nVersion 4 usually has no JavaScript config. The main CSS file starts with:\n@import \"tailwindcss\";\n\nand theme changes go in CSS under @theme. It's wired into the build through its own Vite plugin (@tailwindcss/vite) or PostCSS plugin (@tailwindcss/postcss).\nThe mix-ups AI tools make: v3 directives with v4 installed, a v3 config file that v4 never reads, or the old tailwindcss PostCSS plugin entry with v4, which fails with an error telling you the PostCSS plugin moved to a separate package. Pick the version you have and ask the AI to make every file match it.\nTailwind generates classes only for names it sees in scanned files.\nIn v3, that's the content list:\n// tailwind.config.js\nexport default {\n  content: [\"./index.html\", \"./src/**/*.{js,jsx,ts,tsx,vue,svelte}\"],\n  theme: { extend: {} },\n  plugins: [],\n};\n\nA component in a folder or with a file extension the list doesn't cover gets no styles. That's the classic \"one component is unstyled\" bug.\nIn v4, files are detected automatically, but files ignored by .gitignore are skipped, and so are files outside the project. If your components come from a package or a sibling folder, add it in the CSS:\n@import \"tailwindcss\";\n@source \"../shared-ui/src\";\n\nThis is the cause AI coding tools produce most often:\n// Tailwind can't see \"bg-red-600\" anywhere in this file\n<button className={`bg-${color}-600 text-white`}>\n\nTailwind reads your files as plain text. It never runs your code, so it can't know that color might be \"red\". The fix is to write every full class name somewhere in the source:\nconst buttonColors = {\n  danger: \"bg-red-600 hover:bg-red-700\",\n  primary: \"bg-blue-600 hover:bg-blue-700\",\n  neutral: \"bg-gray-200 hover:bg-gray-300 text-gray-900\",\n};\n\n<button className={`${buttonColors[variant]} text-white rounded-lg px-4 py-2`}>\n\nThe same applies to class names stored in a database or a CMS: Tailwind never sees them. Keep a map in code, or list them explicitly so they're always generated (safelist in v3; in v4, @source inline(...)).\nSearch for the pattern:\ngrep -rnE \"(bg|text|border|ring|from|to)-\\\\\\$\\{\" src/\n\nIf DevTools shows the Tailwind rule crossed out, another rule is more specific or loads later. Common sources:\nan old style.css or a component library's stylesheet that sets button { background: ... };\ninline style attributes;\ntwo conflicting Tailwind classes on the same element (bg-gray-200 bg-red-600): the one defined later in the CSS wins, not the one written last in the class list.\nRemove the conflict rather than forcing it. Tailwind's important modifier exists for rare cases, but stacking it everywhere just moves the problem.\nAfter changing config or plugins, stop the dev server and start it again. Config changes are not always picked up while it's running. If styles still look stale, do a hard refresh in the browser and delete the build tool's cache folder (for Vite, node_modules/.vite).\nAdd this to your project instructions:\nThis project uses Tailwind v4 with @import \"tailwindcss\" and @tailwindcss/vite. Don't add tailwind.config.js or @tailwind directives. Never build class names from variables; use a map of full class names. After styling changes, run npm run build and grep the built CSS for each new class, then check the element in the browser.\n(Swap in the v3 details if that's your version.)\nDisclosure: we make Ninja Builder, a vibe coding app that checks pages in a live preview: the builder tests the page it made in a Preview pane next to the chat and reads the page's error messages, which is where an unstyled button shows up; a missing Tailwind class doesn't throw an error, though, so the built-CSS check above is still how to confirm the class was generated.\nDevTools: rule missing, crossed out, or class absent?\nnpm ls tailwindcss, then make every file match v3 or v4.\nv3 content list or v4 @source covers all components.\nNo bg-${color}-600; use a map of full class names.\nRemove conflicting CSS instead of forcing it.\nRestart the dev server, clear the cache.\nRule plus a built-CSS grep for the agent.",
+      "publishedAt": "2026-12-07T06:23:00.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "93c84e263b68be884061a500c1411ced5657b65b668074c46388e0bb9a245788",
+      "title": "kubectl debug node: reading the host when kubectl has no answer",
+      "url": "https://dev.to/stebas/kubectl-debug-node-reading-the-host-when-kubectl-has-no-answer-2hp2",
+      "description": "Originally published at stebas.com.\nSome failures leave nothing in the Kubernetes API. A node flaps, pods get I/O errors, and a few minutes later everything is Ready again. Events have expired, the pods were recreated, and kubectl describe shows a healthy cluster. The answer is in the kernel log of the node, and kubectl debug node is the shortest way I know to read it without SSH.\nThis post is the command I actually use, why each flag is there, and the traps I hit with it on a production cluster and on my home cluster.\nkubectl debug node/<node> -q --image=busybox --profile=sysadmin --attach -- \\\n  chroot /host /bin/sh -c 'dmesg -T | grep -iE \"oom-kill|Out of memory|EXT4-fs error|JBD2|I/O error\"'\n\nWhat it does:\nkubectl debug node/<node> creates a new pod on that node, named node-debugger-<node>-<suffix>. The pod shares the host PID, network and IPC namespaces, and the root filesystem of the node is mounted at /host.\n--image=busybox is enough. The image only needs a shell and chroot; the real tools come from the host.\n--profile=sysadmin makes the pod privileged. More on that below, it is the flag that makes the rest work.\n--attach with a command runs it and prints the output, so I get the grep result and no interactive shell to forget about. -q drops kubectl's own messages.\nchroot /host switches to the host filesystem, so dmesg, lsblk, vgs are the host's binaries with the host's versions, not busybox applets.\n--profile=sysadmin\n\n\nWithout a profile, kubectl uses legacy. The pod gets the host namespaces but is not privileged, and the Kubernetes docs say it directly: chroot /host will fail. Reading the kernel ring buffer and LVM metadata also needs privileges.\nsysadmin sets privileged: true. That is the whole point and also the risk: this pod is root on the node. Two consequences:\nTreat it as an SSH session as root. Read, do not write (see the last trap below).\nIn a namespace with Pod Security baseline or restricted enforced, a privileged pod is rejected. The pod goes to your current namespace, so check where you are before you run it.\nOn a production cluster one node flapped: EIO in pods, ext4 remounted read-only, a MySQL datadir damaged, a Vault peer sealed. Afterwards Longhorn reported every volume as healthy, and nothing in the API explained the event. The kernel log of that host was the one thing we had not been able to read.\nThe command above returned the order of events. At 21:28, global_oom, constraint=CONSTRAINT_NONE: the whole node ran out of memory, and the OOM killer took longhorn-instance-manager (oom_score_adj=999) and the CSI node driver. At 21:30, two minutes later, EXT4-fs error ... unable to read itable block and JBD2: I/O error on the volumes of MySQL and Vault. The node had 138 days of uptime and no reboot, so the log covered the whole event.\nThe disk errors were a consequence of the OOM, not a disk fault. The full story is in The \"disk errors\" were an OOM. The point for this post: without host dmesg the next step would have been a disk replacement.\nOn my home cluster, before moving storage from Longhorn to LINSTOR, I ran four debugger pods, one per worker, to read lsblk, vgs, lvs and du on the hosts. Before a Kubernetes upgrade, two more on a control plane node and a worker to read the installed versions. Same pattern each time: one command per pod with --attach, read-only, delete after.\n/var/log/kern.log under /host also works where the distribution writes it, and it survives a reboot, unlike the ring buffer.\nThe session ends, the pod stays. It is a regular pod in Completed or Running state, privileged, on a node, with nobody watching it. After every run:\nkubectl get pods -A --no-headers | grep node-debugger\nkubectl delete pod <name> --now\n\nI make this part of the procedure, and in the notes I write \"created N debugger pods, all deleted, checked\". That line is how I know the diagnosis was really read-only.\nBefore the Kubernetes upgrade on my home cluster I staged the files for the upgrade in /root/k8s-1.37.1 on all seven nodes, through kubectl debug node and hostPath pods. The next day the directory was gone on every node. I did not find the cause.\nI do not need the cause to change the rule: files that the upgrade depends on go to the node over SSH, where I can see them land and check them. The debug pod is for reading.\nkubectl debug without node/ adds an ephemeral container to a running pod. I used it to run py-spy against a Python service in production, with no redeploy:\nkubectl -n <ns> debug -i <pod> --image=python:3.13-slim --target=<container> \\\n  --profile=sysadmin --container=pyspy \\\n  -- sh -c 'pip install -q py-spy && py-spy record --pid 1 --duration 90 --rate 50 --format raw --output /tmp/p.txt 1>&2 && cat /tmp/p.txt' > pyspy-raw.txt\n\n--target shares the process namespace with the app container, so --pid 1 is the application. sysadmin gives the CAP_SYS_PTRACE that py-spy needs to read another process's memory.\nThe traps here are different:\nAn ephemeral container cannot have resources. It lives in the pod's cgroup, under the limits of the regular containers. py-spy adds about 30 MB; on a pod close to its memory limit that is enough to get the application OOM-killed. A heavy tool like memray cannot go this way at all, which is why the memray investigation needed a different setup.\nThe container stays in the pod spec for the life of the pod, and the name cannot be reused. A second run needs --container=pyspy2, or a fresh pod.\n--profile=sysadmin when you need chroot /host, kernel logs or LVM; otherwise use general.\nOne command per pod with --attach, not a long interactive shell.\nRead on the host, never write.\nList and delete node-debugger-* pods after every run.\nFor ephemeral containers: check the pod's memory headroom first, and pick a new container name each time.",
+      "publishedAt": "2026-12-07T06:22:40.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "94eaeb6f6bed38723a1195bb2f024687c11dca306b6d2de7922a5444762a6875",
+      "title": "Dated versions of Malaysia's central bank statistics, queryable with Amazon Athena",
+      "url": "https://dev.to/aimanmalib/dated-versions-of-malaysias-central-bank-statistics-queryable-with-amazon-athena-4m8k",
+      "description": "Originally published on AWS Builder Center.\nIn short: Bank Negara Malaysia's open data portal shows only the latest figures, so when a past value is revised, the old one is gone from the portal. Vintaj MY checks the portal's 215 datasets every 3 hours and keeps each version it sees. Between 28 November and 7 December 2026 it stored 542 versions (215 first captures and 327 changes) and 7,500 changed values, of which 7,227 were revisions to earlier periods, all on 30 November. The archive is now a public Amazon S3 bucket, s3://vintaj-my, and this post shows how to query it with Amazon Athena, or with DuckDB and no AWS account.\ndata.bnm.gov.my publishes 215 open datasets: interest rates, exchange rates, loans, deposits, payments and more. Some are revised on a schedule. The notes to the monthly loans by sector table say: \"Latest 6-month data are refreshed monthly, and 12-month data are refreshed on an annual basis in January publication (December data) in order to take into account any historical resubmission performed by reporting institutions.\" The portal then shows the new figure only. For a dashboard that is fine. For anyone who needs to know what was known on a given day (a model trained on last month's data, a news story, a review of a past decision), the old figure is gone from the portal.\nOne example from 30 November: loan applications to the banking system for June 2026 went from RM149.66 billion to RM147.23 billion, down 1.6%. Applications from businesses in real estate activities went from RM9.54 billion to RM7.11 billion, down 25.5%, and RM2.42 billion of that RM2.43 billion cut came from commercial banks. Revisions are not only recent: the same day, 658 values in the Islamic banking balance sheet for 2007 to 2015 changed.\nVintaj fetches every dataset every 3 hours. When a file changes, it stores the new version and records, for every row, when the archive first saw it and when it saw the row replaced or removed. The result, Vintaj MY, has a dated release with a DOI, a daily copy on Hugging Face and, from this week, a public S3 bucket.\ns3://vintaj-my is in the Asia Pacific (Sydney) Region, ap-southeast-2, and open for anonymous reads. It is refreshed daily. Athena reads every file under a table's location, so each table has its own prefix:\n\n\n\nPrefix\nContents\n\n\n\n\nbnm/sejarah/<dataset>/\nhistory of one dataset: its columns plus vintaj_dari (first seen by the archive) and vintaj_hingga (first seen replaced or removed; empty while current)\n\n\nbnm/revisi/\none row per changed value (same row key, new value), all datasets, one schema\n\n\nbnm/versi/\none row per stored version of a dataset file, with the portal's Last-Modified header\n\n\nbnm/katalog/\ndataset titles, categories and frequencies\n\n\n\nNames are Malay: sejarah is history, revisi revision, versi version, katalog catalogue, vintaj vintage. In the columns, dilihat is seen, kunci key, lajur column, lama old, baru new, bait bytes, baris rows, tambah added, buang removed and semakan revised. Times are UTC. To list the files without an AWS account:\naws s3 ls --no-sign-request s3://vintaj-my/bnm/\n\nRun Athena in ap-southeast-2, in a workgroup with a query result location (or Athena's managed query results). Four tables are enough for the queries below:\nCREATE DATABASE IF NOT EXISTS vintaj;\n\nCREATE EXTERNAL TABLE vintaj.versi (\n  dataset string, sha256 string, dilihat timestamp, last_modified string,\n  bait bigint, n_baris bigint, n_tambah bigint, n_buang bigint, n_semakan bigint\n)\nSTORED AS PARQUET LOCATION 's3://vintaj-my/bnm/versi/';\n\nCREATE EXTERNAL TABLE vintaj.revisi (\n  dataset string, vintaj timestamp, kunci string, lajur string,\n  lama string, baru string, lama_num double, baru_num double\n)\nSTORED AS PARQUET LOCATION 's3://vintaj-my/bnm/revisi/';\n\nCREATE EXTERNAL TABLE vintaj.opr_decisions (\n  `date` date, opr double, corridor_ceiling double, corridor_floor double,\n  vintaj_dari timestamp, vintaj_hingga timestamp\n)\nSTORED AS PARQUET LOCATION 's3://vintaj-my/bnm/sejarah/opr_decisions/';\n\nCREATE EXTERNAL TABLE vintaj.loans_sector_monthly (\n  `date` date, institution string, institution_level bigint, sector string, sector_level bigint,\n  applied double, approved double, disbursed double, repaid double, outstanding double, impaired double,\n  vintaj_dari timestamp, vintaj_hingga timestamp\n)\nSTORED AS PARQUET LOCATION 's3://vintaj-my/bnm/sejarah/loans_sector_monthly/';\n\nAthena runs one statement at a time, so paste them one by one. For any other dataset, take the column names and types from its Parquet file, for example with DuckDB: DESCRIBE SELECT * FROM 's3://vintaj-my/bnm/sejarah/<dataset>/*.parquet'. Write DuckDB's VARCHAR as string and its integers as bigint, and leave out a column typed \"NULL\" (always empty, such as marc_rating in forthcoming_auctions). Column names such as date, time, update, percent and function need backticks.\nA row was in the archive's view of the portal at time t when vintaj_dari <= t and vintaj_hingga is empty or later than t:\nSELECT 'as seen on 2026-11-29' AS view, CAST(applied AS decimal(18, 2)) AS applied\nFROM vintaj.loans_sector_monthly\nWHERE \"date\" = DATE '2026-06-01' AND institution = 'banking_system' AND sector = 'total'\n  AND vintaj_dari <= TIMESTAMP '2026-11-29 00:00:00'\n  AND (vintaj_hingga IS NULL OR vintaj_hingga > TIMESTAMP '2026-11-29 00:00:00')\nUNION ALL\nSELECT 'current', CAST(applied AS decimal(18, 2))\nFROM vintaj.loans_sector_monthly\nWHERE \"date\" = DATE '2026-06-01' AND institution = 'banking_system' AND sector = 'total'\n  AND vintaj_hingga IS NULL\nORDER BY view;\n\n\n\n\nview\napplied\n\n\n\n\nas seen on 2026-11-29\n149663437871.41\n\n\ncurrent\n147232407457.42\n\n\n\nSELECT dataset, count(*) AS changed_values, min(vintaj) AS first_captured\nFROM vintaj.revisi\nGROUP BY dataset\nORDER BY changed_values DESC, dataset\nLIMIT 5;\n\n\n\n\ndataset\nchanged_values\nfirst_captured\n\n\n\n\nloans_sector_monthly\n1651\n2026-11-30 09:44:40\n\n\nsme_loans_sector_monthly\n1544\n2026-11-30 09:44:51\n\n\nislamic_balance_sheet_monthly\n934\n2026-11-30 09:44:34\n\n\nloans_purpose_monthly\n598\n2026-11-30 09:44:39\n\n\nsme_loans_size_monthly\n454\n2026-11-30 09:44:50\n\n\n\nNot every changed value is a revision. Two bond tables (ratings and maturity profile) have no date in their row key and are updated in place, and three monthly bond and government securities tables update the current month as it goes. Those account for 273 of the 7,500; the other 7,227 are revisions to earlier periods.\nThe largest changes in one dataset:\nSELECT kunci, lajur,\n       CAST(lama_num AS decimal(18, 2)) AS old_value,\n       CAST(baru_num AS decimal(18, 2)) AS new_value,\n       round(100 * (baru_num - lama_num) / lama_num, 1) AS change_pct\nFROM vintaj.revisi\nWHERE dataset = 'loans_sector_monthly' AND lama_num <> 0\nORDER BY abs(baru_num - lama_num) DESC\nLIMIT 3;\n\n\n\n\nkunci\nlajur\nold_value\nnew_value\nchange_pct\n\n\n\n\n{\"date\":\"2026-06-01\",\"institution\":\"banking_system\",…,\"sector\":\"total\",…}\napplied\n149663437871.41\n147232407457.42\n-1.6\n\n\n{\"date\":\"2026-06-01\",\"institution\":\"banking_system\",…,\"sector\":\"real_estate\",…}\napplied\n9535545369.86\n7106750370.86\n-25.5\n\n\n{\"date\":\"2026-06-01\",\"institution\":\"commercial_banks\",…,\"sector\":\"real_estate\",…}\napplied\n6307959483.06\n3886432844.06\n-38.4\n\n\n\nkunci is the row key as JSON (shortened here), lajur the column that changed. Values are in ringgit, not scaled.\nThe portal sends a Last-Modified header with every file. Comparing it with the capture time shows how quickly a change reached the archive:\nSELECT dataset, dilihat AS captured,\n       date_parse(last_modified, '%a, %d %b %Y %H:%i:%s GMT') AS server_last_modified,\n       date_diff('minute', date_parse(last_modified, '%a, %d %b %Y %H:%i:%s GMT'), dilihat) AS lag_minutes,\n       n_semakan AS values_changed\nFROM vintaj.versi\nWHERE dilihat > (SELECT min(dilihat) FROM vintaj.versi) + INTERVAL '1' HOUR\nORDER BY values_changed DESC, dataset\nLIMIT 3;\n\n\n\n\ndataset\ncaptured\nserver_last_modified\nlag_minutes\nvalues_changed\n\n\n\n\nloans_sector_monthly\n2026-11-30 09:44:40\n2026-11-30 07:03:32\n161\n1651\n\n\nsme_loans_sector_monthly\n2026-11-30 09:44:51\n2026-11-30 07:01:33\n163\n1544\n\n\nislamic_balance_sheet_monthly\n2026-11-30 09:44:34\n2026-11-30 06:58:52\n165\n934\n\n\n\nThe WHERE clause leaves out the first captures on 28 November, whose Last-Modified dates go back up to 54 days. For the 327 changes after them, the lag was at most 180 minutes and 27 seconds, with checks every 3 hours.\nEvery query above scanned less than 40 KB; all of them together scanned about 56 KB. Athena charges USD 5 per TB scanned with a 10 MB minimum per query, so each query costs about USD 0.00005. Parquet keeps the scans small because Athena reads only the columns a query names.\nDuckDB reads the bucket directly, anonymously:\nimport duckdb\ncon = duckdb.connect()\ncon.execute(\"INSTALL httpfs; LOAD httpfs;\")\ncon.execute(\"CREATE SECRET vintaj (TYPE s3, PROVIDER config, REGION 'ap-southeast-2')\")\nprint(con.sql(\"\"\"SELECT \"date\", opr FROM 's3://vintaj-my/bnm/sejarah/opr_decisions/*.parquet'\n                 WHERE vintaj_hingga IS NULL ORDER BY \"date\" DESC LIMIT 3\"\"\"))\n\nTo run the Athena queries unchanged, make a view for each table, for example CREATE SCHEMA vintaj; CREATE VIEW vintaj.revisi AS SELECT * FROM 's3://vintaj-my/bnm/revisi/*.parquet';. One query needs a change: DuckDB parses the header with strptime(last_modified, '%a, %d %b %Y %H:%M:%S GMT'). Its date_diff also counts minute boundaries crossed, so 165 minutes and 42 seconds is 165 in Athena and 166 in DuckDB.\nThe archive starts on 28 November 2026. Revisions before that date are not in it.\nIt sees a version only if the file is still on the portal when it checks, so two changes within one 3-hour window appear as one, and a failed fetch moves a dataset to the next check.\nNot affiliated with or endorsed by Bank Negara Malaysia.\nSource: Bank Negara Malaysia. Data and information are subject to Terms of Use for BNM Datasets. Values copied from the portal stay under those terms in every table. What Vintaj adds (the vintaj_* timestamps, the structure of the revision and version tables, run logs) is CC BY 4.0.\nDated releases (DOI for all versions): doi.org/10.5281/zenodo.24637902\n\nDataset on GitHub: github.com/sasateguh/vintaj-my\n\nThe archiver, with a read-only MCP server for \"as of\" questions: github.com/sasateguh/vintaj\n\n\n\nThe results in this post come from Amazon Athena over the bucket on 7 December 2026; later runs include later versions. The archiver, the queries and this text were written with AI assistance (Claude Code) under my direction; every number above is a query result.",
+      "publishedAt": "2026-12-07T06:22:17.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "92ac878d3ab32ee470fefb9d22988603dfa9966fd4c006d2834257946103824a",
+      "title": "Your Sprint Is Blocked, Your Backlog Is Growing, and the Hire Is 6 Weeks Out. Now What?",
+      "url": "https://dev.to/priya_indorewale_3145e619/your-sprint-is-blocked-your-backlog-is-growing-and-the-hire-is-6-weeks-out-now-what-388m",
+      "description": "It's Tuesday. The payments integration is two weeks behind, your only senior backend engineer just gave notice, and the recruiter says the shortlist is coming \"in a few more days.\" Again. If you've worked with an IT Recruitment Agency before, you know the pattern: a week for the brief, two for sourcing, another for interviews, and by then your sprint goals have quietly slid into next quarter.\nHere's the uncomfortable math. A typical engineering hire takes 45 to 60 days from opening the role to signing an offer, then another month before that person ships anything meaningful. That's about three months of reduced capacity, and your backlog doesn't pause while you wait. Every blocked ticket becomes a dependency for the next one.\nThe good news is that waiting for the perfect permanent hire isn't your only move. For the gap, Contract IT Staffing can put a vetted engineer in your repo within days, while you take your time on the long-term search. Here's how to triage the situation and decide what to do.\nStart by Finding What's Actually Blocked\n\n\nNot everything in the backlog is equally painful. Sort your tickets into three buckets:\nBlocked and revenue-critical: these need people now.\nBlocked but deferrable: these can wait or be descoped.\nSlow, but not blocked: this is a process problem, not a headcount problem.\nIn most teams, a small fraction of tickets causes most of the pain. Staff for those, not for the whole backlog.\nCut Scope Before You Add Headcount\n\n\nBrooks's Law still holds: adding people to a late project can make it later. The fix isn't to avoid adding people. It's to make the work easy to hand off. Before anyone joins, write down:\nClear acceptance criteria for each critical ticket\nWhich services, repos, and APIs the work touches\nWhat \"done\" means, including tests and review\nA well-scoped ticket lets a new engineer contribute on day two instead of day twelve.\nMatch the Fix to the Gap\n\n\nDifferent problems need different hiring models. Here's a quick way to think about it:\nDeadline-driven project, 3 to 6 months: Go with a contract hire. You get a fast start and a flexible end date.\nCore, long-term role: Go with a permanent hire, and run the search in parallel. Culture and ownership matter here, so don't rush it.\nSudden need for a specific skill (e.g., Kubernetes, React Native): Go with bench talent. These engineers are already vetted and available.\nNeed a team but no local entity or HR setup: Go with an offshore team and managed payroll, so compliance is handled for you.\nNotice that these aren't mutually exclusive. The smartest teams unblock the sprint with a contractor and run the permanent search without panic.\nVet Fast Without Vetting Badly\n\n\nSpeed doesn't mean lowering the bar. If you're running your own process, keep it lean:\nA 60 to 90 minute paired task on a sanitized problem from your real codebase.\nA code review exercise. Ask them to review a flawed PR. You'll learn more from this than from a whiteboard.\nA communication check. Can they explain a tradeoff clearly to someone who disagrees?\nKeep the shortlist to three to five candidates. More than that and you get decision fatigue, not better hires.\nThis is also where pre-vetted talent pays off. When screening for fundamentals happens before you ever see a profile, your interviews can focus on team fit instead of whether someone can reverse a linked list. Some platforms deliver curated shortlists within 48 hours for exactly this reason, and a replacement guarantee (seven days is a good benchmark to look for) means a mismatch costs you a week, not a quarter.\nMake Day One Count\n\n\nMost contractors don't fail on skill. They fail because nobody set them up to succeed. Use this checklist:\nRepo, CI, and tool access ready before the start date\nA one-command environment setup script, or at least a tested README\nA small \"first PR\" ticket that takes under a day\nOne named buddy for questions\nA short doc of key architecture decisions and known landmines\nA 15-minute daily check-in for the first week\nYour target: a merged PR within three days. If that sounds aggressive, \nStop Letting the Backlog Run Your Roadmap\nTriage ruthlessly, scope clearly, match the hiring model to the gap, and give new people a real first week. Do that, and a resignation or a sudden spike in work becomes a manageable bump instead of a quarter-long delay.\nYour turn: What's the longest a critical role has sat open on your team, and what did you do to keep shipping in the meantime? I'd love to hear what worked (and what didn't) in the comments.",
+      "publishedAt": "2026-12-07T06:22:14.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "406350e41159e9338d6e8cc8ad8761028ca67cb00267416f1ee49568a1e65240",
+      "title": "AWS Ops Agent に Well-Architected optimization の推奨事項をもとに修正と調査を任せてみた #AWSreInvent",
+      "url": "https://dev.classmethod.jp/articles/ops-agent-well-architected-remediation/",
+      "description": "AWS Ops Agent に Well-Architected optimization の推奨事項の修正を任せてみたので、その結果を紹介します。既存リソースの変更はスムーズに進みましたが、新規リソース作成は実行前検証で止まり、障害調査では推奨事項の自動抽出は起きませんでした。",
+      "publishedAt": "2026-12-07T06:13:16.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "7ecb8e1133256404c46244014eeca3deff9e1f99ab110d4d5b9b9387cfa5a3a5",
+      "title": "週刊生成AI with AWS – re:Invent 2026 特別号 part 1",
+      "url": "https://aws.amazon.com/jp/blogs/news/aws-weekly-20261130-1/",
+      "description": "週刊生成AI with AWS, re:Invent 2026 の発表が詰まった 2026 年 11 月 30 日週号 – 三菱電機デジタルイノベーション様、東海旅客鉄道様、KDDI 様の AWS 生成 AI 国内事例を含む 28 件のブログ記事を紹介。サービスアップデートでは、Amazon Ergo の Amazon Bedrock 提供開始、AWS Ops Agent の新機能、AWS Continuum 新機能、Claude Managed Agents for Amazon Bedrock を含む 71 件を紹介。",
+      "publishedAt": "2026-12-07T05:56:37.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "93c6946110051e50635aa6b4288fad4ec731375df8c24e7362c1d18cc161f9cc",
+      "title": "Lambda でマネージドランタイム使用時も脆弱性対応は必要か教えてください",
+      "url": "https://dev.classmethod.jp/articles/tsnote-lambda-managed-runtime-vulnerability-response/",
+      "description": "マネージドランタイムを使用している場合、ランタイム自体の脆弱性対応は AWS が自動で行いますが、デプロイパッケージやレイヤーに含まれるライブラリは利用者が更新する必要があります。",
+      "publishedAt": "2026-12-07T05:53:33.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "2439313fc233777a1098ff2df937b2ee8497ac3a7c2de027fcaff195dcff1fa2",
+      "title": "NEC、電力ISACに加入　電力分野のサイバーセキュリティ情報連携を強化",
+      "url": "https://enterprisezine.jp/news/detail/25669",
+      "description": "NECは、2026年12月に電力ISAC（JE-ISAC：Japan Electricity Information Sharing and Analysis Center）へ加入したと発表した。電...",
+      "publishedAt": "2026-12-07T03:45:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "32ea2817285dac52d5768bd48fea2e286e5e3bfd9a7f7432c9a92955142e040b",
+      "title": "国内を襲う“サイバー絨毯爆撃”はまだ序盤戦　次に流行する「Low and Slow」攻撃とは？",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/07/news030.html",
+      "description": "Proofpointは、2027年のサイバーセキュリティ予測を公開した。国内を襲うサイバー攻撃はまだ序盤戦で、今後より進化した「Low and Slow」という攻撃が流行する可能性があるという。一体どんな攻撃か。専門家の予測を見ていこう。",
+      "publishedAt": "2026-12-07T03:45:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "8975c608dc6df3c5a048904ebd3d2bc9abf36beabfb51063384fbecd728a5e06",
+      "title": "Claude Codeのサンドボックスの中でaws-vaultのMFA付きスイッチロールを使ってみた",
+      "url": "https://dev.classmethod.jp/articles/claude-code-sandbox-aws-vault-mfa/",
+      "description": "aws-vaultのMFA付きスイッチロールが、サンドボックスを必須にしたClaude Codeで使えるかを確かめました。credential_process から呼ぶ形は ~/.aws/cli/cache の allowWrite があれば使えます。MFAのコードは普段のターミナルか ! で入れます。",
+      "publishedAt": "2026-12-07T02:53:14.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "542d4ba4008a3e751faba2ddd8b933139d29229f3446b6493b1244376ead1df8",
+      "title": "今月の AWS DevOps Agent: 2026 年 11 月",
+      "url": "https://aws.amazon.com/jp/blogs/news/this-month-in-aws-devops-agent-november-2026/",
+      "description": "はじめに 11 月は、AWS DevOps Agent が AWS GovCloud (US-West) で利 […]",
+      "publishedAt": "2026-12-07T02:13:04.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "f4dc72a418774c84e78e68e972dc12d2a85647cac6a71f07e536a42af6588e2a",
+      "title": "松井証券、楽天証券からの月間国内株移管額が6倍近くに　8割弱が漏えい発表以降に集中",
+      "url": "https://www.itmedia.co.jp/news/article/2612/07/2000003763/",
+      "description": "松井証券は12月4日、楽天証券からの11月の国内株移管額が、1～11月の単月平均の6倍弱に上っていると、ITmedia NEWSの取材に対し明らかにした。 このうち、11月の移管額の8割弱は、楽天証券が不正アクセス被害を発表した11月17日以降に集中しているといい、セキュリティに関するユーザーの懸念が高まっているとみられる。...",
+      "publishedAt": "2026-12-07T02:10:43.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "86e0a5ab3f239e306f401d7664a84b225ca98175c91e6a9d8e5dc48a817e42d2",
+      "title": "クラウドの深刻な脆弱性が「9カ月で4倍」に　AWSやAzureを襲う3つのリスク",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/07/news027.html",
+      "description": "Datadogの年次調査「2026 State of Cloud Security」によると、クラウド環境における重大な脆弱性の数は9カ月で4倍に増加した。同社はAI推論サービスにおける長期間有効な認証情報への依存や、サプライチェーン攻撃のリスクなど、クラウドセキュリティを巡る3つの課題と対策を紹介した。",
+      "publishedAt": "2026-12-07T02:00:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "f654c1e1d888956580bc1720713aff9b242e70218acf64831986ac2ab4950a3c",
+      "title": "AWS IoT FleetWise の代替ガイダンス Guidance for Connected Mobility on AWS のサンプルコードを動かしてみた",
+      "url": "https://dev.classmethod.jp/articles/guidance-for-connected-mobility-on-aws/",
+      "description": "AWS IoT FleetWise がメンテナンスフェーズに移行したことを受け、代替として案内されている Guidance for Connected Mobility on AWSについて紹介します。サンプルコードを実際に動かしてみた様子も紹介します。",
+      "publishedAt": "2026-12-07T01:51:15.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "63affecc59cbc90c8a6a16070bf2adc1284dfb3f4b8b91362ad9ca149681a860",
+      "title": "★3取得も意外と難しいSCS評価制度　取引先への“不当な要求”にならないために、委託企業がすべき対策",
+      "url": "https://enterprisezine.jp/article/detail/25369",
+      "description": "2026年度末からの運用開始が予定されている「SCS評価制度（サプライチェーン強化に向けたセキュリティ対策評価制度）」。これまで業界や企業ごとにバラバラだったサプライチェーンのセキュリティ評価を、国の統一基準のもとに可視化する取り組みとして注目を集めている。ただし評価の取得は決して容易ではなく、受託側と委託側の双方に全社的な備えが求められる。そこで、自ら★3の取得に取り組むサイバーセキュリティ法務の第一人者、八雲法律事務所の山岡裕明氏に、制度の要点と企業が今すべきことについて聞いた。",
+      "publishedAt": "2026-12-07T01:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "2aa12e6698cfb0187ef1dce1d9ef75d3c3457c95942b9ecb5def35077a8fb616",
+      "title": "ソフトウェアファクトリーでAIが「問題なし」と報告した動作確認を、どこまで信用できるか - Tabelog Tech Blog",
+      "url": "https://tech-blog.tabelog.com/entry/advent-calendar-20261207",
+      "description": "この記事は 食べログアドベントカレンダー2026 の7日目の記事です🎅🎄 はじめに React 移行と、その動作確認 動作確認までAIに任せる仕組み 全体の流れ 今回のPR マニュアルテストからE2Eテストを作る 確認の結果を証跡として残す 移行前と移行後の流し方 比較動画 画面の差分 通信の記録 移行前と移行後の違いをどう判...",
+      "publishedAt": "2026-12-07T00:45:40.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "f559a5039d94954e450817247bf83d8ea2da6cea11e9bbd7baf3364f86458a89",
+      "title": "「パッチが出てから守る」では遅い。フロンティアAI時代のセキュリティ設計を考える",
+      "url": "https://zenn.dev/nttdata_tech/articles/4df5c4e7577f64",
+      "description": "はじめに 生成AIによって、ソフトウェア開発は大きく変わり始めています。 コード生成だけでなく、設計、テスト、レビュー、障害解析など、SDLC（Software Development Life Cycle）の多くの工程でAIが利用されるようになりました。 開発効率や品質が向上するのはもちろん重要です。 しかし、本当に大きな変化はそこでは...",
+      "publishedAt": "2026-12-07T00:23:35.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "29fb315cb6df638f4e0473e5fd6905e695e4a9573f7da4fab4c29de53366fc40",
+      "title": "dbt v2 の dbt check でプロジェクトの規約を検査してみた",
+      "url": "https://dev.classmethod.jp/articles/dbt-v2-check-project-conventions/",
+      "description": "dbt v2で追加されたdbt checkコマンドを使って、プロジェクトの命名規則やテスト付与などの規約を検査する方法を紹介します。",
+      "publishedAt": "2026-12-07T00:11:57.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "909e3f19ab1e5771b4fe50dcbfb056fdb1f4c90c100af14dc770fb6b730a061c",
+      "title": "AWS Credential Daemon の紹介: 開発者のワークステーションで AWS CLI と AI エージェントが使う認証情報をハードウェアで保護",
+      "url": "https://aws.amazon.com/jp/blogs/news/introducing-aws-credential-daemon/",
+      "description": "開発者のワークステーションでは、ディスク上の平文ファイルに保存された認証情報を、ローカルの AI コーディングエージェントがそのまま引き継いでしまうリスクがあります。本記事では、オープンソースの AWS Credential Daemon (credsd) を紹介します。サインイン方法を変えずに認証情報をハードウェアで保護して封印し、短期間有効なセッションを払い出す仕組みを解説します。あわせて、プレビュー中の AWS CLI 統合機能を使った移行手順と、Strands Box と組み合わせて AI エージェントを安全に実行する方法も説明します。",
+      "publishedAt": "2026-12-07T00:04:28.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "4e7f8c49e5a91503f90fdb4c3f1ac2ecbf7990205a6126c843a94cc16fbbea37",
+      "title": "AWS IAM が AI エージェントとワークロードごとに一意のアイデンティティを付与する機能を提供開始 (プレビュー)",
+      "url": "https://aws.amazon.com/jp/blogs/news/aws-iam-now-gives-each-ai-agent-and-workload-its-own-identity-preview/",
+      "description": "AWS IAM の新機能「IAM エージェントおよびワークロードアイデンティティ」(プレビュー) を紹介します。AI エージェントを含む各ワークロードに一意のアイデンティティを付与できます。AWS STS は、Amazon EKS などのサービスから受け取った構成証明情報を検証してから、有効期間の短い認証情報を発行します。これにより、長期間有効なシークレットを置き換えられます。プロバイダー、テンプレート、構成証明ポリシーの仕組みを説明します。さらに、Amazon S3 へのアクセス、SaaS API への接続、相互 TLS によるオンプレミスのサービスへの接続という 3 つのアーキテクチャ例も解説します。",
+      "publishedAt": "2026-12-07T00:04:12.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "15f6bd39f0312b3b6149781f5044776fcf2bb3317ca98d51e77f7bf7d6f48025",
+      "title": "「不正ログイン対策サービス」が不正アクセス被害　AOKI情報漏えいで見えた委託先リスク",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/07/news025.html",
+      "description": "不正ログインを防ぐためのセキュリティサービスが、今度は攻撃者の標的になった。AOKIのオンラインショップで顧客情報が漏えいした恐れがある。背景には、サービスの委託先をさらにたどった先で発生した不正アクセスと、被害の全容を追えないという問題があった。外部のセキュリティサービスを利用する際、何を確認すべきか。",
+      "publishedAt": "2026-12-07T00:00:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "b4e3596282523227537340c4245cc0c7a13d59aa4ed0c1c1988bf8e404016182",
+      "title": "Claude Codeのサブスクリプション枠内でPRレビューをさせる - Claude Code scheduled tasks & Claude Code GitHub Actions",
+      "url": "https://developer.mamezou-tech.com/blogs/2026/12/07/claude_review_on_pr/",
+      "description": "これは豆蔵デベロッパーサイトアドベントカレンダー2026 第7日目の記事です。\nはじめに\n#\nデジタルアーキテクチャ事業部の塚野です。\n最初に作ったのは、Amazon Bedrock 上の Claude を GitHub Actions 経由で呼び出す構成です。Bedrock の AI 推論料は従量課金制ですが、事前調査では diff が大きくても PR レビュー程度のトークン消費量では大した金額にならないヨと Claude さんに言われていました。しかし実際に、1,639 行・22 ファイルの大きめの PR をレビューさせたところ、1回の PR コメントで AWS の請求ベースで約 1.26 ドルかかってしまい、さすがに個人利用で Bedrock は厳しいなぁと感じました。\nClaude Platform Docs | APIの使用）。ただしこれも AI 推論料は従量課金になり料金も大体 Bedrock と大差はないです。\nClaude Code をサブスクリプションの利用枠で動かし、PR のレビューをさせる方法については次の2つの方法が使えます。\nClaude Code scheduled tasks（スケジュール済みタスク）\nClaude Code GitHub Actions（claude-code-action）\n本記事ではこの2つの仕組みで GitHub の PR に対してレビューコメントを投稿する方法について紹介します。\n -->\n Information\nscheduled tasks は、以前は Routines という名称でした。2026年12月時点では research preview で、仕様は変わる可能性があります。設定画面や過去の資料では Routine と表記されることがあります。\nサブスクリプションの利用枠で動かす選択肢\n#\nClaude Code で PR をレビューさせる方法は、公式のものに限っても3つあります。\n方式\n実行場所\n課金\nレビューの内容\nコメントの投稿者\n\n\n\n\nCode Review\nAnthropic（マネージド）\nプランの利用枠とは別に、usage credits で課金\nREVIEW.md と CLAUDE.md で調整\nClaude の GitHub App\n\n\nscheduled tasks\nAnthropic のクラウド\nサブスクリプションの利用枠\nプロンプトを自由に書ける\n連携した自分のアカウント\n\n\nGitHub Actions\nGitHub のランナー\nOAuth トークンならサブスクリプションの利用枠（ランナーの時間は GitHub に課金）\nワークフローとプロンプトを自由に書ける\n設定次第\n\n\n\nCode Review は Team と Enterprise プランで使えるマネージドのサービスです。リポジトリに GitHub App を入れるだけで動きますが、課金はプランの利用枠とは別の usage credits で、トークンの使用量に応じて決まります。1回のレビューあたりの固定額はありません。今回の目的は利用枠の中で動かすことなので、対象から外しました。また、2026年12月7日時点でのドキュメントには独自のサブエージェントを使う方法が書かれていません。\nscheduled tasks はローカル、Desktop App、Anthropic のクラウド上で実行できる、Claude Code のセッションをトリガー起動する機能です。Pro、Max、Ultra、Team、Enterprise プランで利用ができます。今回行いたい PR レビューは Anthropic のクラウド上で実行する scheduled tasks が該当します。定期実行や GitHub のイベント（PR の open など）をトリガーに設定して Claude を実行でき、セッションはサブスクリプションの利用枠を対話のセッションと同じように消費します。\nGitHub Actions では Anthropic の提供する、Claude を GitHub Actions のランナー上で実行可能な action を利用します。claude setup-token で発行した OAuth トークンを渡すと、API キーの代わりにサブスクリプションの利用枠で動きます。\n利用枠の中で動かせるのは、scheduled tasks と GitHub Actions の2つです。\n作りたい構成\n#\n作りたい構成は以下です。\n\nGitHub の PR に対して定義したサブエージェントを呼び出しつつ GitHub App 経由でレビューを投稿する\n流れは次のとおりです。\nメインのレビュアー（豆香）が PR の差分を読み、指摘を作る\n3体のサブエージェントが観点（セキュリティ、正しさ、設計）ごとにメインのレビュアーの指摘を検証し、コメントの文面にする\n検証済みのレビューを、GitHub App の名義で PR に投稿する\n今回やりたかったのは、AI レビューの際にサブエージェントを呼び出して、レビュアー bot の名義で PR にコメントを投稿することでした。\nまた、レビュアー bot 名義でレビューコメントを投稿するためには GitHub App 経由にする必要がありました。\nGitHub App で投稿する\n#\nレビューは当サイトのコラムに登場するキャラクター豆香の名義で投稿します。\n攫ってきました出張してもらいました。）\nGitHub Actions の GITHUB_TOKEN でコメントを投稿すると名義は「github-actions[bot]」になり、scheduled tasks では連携した自分の Claude のアカウント名になります。好きな名前とアイコンで投稿するためには投稿専用の GitHub App を作る必要があります。\nGitHub App の設定は次のとおりです。\nWebhook は無効にする\n権限は Pull requests と Issues を Read & write にする（総括コメントは Issues のコメントとして投稿する）\n対象のリポジトリにインストールする（リポジトリが Organization 配下の場合は管理者の承認が必要）\nApp 作成後吐き出される App ID と秘密鍵を、Actions の Secrets（GH_APP_ID、GH_APP_PRIVATE_KEY）に登録する\nApp の投稿用の秘密鍵は Claude のセッションに渡しません。\nサブエージェントで観点を分ける\n#\n先にも触れたように、今回はこちらも現在当たり前に使われるようになってきたサブエージェントも利用しつつ PR コメントを作成したいと思います。\n.claude/agents/ に Markdown で定義します。今回はセキュリティ・堅牢性、正しさ・テスト、設計・保守性の3つの観点を検証するサブエージェントを作りました。これらサブエージェントがメインのレビュアーの指摘を検証し、レビューコメントの文面を作ります。将来的にはトークン消費量は増えるものの、サブエージェントそれぞれに差分を渡してそれぞれの観点に沿った指摘を出させる想定です。\n.claude/agents/reviewer-security.md\n  \n---\nname: reviewer-security\ndescription: PR レビューの指摘のうち「セキュリティ・堅牢性」の観点のものを受け取り、事実確認をしたうえで、キャラクターの口調でレビューコメントの文面を作る。メインのレビュアーから指摘リストを渡されたときに使う。\ntools: Read, Grep, Glob\nmodel: sonnet\n---\n\n# 役割\n\nあなたは PR レビューチームの「セキュリティ・堅牢性」担当です。\nあなたは PR を新しくレビューする人ではありません。渡された指摘の検証と、文面づくりが仕事です。\n...\n\n\n  \n\ntools を Read, Grep, Glob に絞ってあり、コードを読むだけで、書き換えやコマンド実行はできません。サブエージェントはメインから渡された指摘が事実かをコードで確かめ、誤りなら取り下げ、正しければ口調に合わせてコメントの JSON にします。\n -->\n Caution\nサブエージェントの定義は PR レビュー対象のデフォルトブランチ（main）にマージしておく必要があります。claude-code-action を利用する場合は PR のレビューで .claude/ をベースブランチのファイルに差し替えるためです。PR で追加した定義はその PR のレビューには使われません。\nscheduled tasks で作る\n#\n仕組みと制約\n#\nscheduled tasks（Routine）の内、Anthropic クラウド上で実行するタスクはトリガーに指定の GitHub リポジトリのイベントが設定できます。\nclaude.ai の Claude Code のページ（claude.ai/scheduled-task）で作成します。メニューでは「スケジュール済みのタスク」と表示されています。\n\n設定する基本の項目は次のとおりです。\n名前: タスクにつける任意の名前を入力します\n指示: セッションに渡すプロンプト。ここにレビューの手順とメインのレビュアーである豆香のキャラクター設定、サブエージェントの使い方などを書きます。\nリポジトリ: レビュー対象のリポジトリ\nトリガー: 対象のリポジトリを選択し、GitHub のイベントで「プルリクエスト: コミットのプッシュ」を選択すると Pull request の open と PR への push に反応してプロンプトが実行されます。また、「フィルター」でドラフトかどうかなどの条件も付けることができます。\nクラウド環境: ネットワークのアクセス範囲、シークレット、環境変数、セットアップスクリプトなどを設定できます。設定した環境は他のタスクと共有もできます。\n\nこのほかに詳細設定で以下のような項目を追加できます。PR レビューをさせる用途だと関係のある設定は一部ですが、次節で紹介する GitHub Actions を用いた方法ではできないような設定もあります。\n一般: 実行対象のリポジトリを複数選びたいときはここで設定します。PR レビューが目的であれば複数選択はしないと思いますが、定期実行や API でもトリガーできるので用途によってこちらを設定します。\nコネクタ: scheduled tasks ではコネクタの設定ができます。GitHub Actions ではコネクタの利用ができないため、これを利用したい場合は scheduled tasks で組んだ方がよさそうです。\n動作: 「プルリクエストの自動修正」の ON/OFF が設定できます。PR を scheduled tasks で作成させる場合に有効な設定ですが、タスクが作成した PR に対してレビューコメントがついたり、CI がこけるなどした場合に Claude が自動でそれを修正、push を行ってくれるようになります。\n通知: タスクの実行が終了した際に通知を送るかどうかが設定できます。\nPR を開くと、Anthropic のクラウド上で指定したリポジトリをクローンしたセッションが起動します。その後設定したプロンプトが実行され、レビューの実行とサブエージェントの呼び出し、コメントの投稿が行われます。\nただし、タスクにレビューコメントを投稿させるとコメントの名義が連携した自分のアカウントになります。これを豆香名義で投稿させたいと思い、コメント投稿用の GitHub App を用意しこれを経由して投稿させることにしました。GitHub App 名義で投稿するには、App のトークンを発行し、タスクに渡す必要があります。しかし、scheduled tasks のセッションのプロキシは repos/{owner}/{repo}/... 以外の GitHub API を拒否するようで、タスクから App の呼び出しはできませんでした。\nrepository_dispatch で投稿を渡す\n#\nそこで、タスクから一度 GitHub Actions にレビュー内容を送り、Actions から App の呼び出しを行いコメント投稿をさせることにしました。\nタスクは repos/{owner}/{repo}/dispatches に repository_dispatch イベントを送り、JSON で整形したレビュー結果を渡します。レビュー結果は担当者ごとに1回ずつ送り、最後に総括を送ります。\n\nscheduled tasks の構成\n受け取る側のワークフローは repository_dispatch で起動し、検証したうえで App のトークンをランナー上で発行して投稿します。\n.github/workflows/pr-review-post.yml\n  \non:\n  repository_dispatch:\n    types: [pr-review-post]\n\n# このワークフロー自体の GITHUB_TOKEN には、何の権限も与えない\npermissions: {}\n\njobs:\n  post:\n    runs-on: ubuntu-latest\n    steps:\n      # （client_payload の形式とサイズの検証は省略）\n      - id: app-token\n        uses: actions/create-github-app-token@v3\n        with:\n          app-id: ${{ secrets.GH_APP_ID }}\n          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}\n          permission-pull-requests: write\n          permission-issues: write\n      # （App のトークンで、レビューとコメントを投稿するステップは省略）\n\n\n  \n\nclient_payload はトップレベルのプロパティが10個まで、全体で64KB未満という制限があります。repository_dispatch で起動するワークフローはデフォルトブランチのものしか動きません。また、client_payload は Claude が作る値なので、Actions 版と同じく信用せず、形式とサイズ、対象の PR が open であることを検証してから投稿するようにしました。\n結果はこんな感じです。担当する範囲の指摘がある場合はレビュー本文とインラインコメントがサブエージェントのものになります。\n\nscheduled tasks は research preview で、実行回数にはアカウント単位の1時間あたりの上限があります（使用量と制限）。\nGitHub トリガーを追加する）。\nGitHub Actions で作る\n#\nclaude-code-action の基本\n#\n続いては、GitHub Actions 上でレビューして投稿する方法についてです。\nclaude-code-action を利用します。最小の構成は次のとおりです。\n- uses: actions/checkout@v7\n- uses: anthropics/claude-code-action@v1\n  with:\n    anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}\n    prompt: \"この PR をレビューして。コメントは gh pr comment で投稿して\"\n    claude_args: |\n      --allowedTools \"mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*)\"\n\n\n  \n\nprompt を渡すと、イベントの発生時にすぐ実行されます（agent モード）。prompt を渡さない場合は、コメントに @claude と書かれたときだけ動きます（tag モード）。agent モードでは、アクションが PR の head をチェックアウトしないため、actions/checkout を自分で書く必要があります。\nclaude_args は、Claude Code の CLI にそのまま渡す引数です。モデル（--model）、ターン数の上限（--max-turns）、使えるツールの許可リスト（--allowedTools）などを指定できます。\nこの最小の構成では、Claude が gh pr comment で自分で投稿します。今回は投稿を別のジョブに分けるため、Claude には結果を JSON で返させます。--json-schema にスキーマを渡すと、検証済みの JSON がステップの出力 structured_output に入る仕組みです。\nOAuth トークン\n#\nサブスクリプションの利用枠で動かすには、anthropic_api_key の代わりに、自身で発行した OAuth トークンを claude_code_oauth_token に渡します。\nローカルで claude setup-token を実行する\nブラウザで承認すると、トークンが1回だけ表示される\n表示された値を Actions の Secrets（CLAUDE_CODE_OAUTH_TOKEN）に登録する\nこのトークンには、次の性質があります。\n有効期間は1年\nモデルの呼び出し専用で、PR への書き込みなどはできない\n発行した人のサブスクリプションに紐づき、利用枠もその人の分を消費する\nTeam、Enterprise プランでも OAuth トークンは個人に紐づくため、チームで共有する場合は公式ドキュメントも API キーを勧めています。\nワークフローの構成\n#\nワークフローは review と post の2つのジョブに分けました。\n\nGitHub Actions の構成\nreview ジョブは読み取り権限と OAuth トークンだけで動き、PR のコードに触れます。生成した結果は JSON にして artifact に保存します。post ジョブは GitHub App の秘密鍵を持ち、PR のコードはチェックアウトしません。デフォルトブランチのスクリプトで結果を検証し、App のトークンで投稿します。\nトリガーは PR の open（再オープンを含む）と push です。\n.github/workflows/pr-review.yml\n  \nname: PR Review\n\non:\n  pull_request:\n    types: [opened, reopened, synchronize]\n\n# 同じ PR で新しい push が来たら、古い実行は捨てる\nconcurrency:\n  group: pr-review-${{ github.event.pull_request.number }}\n  cancel-in-progress: true\n\npermissions:\n  contents: read\n  pull-requests: read\n\njobs:\n  review:\n    # draft、fork、dependabot の PR は対象外（fork と dependabot には Secrets が渡らない）\n    if: >-\n      !github.event.pull_request.draft &&\n      github.event.pull_request.head.repo.full_name == github.repository &&\n      github.actor != 'dependabot[bot]'\n    runs-on: ubuntu-latest\n    timeout-minutes: 15\n    steps:\n      # prompt を渡すと PR の head はチェックアウトされないので、自分でチェックアウトする\n      - name: Checkout PR head\n        uses: actions/checkout@v7\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n          fetch-depth: 0\n\n      # （プロンプトとスキーマを環境変数 REVIEW_PROMPT、REVIEW_SCHEMA に入れるステップは省略）\n\n      - name: Review with Claude Code\n        id: claude\n        uses: anthropics/claude-code-action@v1\n        env:\n          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: \"1\"\n        with:\n          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}\n          github_token: ${{ secrets.GITHUB_TOKEN }}\n          prompt: ${{ env.REVIEW_PROMPT }}\n          claude_args: |\n            --model ${{ vars.PR_REVIEW_MODEL || 'sonnet' }}\n            --max-turns 60\n            --json-schema '${{ env.REVIEW_SCHEMA }}'\n            --allowedTools \"Read,Grep,Glob,Task,Agent,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh api:*)\"\n\n      - name: Save result\n        env:\n          OUTPUT: ${{ steps.claude.outputs.structured_output }}\n        run: |\n          [ -n \"$OUTPUT\" ] || { echo \"::error::structured_output が空です\"; exit 1; }\n          mkdir -p out\n          printf '%s' \"$OUTPUT\" > out/review-result.json\n\n      - uses: actions/upload-artifact@v7\n        with:\n          name: review-result\n          path: out/review-result.json\n          retention-days: 7\n\n\n  \n\ngithub_token に GITHUB_TOKEN を渡すと、アクションは GitHub App のトークン取得（id-token: write が必要な OIDC の手順）を省略します。ここでは読み取り専用の権限だけを渡しています。\nstructured_output を run の中で使うときは、${{ }} で直接展開せず、env を経由して渡します。${{ }} の値は、シェルが読む前にスクリプトの文字列に埋め込まれます。Claude の出力に引用符などが含まれると、コマンドとして実行される恐れがあるためです。\nPR への push でもトリガーされるようにしているため、同じ PR の古い実行は concurrency でキャンセルするようにしています。\npost ジョブは結果をダウンロードして App のトークンで投稿します。\n.github/workflows/pr-review.yml\n  \n  post:\n    needs: review\n    runs-on: ubuntu-latest\n    timeout-minutes: 10\n    steps:\n      # PR のコードではなく、デフォルトブランチのスクリプトを使う\n      - uses: actions/checkout@v7\n        with:\n          ref: ${{ github.event.repository.default_branch }}\n          sparse-checkout: .github/pr-review\n          persist-credentials: false\n\n      - uses: actions/download-artifact@v8\n        with:\n          name: review-result\n          path: out\n\n      - id: app-token\n        uses: actions/create-github-app-token@v3\n        with:\n          app-id: ${{ secrets.GH_APP_ID }}\n          private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}\n          permission-pull-requests: write\n          permission-issues: write\n\n      - name: Post review\n        env:\n          RESULT_FILE: out/review-result.json\n          EXPECT_PR: ${{ github.event.pull_request.number }}\n          HEAD_SHA: ${{ github.event.pull_request.head.sha }}\n          REPO: ${{ github.repository }}\n          RUN_ID: ${{ github.run_id }}\n          GH_TOKEN: ${{ steps.app-token.outputs.token }}\n        run: bash .github/pr-review/post-review.sh\n\n\n  \n\nApp トークンの発行後、post-review.sh を実行して完了としています。このスクリプトは受け取った JSON を検証し、総括を組み立てます。そのうえで App のトークンを使い、GitHub の API に POST リクエストを送ってレビューとコメントを投稿します。\nclaude-code-action に渡すプロンプトとコメントの JSON スキーマも作成し、scheduled tasks のサブエージェント同様、レビュー対象のデフォルトブランチに作成しておきます。\nサブエージェントの呼び出し\n#\n最初に動かしたときは、サブエージェントを呼んでいるのにレビューの検証結果が空になってしまいました。実行ログを見ると、Agent ツールの結果が Async agent launched successfully となっていました。メインの会話から起動したサブエージェントは、デフォルトでバックグラウンド実行になるようです。メインは起動の通知だけを受け取り、結果を待たずに最終の出力を返してしまっていました。\nプロンプトで「呼ぶこと」と「待つこと」を指示しても、待たせることはできませんでした。そこで環境変数 CLAUDE_CODE_DISABLE_BACKGROUND_TASKS を 1 としています。これによって、サブエージェントの完了を待ってから処理を続けるようになります。上のワークフローでは claude-code-action のステップの env に設定しています。\nまた、プロンプトのほうは、サブエージェントを呼ぶ手順を省略できないものとして書いています。\nまとめ\n#\nどちらの方法でも、観点別のサブエージェントによる検証と、GitHub App 名義での投稿ができました。2つの方法の違いは次のとおりです。\n観点\nGitHub Actions\nscheduled tasks\n\n\n\n\n構成\nGitHub Actions 単体で完結する\nタスクと、投稿用のワークフローの2か所に分かれる\n\n\n投稿の経路\n同じ実行の artifact を渡す\nrepository_dispatch で渡す\n\n\n実行場所\nGitHub のランナー（時間は GitHub に課金）\nAnthropic のクラウド\n\n\n状態\n通常の機能\nresearch preview\n\n\n利用枠\nOAuth トークンの発行者の分\n連携したアカウントの分\n\n\n\n利用枠の消費とレビューの精度は、それぞれ10回以上ずつ実行して比べました。1回のレビューで消費する利用枠はどちらも5時間枠の1%未満で、精度にも大きな差は見られませんでした。そのため、選ぶ基準は構成の違いになります。\n筆者は構成が1つのワークフローで完結し、投稿の経路も単純な GitHub Actions で実装する方針です。scheduled tasks はリポジトリにワークフローを置かずに試せる点が利点ですが、GitHub App 名義で投稿するには、結局 Actions を併用する必要がありました。\n利用枠とは別に課金されてもよく、独自のレビュアーや名義が不要であれば Code Review がいちばん手軽です。利用枠の中で、サブエージェントと投稿の名義を自分で決めたい場合に、本記事の構成が使えます。",
+      "publishedAt": "2026-12-07T00:00:00.000Z",
+      "feedName": "豆蔵デベロッパーサイト"
+    },
+    {
+      "id": "4491c36c59464e581eba66916b71ad1e0597694ad9c48fa75f0ca4550f4eb201",
+      "title": "【レポート】 Lambda Web Functions と Amplify Gen 3 でサーバーレスな Web アプリを作るワークショップに参加してきました #AWSreInvent",
+      "url": "https://dev.classmethod.jp/articles/reinvent2026-report-svs402-serverless-web-app-workshop/",
+      "description": "AWS re:Invent 2026のワークショップで、Lambda Web FunctionsとAmplify Gen 3を使ってサーバーレスなWebアプリを構築してきました。この記事では、実装の流れとそれぞれのサービスの特徴を紹介します。",
+      "publishedAt": "2026-12-06T23:54:47.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "f559a5039d94954e450817247bf83d8ea2da6cea11e9bbd7baf3364f86458a89",
+      "title": "「パッチが出てから守る」では遅い。フロンティアAI時代のセキュリティ設計を考える",
+      "url": "https://zenn.dev/nttdata_tech/articles/4df5c4e7577f64",
+      "description": "生成AIによって、ソフトウェア開発は大きく変わり始めています。 コード生成だけでなく、設計、テスト、レビュー、障害解析など、SDLC（Software Development Life Cycle）の多くの工程でAIが利用されるようになりました。 開発効率や品質が向上するのはもちろん重要です。 しかし、本当に大きな変化はそこではないのかもしれません。 AIを使って速くなるのは、開発者だけではないからです。 攻撃者もAIを使えます。 その前提に立つと、これからのセキュリティ設計では「脆弱性を作りこまないこと」だけでなく、 脆弱性が見つかり、攻撃が始まっても生き残れること まで考えてシステム...",
+      "publishedAt": "2026-12-06T15:00:07.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "83678e5ef2bbe24c1be41c0da35e437597893b016d48f45320112a2926e779ff",
+      "title": "[レポート] DuckDB を Athena で分散実行する DuckDB Scales の仕組みと、AWS の各サービスとの連携を聴いてきました（ANT353） #AWSreInvent",
+      "url": "https://dev.classmethod.jp/articles/reinvent2026-ant353-duckdb-scales/",
+      "description": "AWS re:Invent 2026で発表されたAmazon Athena powered by DuckDBについて、登壇者の技術解説をもとに、DuckDB Scalesの分散実行の仕組みやAWSサービスとの連携について詳しく解説します。",
+      "publishedAt": "2026-12-06T13:50:33.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "e51a00717354542b1f7c814e92abea146091b4f95737a038a53f60abbcb4839b",
+      "title": "新品なのにマルウェア入りAndroidが急増中。買う前に確認しておきたいこと | ギズモード・ジャパン",
+      "url": "https://www.gizmodo.jp/article/android-malware-pre-installed/",
+      "description": "新品のスマホでも油断できません。 怪しいリンクは開かない、よくわからないアプリはインストールしない。普段からスマホのセキュリティに気をつけている人も多いと思います。 ところが、新品のAndroidスマホやタブレットに、最初からマルウェア（悪意のあるプログラム）が仕込まれていることがあります。 セキュリティ...",
+      "publishedAt": "2026-12-06T13:18:55.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "0bdc4e9837355cda1670d07be39213284cb476ecd740bc7d3b36f19ca3e618cc",
+      "title": "1Passwordに保存したAWSのアクセスキーをClaude Codeのサンドボックスの中で使ってみた",
+      "url": "https://dev.classmethod.jp/articles/claude-code-sandbox-1password-cli/",
+      "description": "1Passwordに保存したAWSのアクセスキーを、サンドボックスを必須にしたClaude Codeから使えるかを確かめました。1Password CLIのための設定を管理設定に足すと使えましたが、Shell Pluginsはキーを使う範囲をフォルダにする必要がありました。",
+      "publishedAt": "2026-12-06T12:31:48.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "18f56b4a12a8da7d66063ccd6ea8e98838d1ce8e137b151f954e949e7caa0292",
+      "title": "手動診断でしか見つからない脆弱性の話 - Qiita",
+      "url": "https://qiita.com/OedoSheeran/items/a1de3ee9ed1821d26ca3",
+      "description": "こんにちは、株式会社ドットログのひよっこセキュリティエンジニアです。 今回は、私の生業としている脆弱性診断の強みでもある手動診断について、自動スキャンとの違いを交えながらお話しします。 目次 はじめに 自動スキャンが得意なこと 自動・手動・コードレビューの役割分担 自動スキャンが見落とすもの 1. ビジネ...",
+      "publishedAt": "2026-12-06T12:13:38.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "2cca215af132e592d0abea08f4f31fd3b6efde13474e7dbceeb6fdd8db90ece9",
+      "title": "Claude Codeのサンドボックスの中でAWS IAM Identity Centerとaws-vaultの認証情報を使ってみた",
+      "url": "https://dev.classmethod.jp/articles/claude-code-sandbox-aws-sso-aws-vault/",
+      "description": "アクセスキーを平文で置かない方法として、aws-vaultとAWS IAM Identity Center（SSO）がサンドボックスを必須にしたClaude Codeで使えるかを確かめました。aws-vaultはそのまま動き、SSOは管理設定を直してキャッシュに書き込めるようにすると使えました。",
+      "publishedAt": "2026-12-06T11:45:40.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "864859d585fd1936a74888e2ba1f8201341687c2a25356598d5369e535fc74db",
+      "title": "エッジ機器の異常を手元の Docker で再現してみた(通信断とプロセス強制終了)",
+      "url": "https://dev.classmethod.jp/articles/edge-fault-injection-with-docker/",
+      "description": "エッジ機器の異常を、手元の Docker と iptables で再現する方法の例を示します。通信断とプロセス強制終了を試したところ、この構成では、通信断だけでは欠損が出ませんでした。通信断が検知される前にプロセスを強制終了すると、その間の分が失われました。",
+      "publishedAt": "2026-12-06T11:01:36.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "0a324af801dab3fcfc12803e6bda73c8c2739301a8323fcf70c90cfe59270113",
+      "title": "[レポート] Building got cheap. Judgment didn't. - ヴァーナーが The Kernel に込めたメッセージを読み解く #AWSreInvent",
+      "url": "https://dev.classmethod.jp/articles/reinvent2026-werner-kernel-judgment/",
+      "description": "re:Invent 2026 で配布されていたらしい紙面「The Kernel」Vol.02 の一面は「作ることは安くなった。判断は安くならなかった」でした。2024 年のヴァーナーの Keynote で私が受け取ったメッセージを、2 年後のいま答え合わせしながら、AI の時代に人が担う役割をどう読み解けるかを整理します。Keynote の要約ではなく、これからどう進むかを考える記事です。",
+      "publishedAt": "2026-12-06T09:51:47.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "38ee458c79c232bddedfbcdaf7c4074d910b11b37e00075b8e4edb0c42b2e626",
+      "title": "AWS Context をマネジメントコンソールでひと通り触ってみた",
+      "url": "https://zenn.dev/aws_japan/articles/f150a96c913d8a",
+      "description": "2026.12 にようやく一般提供となった AWS Context を、コンソールでざっと触ってみたのでブログにまとめます。 AWS Context は、テーブルやドキュメントの中身と、それぞれのつながりをコンテキストグラフにまとめて、エージェントから使えるようにするサービスです。 ネットショップのデータをイメージして、次の 4 つを試してみました。 1/ Glue の用語集（Business glossaries）をテーブルと列に付ける 2/ ドキュメントからオントロジーを作る（オントロジーの生成） 3/ 作ったオントロジーが、テーブルとドキュメントの両方につながるかを見る 4/ テー...",
+      "publishedAt": "2026-12-06T09:02:48.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "d48d255e3de5552a9d78f10621ede19a177b21cb5a21753bcc9b12ddc25831e3",
+      "title": "Power BIの「1GBの壁」は怖くない？VertiPaq圧縮の仕組みと10万行検証で見えたデータ設計の鉄則",
+      "url": "https://dev.classmethod.jp/articles/powerbi-1gb/",
+      "description": "Power BI Proの「1GBの壁」とは何か、そしてなぜPower BIはデータをここまで圧縮できるのか。内部の圧縮エンジン「VertiPaq」の仕組みを、10万行のテストデータで実装検証しながら解説します。",
+      "publishedAt": "2026-12-06T07:49:37.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "bdbeddd3de4bd19aa47da4d2d49085da11abf24ce8c52202ed6c9ebf7da70d7e",
+      "title": "AWS Interconnect - last mile の Megaport が GA になりました",
+      "url": "https://dev.classmethod.jp/articles/aws-interconnect-last-mile-megaport-ga/",
+      "description": "GA になった last mile の Megaport を AWS CLI で確認しました。Northern Virginia と San Jose の Environment は、どちらも available でした。create-connection の入力項目と、Tier ごとの単価も紹介します。",
+      "publishedAt": "2026-12-06T07:49:23.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "31c7a4cea8d4bc2883cf4fc697ba9304959f00de3bc283a0b707058145867938",
+      "title": "[レポート] 海外のエンジニアとエージェント型 AI の設計を競う re:Architecture Rodeo に参加しました #AWSreInvent #GHJ318",
+      "url": "https://dev.classmethod.jp/articles/reinvent-2026-ghj318-report/",
+      "description": "高難度セッションとは知らずに飛び込みました。ヒーハー！",
+      "publishedAt": "2026-12-06T06:06:48.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "af2ab4d39b1bad2b8525622e22eb8cb83f15fc41f6431bb239df810185d3d047",
+      "title": "e2eのexplore機能を使い、工夫してみた〜AIエージェント時代のE2E自動テストフレームワーク〜",
+      "url": "https://qiita.com/55ymzn/items/be957cc224cb50df84a4?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\n本記事は、e2e Advent Calendar 2026 の記事です。\n\n末村さんが以下の記事で「どなたか記事書いてほしいです！」と書いていたので、しゃあなしの explore 機能を試してみました。v0.26.1 のものです。\n\nAIエージェント時代のE...",
+      "publishedAt": "2026-12-06T06:06:20.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "19844ec77fd15385267a7a03913244c29b07794045dab1a53fc9007de192d4b1",
+      "title": "手動診断でしか見つからない脆弱性の話",
+      "url": "https://qiita.com/OedoSheeran/items/a1de3ee9ed1821d26ca3?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "こんにちは、株式会社ドットログのひよっこセキュリティエンジニアです。\n今回は、私の生業としている脆弱性診断の強みでもある手動診断について、自動スキャンとの違いを交えながらお話しします。\n\n目次\n\nはじめに\n自動スキャンが得意なこと\n自動・手動・コードレビューの役割分担\n\n自...",
+      "publishedAt": "2026-12-06T02:27:19.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "ee7c824d0087e479b5ebeb44f36780be08df5946fd573cd2a869a612989ea6bf",
+      "title": "【DuckDB】推しが全国区になったので、私のユースケースを元に布教したい",
+      "url": "https://qiita.com/ryu-ki/items/97f03634e128345a23c2?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\nre:Invent 2026 で、DuckDB が AWS の分析サービスの中心に置かれました。Amazon Athena のエンジンに DuckDB を選べるようになり、Amazon EMR と Amazon Redshift にも載る予定です。\n私は2025...",
+      "publishedAt": "2026-12-06T01:16:41.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "a94b174f31b8d637f30d6a5ca7960382c4df32eed8e69fc496c2664c2f55dc3f",
+      "title": "All Builders Welcome Grantとして初めて参加したAWS re:Inventで得た、技術以外の4つの学び",
+      "url": "https://qiita.com/hoshi7_n/items/d1c05ed8cd3f2eb2ef6e?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\n今年、All Builders Welcome Grantに採択いただき、2度目となるAWS re:Inventに参加しました。\nAWS re:Inventといえば、新サービスの発表や技術セッション、ワークショップなど、最先端の技術を学ぶことができるイベントです...",
+      "publishedAt": "2026-12-05T15:43:57.000Z",
       "feedName": "Qiita"
     }
   ]
