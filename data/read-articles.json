@@ -1,174 +1,6 @@
 {
   "articles": [
     {
-      "id": "211f62a11abde51b03d813020b311949eb8fdaf18ce4f64946e25dd00d9c871b",
-      "title": "ElevenLabs launched 13 products this week. Only 3 matter if you build voice agents.",
-      "url": "https://dev.to/alfazreviews/elevenlabs-launched-13-products-this-week-only-3-matter-if-you-build-voice-agents-4nfe",
-      "description": "Disclosure: this piece contains an affiliate link. If you sign up through it, I earn a commission at no extra cost to you.\nElevenLabs held its New York Summit on 11 November and announced 13 new products and upgrades. The headline is that it stopped being a voice tool. It is now a platform for voice agents, and the announcements split into two groups: things you can use today, and things that are for large enterprises with a sales call in between.\nI tested the tools that claim to do the same work I do, so here is the split that matters if you build agentic workflows.\n1. ElevenAgents Campaign Manager — live now. Announced 9 November, and it is the one I would try first. It runs outbound campaigns: you give it contacts and a goal — a qualified lead, a confirmed appointment — and it works each contact toward that goal, retrying when nobody picks up, calling back when someone asks for Thursday at 4pm, and stopping when a person opts out. It runs on the agents and phone numbers you already have in ElevenAgents, and contacts go in by CSV or API. Phone calls and WhatsApp voice and messaging work today; email and SMS are coming soon. It ran live beta campaigns across insurance, banking and ecommerce before launch.\nThis is the loop I build by hand in n8n today: call, check the outcome, retry on a schedule, keep the context between touches. Campaign Manager puts that loop inside the voice platform. The honest read is that the voice agent is the front door and something still has to do the work behind it — the CRM lookup, the booking, the follow-up. That is where n8n sits in my stack, and it is still where it sits after this launch.\n2. Scribe v3 and Scribe v3 Live — live now. Announced 10 November. Scribe v3 is the recorded-audio transcription model, covering 102 languages. Scribe v3 Live is the low-latency real-time variant, with speaker labelling as it goes, and it is live in ElevenAgents today. Both are in ElevenAPI. If you run voice agents, transcription quality is the part that decides whether the agent understands the caller at all, and this is the piece of the Summit that is already in the product rather than on a roadmap.\n3. ElevenAI — free early access, open now. A workplace app that listens to spoken conversations, including in-person meetings, and turns them into notes, summaries and action items. It can also give live assistance during a call. ElevenLabs built notice and consent mechanisms into it, which matters — a meeting recorder that does not ask first is a liability, not a feature. Early access is free and open with the announcement. This is the one to try with no budget and no sales call.\nThe rest of the Summit is real, but it is not for a solo builder today, and I will not pretend otherwise.\nThe Marketplace is a curated catalog of partner-built industry apps — healthcare, financial services, insurance, education, retail, government — from more than 20 partners at launch, including Salient for borrower servicing calls, Gail by Lula for insurance inquiries, and Zendesk for customer service. You can browse the apps and contact the developers today. You cannot buy through it yet: purchasing through existing ElevenLabs commitments is planned to start in 2027.\nModel customization lets selected enterprises work with ElevenLabs researchers to fine-tune open-source language models and ElevenLabs voice models on data from their own live deployments, tuned to metrics like customer satisfaction. It begins in the coming months, for selected enterprises first. Scribe v3 Medical — a transcription model built for healthcare terminology — already exists, and a financial-services model is in development. If you are not a large enterprise, this is a roadmap item, not a product you can sign up for.\nThe Interaction Engine is a preview: a system that manages turn-taking, interruptions and model selection inside a conversation. Memory (an agent keeps context across interactions, so callers stop repeating themselves) and Routines (multi-step work before, during and after a conversation) are coming to ElevenAgents. None of the three is shipped yet.\nThe Partner Program itself is now 550+ partners across 44 countries, including Google Cloud, IBM, Deloitte, DXC and Genesys. ElevenLabs also expanded its NVIDIA work — Nemotron 3.5 Super VL is in ElevenAgents, with 15 MW of Vera Rubin compute planned on top of existing Blackwell Ultra systems. A Unity SDK for ElevenAgents landed 5 November, so game players can talk to NPCs out loud — desktop and WebGL supported, iOS, Android and XR in beta. None of that changes what I build this week.\nCampaign Manager is a real product, not a demo. It shipped after live beta campaigns, it runs on the agents and numbers you already have, and the retry and callback logic is the part that usually takes a builder a week to get right.\nScribe v3 Live is in the product today. Real-time transcription with speaker labelling, inside ElevenAgents, no waitlist mentioned.\nElevenAI early access is free and open. No sales call to try the one consumer-shaped product in the whole announcement.\nThe API is still the product. ElevenAPI carries the new models, and the whole stack is built to be called from outside — which is why it fits an n8n workflow instead of fighting it.\nNothing about ElevenLabs broke this week. The hard part is the gap between the announcement and the product.\nThree honest limits:\nMost of the Summit is not shippable yet. Marketplace purchasing waits until 2027. Customization starts in the coming months for selected enterprises. Memory, Routines and the Interaction Engine are coming, not live. If you buy on the keynote alone, you are buying a roadmap.\nCampaign Manager is phone and WhatsApp only for now. Email and SMS are coming soon, and new customers have to go through sales rather than signing up in the app. Existing ElevenAgents users find it under Campaigns in the Agents sidebar.\nThe enterprise pricing is undisclosed. No prices were given for the customization work or the Marketplace. The self-serve plans are public — Free at $0, Starter at $6, Creator at $22, Pro at $99, Scale at $299, Business at $990 a month — but the Summit's biggest items have no number attached.\nNone of that is a reason not to use it. It is a reason to use the three things that are live, and to wait on the rest until it ships.\nElevenLabs fits if you run voice agents in real workflows — outbound calls with a goal, meeting notes that need to be right, transcription in more than one language — and you want the voice layer to be an API you call from n8n rather than a dashboard you babysit.\nIt fits agencies that run outbound for clients: Campaign Manager is the first piece of this launch that does a job an agency bills for, today.\nIt does not fit if you only need text-to-speech for a video or a voiceover. The free tier covers that, and the Summit news is about agents, not voices. And if you are a solo builder waiting on the Marketplace or model customization, the honest answer is to try ElevenAI and Scribe v3 now and check back when the enterprise pieces ship.\nElevenLabs' programme pays 22% of payments on Starter, Creator, Pro and Scale plans for the first 12 months of a referred subscription, and 11% on the Business tier, through PartnerStack. Enterprise purchases earn nothing. Commissions clear about 90 days after the payment they come from. If you try it through my link, that is the arrangement: https://whoisalfaz.me/go/elevenlabs\nAnd if the voice agent you build sits behind n8n schedules, check the 3.0 guide before December. The Cron node your workflows use today is gone in 3.0: https://whoisalfaz.me/blog/how-to-upgrade-to-n8n-3-without-breaking-workflows/\nElevenLabs is now a platform for voice agents, not a voice tool. Three of the 13 announcements are live and worth your time this week. The rest is a roadmap — a good one, but a roadmap.\nAlfaz Mahmud Rizve — GTM & RevOps Architect. I build autonomous revenue systems for scaling agencies and SaaS: SEO & organic growth, high-speed Next.js apps, and self-healing n8n workflows. whoisalfaz.me",
-      "publishedAt": "2026-11-13T05:10:07.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "71fe7e2bb94bdafe7c0c0a6c15519846ff17dbb7d3dd14cf9e487b6178c92267",
-      "title": "How to Build an MVP Without Wasting 6 Months",
-      "url": "https://dev.to/muhammadmoiz269/how-to-build-an-mvp-without-wasting-6-months-nm6",
-      "description": "Originally published at muhammadmoiz.dev.\nTo build an MVP without wasting six months, start from one painful problem and one type of customer, write down the single job your product must do, cut every feature that doesn't serve that job, and put a working version in front of real users within weeks rather than quarters. Anything you can do by hand behind the scenes, do by hand at first. The goal of a minimum viable product is learning what customers will actually use and pay for, not shipping a smaller copy of your dream app.\nThis guide walks through how to create an MVP step by step, how to decide what to cut, and the mistakes that turn a six-week project into a six-month one.\nEric Ries, who popularised the term in The Lean Startup, describes the MVP as the version of a product that lets a team learn the most about its customers for the least effort. The term itself is older: it is generally credited to Frank Robinson in 2001, with Steve Blank and Ries spreading it later.\nTwo parts of that definition matter more than people expect:\n\"Learn\" is the output. An MVP is a tool for answering a question, such as \"Will restaurant owners pay monthly for this?\" or \"Will people upload their files to us instead of emailing them?\" If you can't name the question, you aren't building an MVP yet.\n\"Least effort\" is relative. Ries himself stresses that there is no formula for how small an MVP should be. For some ideas it's a landing page and a payment link. For others, like anything that handles money or health data, the minimum still has to be secure and reliable.\nA useful test: if your first version answers your riskiest question, it is viable. If it also answers ten questions nobody asked, it isn't minimal.\nSlow MVPs rarely come from slow coding. They come from decisions made before the first line of code. The usual causes:\nBuilding for every future customer. Multiple user roles, team accounts, an admin dashboard with analytics, and five integrations, all before one person has signed up.\nPerfecting things users haven't asked for. Custom design systems, animations, and settings pages for preferences nobody has.\nAutomating work that happens ten times a month. Writing an invoicing engine when you could send ten invoices by hand.\nScope that changes every week. Without a written, frozen scope, every conversation adds a feature.\nWaiting for a big launch. Holding the product back until it feels \"ready\", then launching to silence.\nRies gives a good example of the cost of guessing: his team at IMVU once spent weeks on a feature nobody wanted, when a simple ad test could have shown the lack of demand far sooner. The fix for all five causes above is the same. Decide what you need to learn, and build only that.\n\"Independent wedding card sellers lose orders because customers can't see designs and prices online\" is a usable problem. \"A platform for events\" is not. Pick one customer type you can actually reach this month.\nUsually it is one of three: people don't have this problem, they won't switch from what they do now, or they won't pay. Your MVP exists to test that one assumption first.\nMap the shortest path from \"user arrives\" to \"user gets value\". For a booking product, that's: see availability, pick a slot, confirm. Everything outside that path goes on a \"later\" list.\nPaul Graham's essay \"Do Things That Don't Scale\" is full of examples: Airbnb's founders recruited hosts door to door in New York, and Stripe's founders quietly set up merchant accounts for early users by hand. You can do the same. Approve signups manually, send reports by email, handle payments with a payment link, and take orders over chat.\nPick a fixed window, for example four to eight weeks, and cut scope to fit the window rather than stretching the window to fit the scope. Write the scope down and treat changes as trade-offs: something comes in, something goes out.\nGraham's point about launches is blunt: big launches rarely matter, and what counts is a small core of users who genuinely like the product. Ship to 10 to 50 people you found yourself, watch how they use it, and talk to them weekly.\n\nPhoto: Patrick Perkins on Unsplash\nThis is the part founders find hardest, so here's a practical way to sort features. Ask of each one: \"If this were missing, would a user in our core flow fail to get value?\" If the answer is no, it waits.\n\n\n\nFeature\nIn the MVP?\nWhat to do instead\n\n\n\n\nSign up and log in\nUsually yes\nUse a managed auth provider instead of building your own\n\n\nThe core flow (book, order, upload, track)\nYes\nThis is the product\n\n\nPayments\nOnly if testing willingness to pay\nA hosted checkout or payment link\n\n\nAdmin dashboard\nMinimal\nA simple internal page, or the database console\n\n\nTeam accounts and roles\nRarely\nAdd when a paying customer asks\n\n\nNative iOS and Android apps\nRarely\nA responsive web app or PWA first\n\n\nAnalytics and reporting\nNo\nBasic event tracking plus talking to users\n\n\nNotifications\nMaybe one\nOne email or push for the moment that matters\n\n\nIntegrations\nRarely\nManual export or a single webhook\n\n\n\nA real example: when I co-founded and built Shahi Bulawa, a wedding card and e-invitation store, we went from zero to launch in about a month. Instead of building a full cart and checkout, each product leads customers to WhatsApp to request a quote or a free mockup. The Next.js catalogue, an admin panel and SEO-friendly pages were in scope; a complex ordering system was not. The store got around 15 orders a month from the first month. You can read the full Shahi Bulawa case study.\nThe best MVP stack is the one your developer can ship fastest and that won't need a full rewrite if the idea works. For most web MVPs, that means:\nA mainstream framework such as Next.js or React, so hiring help later is easy.\nA managed backend such as Firebase or Supabase for auth, database and storage, so nobody spends weeks on infrastructure.\nHosted payments rather than custom billing logic.\nSimple hosting with automatic deploys.\nAI app builders like Lovable, Bolt and Replit can get a prototype on screen in days, and for testing demand they are often a great value starting point. The catch is what happens when real users and real data arrive. We've covered the common security holes in AI-built apps separately; if you go this route, plan for a review before you take payments or store personal data.\nMinimal is not the same as insecure: Cutting features is fine. Cutting security is not. Even a two-week MVP needs proper access rules on the database, secrets kept off the client, and validated input on every form. A data leak in month one can end a product before it starts.\nEvery project differs, but a focused web MVP often follows a shape like this:\nWeek 1: Scope. Problem statement, riskiest assumption, core flow, written feature list, and a \"later\" list.\nWeeks 2 to 5: Build. Core flow first, then auth, then the minimum admin tools. A working preview every week.\nWeek 6: Private launch. Ten to fifty hand-picked users, manual onboarding, direct feedback.\nWeeks 7 onward: Iterate. Fix what blocks users, add only what several users ask for, and decide whether the core assumption held.\nIf you want a sense of budget for each stage, see our breakdown of web app development cost in 2026 and the fixed options on the pricing page.\nBuilding an MVP is a business decision before it is a technical one. Before you hire anyone or open an AI builder, you should be able to answer:\nWhat single question will this MVP answer?\nWho are the first 20 users, by name or by channel?\nWhat is the one flow they must complete?\nWhat will we do by hand for now?\nWhat result would make us stop, change direction, or keep going?\nIf you can answer those, a capable developer can usually get a first version live in weeks. If you can't, no amount of code will save the six months.\nIf you'd like help scoping and shipping your first version, take a look at how I approach product development from idea to launch.\nWhat is an MVP? (Lean Startup Co., quoting Eric Ries)\nDo Things That Don't Scale, Paul Graham (July 2013)\nMinimum viable product (Wikipedia)\nShahi Bulawa case study\nCover photo: Kvalifik on Unsplash\nI'm Muhammad Moiz, a full-stack developer who builds web apps, SaaS and POS systems, and takes AI-built apps (Lovable, Bolt, Replit) to production. Get in touch.",
-      "publishedAt": "2026-11-13T05:09:00.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "db1e480a318be01bc2df4dff0b341556bfd4ab9ea1195ac2f359e5d45bf47cd2",
-      "title": "How to import a Flowise export into Cuttlely",
-      "url": "https://dev.to/cuttlely/how-to-import-a-flowise-export-into-cuttlely-5c8j",
-      "description": "Already have flows? Bring them over.\nCuttlely opens a chatflow or agentflow that you exported from Flowise as a JSON file. A browser wizard checks the file, lists the fixes it made, and opens the flow on the right canvas. You pick your credentials again, check the graph, and save. It's one flow at a time. Import from the Chatflows page for a new flow. Import from the gear menu on an open canvas of the same type and it replaces what's on that canvas, so Save overwrites that flow. Nothing is saved until you select Save.\nHere's what you need:\nCuttlely 1.7.3 or later, installed and signed in. Haven't set it up yet? The quickstart gets you there.\nThe exported JSON file for each flow you want to move.\nYour model keys. Keys don't travel in the file, so you'll add them in Cuttlely under Credentials.\nThe import runs in the browser wizard. There's no import API or CLI for it.\nIn Flowise, open the flow on its canvas.\nSelect the Settings gear in the canvas header.\nSelect Export Chatflow. On an agent canvas, the item is Export Agents.\nFlowise downloads a JSON file named after the flow, such as Bakery helper Chatflow.json. The file holds the flow's nodes and edges. Flowise leaves password, file, and folder fields out of the export, and it strips saved credential ids too.\nCuttlely also accepts a saved flow whose flowData holds the nodes and edges, and template files that have nodes and edges. A whole-workspace export won't import. That's the file with several flows, tools, and variables in it. Export each flow on its own instead.\nIn Cuttlely, open Chatflows. Select Import at the top right, then select Import Flowise JSON. On a chatflow canvas, the gear menu has Import Flowise JSON too.\nThe Flowise migration wizard opens on its Upload step. Select Choose Flowise JSON and pick your file.\n\nStart the wizard by choosing a Flowise chatflow JSON file. API keys are not copied.\nOn Scan, read what the wizard found. It counts the nodes and edges and lists what it fixed, such as a credential it cleared. Select Next.\nOn Credentials, note each card that needs a credential. Select Next.\nOn Nodes, look over the list. It shows older nodes that still work but are on their way out, and nodes Cuttlely can't place. Select Next.\nOn Result, select Open migrated canvas. Green means the wizard found nothing left for you to do. Amber means the canvas can open but something still needs you. Expect amber on most imports, because the wizard clears every saved credential.\nThe flow opens on the canvas that fits it. A chatflow goes to the chatflow canvas, and an agentflow goes to the agentflow canvas. Select a credential on each card the wizard named. With the default compact cards, select the card and set its credential in the side panel.\n\nThe imported flow opens on the canvas with its connections in place. Connect your OpenAI credential before you run it.\nSelect Save. The first save creates the published flow. Your next canvas save is a draft.\nWant the rule-by-rule detail on what Scan checks? It's in Flowise migration wizard.\nDon't put an imported flow to work straight off the wizard. Go over the canvas first and make sure each card connects to the cards you expect. Scan lists the edges the wizard removed so you can connect them again by hand, but check every connection yourself rather than relying on that list.\nThen try the flow in the canvas chat. The chat runs your draft, so you can test it before anything goes live.\nHere's what comes across:\nNodes. A node whose name is in Cuttlely's node catalog opens with its settings. The catalog has about 300 nodes. On a chatflow, a node saved with no version or an older one is refreshed to the current node.\nRetiring nodes. Older nodes that are on their way out still open, and the wizard lists them.\nChatflows and agentflows. Each opens on its own canvas. Older multi-agent and sequential-agent flows open on the legacy agentflow canvas. They run and save there, but that canvas isn't offered for new work.\nCustom tools. On Tools, Load reads an exported tool JSON file and opens it in the Add New Tool dialog, ready to save.\nSome things won't come across. The partial list:\nKeys, passwords, and saved credential ids. Cuttlely removes them before the canvas opens.\nA whole-workspace export. Import one flow at a time.\nLlamaIndex nodes. The wizard names each one and doesn't open the file.\nA node Cuttlely doesn't have, or a node saved without its input and output lists. The wizard names it and doesn't open the file.\nThe Arize, LangFuse, LangSmith, LangWatch, Lunary, Opik, Phoenix, and AssemblyAI configuration cards. The wizard drops each one with a note on Scan and still opens the file. Set up tracing in Chatflow Configuration > Analytics, and transcription in Speech to Text.\nMatching or creating credentials inside the wizard. You pick them on the canvas after it opens.\nThe saved zoom and position of the canvas.\nThe full list, including moving a whole install with its database, is in Bring your existing flows.\nSelect Publish when the flow is ready. On a chatflow or agentflow, the Publish dialog can run a few questions against your draft first. Every save is kept in version history. Both are covered in Drafts and Publish.\nNew to Cuttlely? Run the quickstart and you'll have it running on Docker before you open the wizard. If this got your flows across, star Cuttlely on GitHub so other devs can find it.",
-      "publishedAt": "2026-11-13T05:06:30.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "812e0081bc7374f2656abf257fb1a6b7a69e9276819452801b96e3ab7a1af974",
-      "title": "Deleting your losers buys 4.1 points of hit rate: an audit protocol for model retirement",
-      "url": "https://dev.to/soccerdream_ai/deleting-your-losers-buys-41-points-of-hit-rate-an-audit-protocol-for-model-retirement-5c2i",
-      "description": "Every prediction system eventually grows a lifecycle manager: models get born, promoted, demoted and killed. Ours has 8,789 model rows and a retirement pipeline that runs every two hours. For a long time the number we published was computed over whatever models happened to still exist at query time — a mistake whose size is measurable.\n46,160 graded predictions carry a boolean hit. The all-cohort rate is 57.05% (26,334 correct). The rate over models still in a live lifecycle state is 61.17% (19,281 of 31,520). Nothing about the models changed between those queries — only the WHERE clause did. A 4.12-point swing produced entirely by bookkeeping. In a system that retires models automatically, survivorship bias is not an edge case; it is the default output. What follows is the audit protocol we now run before any retirement decision.\nThere is no single \"deleted\" state. A model leaves the visible cohort through six different doors, and the aggregate rate treats each differently.\n\n\n\nlifecycle_status\nmodels\ngraded preds\nhits\nhit rate\n\n\n\n\nevolving\n2,165\n31,105\n19,001\n61.09%\n\n\neliminated\n2,708\n7,950\n3,586\n45.11%\n\n\ndemoted\n2,937\n1,014\n345\n34.02%\n\n\nretiring\n589\n330\n196\n59.39%\n\n\npending_retrain\n56\n318\n90\n28.30%\n\n\narchived\n170\n—\n—\n—\n\n\nhibernating\n100\n148\n75\n50.68%\n\n\nactive\n24\n415\n280\n67.47%\n\n\nretraining\n6\n25\n12\n48.00%\n\n\n(no ai_models row)\n525 ids\n4,854\n2,748\n56.61%\n\n\n\nThree things stand out. First, the worst cohorts are also the smallest. demoted holds 2,937 model rows but only 1,014 graded predictions — 0.35 per model. pending_retrain holds 56 models and 318 predictions at 28.30%. These are not measured failures; they are barely-measured ones. A rule that fires on 0.35 observations per model is not selecting on quality, it is selecting on noise.\nSecond, eliminated is a real signal. 801 models, 7,950 graded predictions, 45.11% — 11.98 points below the evolving cohort on a sample worth reading.\nThird: 4,854 graded predictions reference 525 model_id values that no longer exist in ai_models at all. Their score, 56.61%, is close to the pool average, and any metric written as JOIN ai_models silently drops every one of them. We also keep an ai_models_archive table with 4,054 rows, while archived_at is NULL on all 8,789 live rows — the primary table cannot tell you when anything was retired.\nThe protocol: publish two numbers from one query so they cannot drift apart — the headline, and its complement over the full historical cohort including rows whose model row is missing.\n-- Cohort audit: the same graded rows, seen through two different filters.\nWITH graded AS (\n    SELECT p.id,\n           p.model_id,\n           p.hit,\n           p.created_at,\n           COALESCE(m.lifecycle_status, 'hard_deleted') AS lc\n    FROM ai_predictions p\n    LEFT JOIN ai_models m ON m.id = p.model_id\n    WHERE p.settled = TRUE\n      AND p.hit IS NOT NULL\n)\nSELECT 'all_cohort'      AS view,\n       COUNT(*)          AS n,\n       SUM(hit::int)     AS hits,\n       ROUND(100.0 * SUM(hit::int) / COUNT(*), 2) AS hit_rate\nFROM graded\nUNION ALL\nSELECT 'live_only', COUNT(*), SUM(hit::int),\n       ROUND(100.0 * SUM(hit::int) / COUNT(*), 2)\nFROM graded\nWHERE lc IN ('evolving', 'active', 'incubating', 'validating')\nUNION ALL\nSELECT 'retired_cohort', COUNT(*), SUM(hit::int),\n       ROUND(100.0 * SUM(hit::int) / COUNT(*), 2)\nFROM graded\nWHERE lc IN ('eliminated', 'demoted', 'archived');\n\n     view      |   n   | hits  | hit_rate\n---------------+-------+-------+----------\n all_cohort    | 46160 | 26334 |    57.05\n live_only     | 31520 | 19281 |    61.17\n retired_cohort|  8964 |  3931 |    43.85\n\nThe rule we now enforce: the delta between all_cohort and live_only is itself a monitored metric. Call it the retirement gap. When it grows, the pipeline is deleting measured failures faster than unmeasured models — flattering the published number without improving the system. Month by month:\n\n\n\nmonth\ngraded\nall-cohort\nlive-only\ngap\nretired share of rows\n\n\n\n\n2026-06\n2,735\n62.30%\n62.94%\n+0.64\n1.50%\n\n\n2026-07\n2,637\n50.89%\n58.94%\n+8.05\n1.82%\n\n\n2026-08\n164\n62.80%\n70.37%\n+7.57\n32.32%\n\n\n2026-09\n9,739\n58.51%\n62.13%\n+3.62\n26.43%\n\n\n2026-10\n21,824\n56.28%\n60.85%\n+4.57\n22.99%\n\n\n2026-11\n9,060\n57.43%\n60.95%\n+3.52\n13.58%\n\n\n\nThe gap is not constant. It is smallest in the month when almost nothing had been retired and largest when a quarter of the pool was already gone. The full series runs between 50% and 62%, and part of the recent stability is the deletion of 23% of the evidence.\nHard deletion destroys the denominator. 525 model ids vanished from ai_models while their predictions stayed, so every JOIN-based metric silently excludes 4,854 rows — worse than a wrong number, because nothing in the output declares it.\nStatus filters are applied at read time, not write time. The same physical rows produce 57.05% or 61.17% depending on a WHERE clause chosen by a dashboard author, and no schema-level signal marks that the choice exists.\nThe leaderboard adds a minimum-sample filter on top. Of 4,681 models with any graded prediction, only 660 reach 20 and 170 reach 50; the median is 6. A \"top models by hit rate\" view is therefore almost entirely models whose whole record is under ten games, and sorting it descending returns 100% records: 388 with fewer than five graded predictions, 18 more between five and nine.\nHere is the part that should end the argument. If every model were exchangeable at the pool rate of 0.5705, the expected number of perfect records is Σ p^n over the actual sample sizes:\nmodels with n < 5   : expected 634.5 perfect records, observed 388\nmodels with n >= 5  : expected  25.3 perfect records, observed  18\n\nObserved is below the coin-flip expectation in both bands. A 4-for-4 record is not evidence of skill here — it is less impressive than chance would produce. Any rule that ranks on raw rate ranks a mixture of noise and sample size, and the models it rewards are the ones that guessed few times.\nThe fix is not \"stop filtering\" — some views legitimately want the live cohort. The fix is to make the filter explicit, permanent and reversible, so excluded rows stay addressable. Retirement becomes an event, never a delete.\n\"\"\"Retirement ledger: retirement is an event, never a delete.\"\"\"\nimport hashlib, json, datetime as dt\n\ndef _h(prev: str, payload: dict) -> str:\n    body = json.dumps(payload, sort_keys=True, separators=(\",\", \":\"))\n    return hashlib.sha256((prev + body).encode()).hexdigest()\n\ndef retire(cur, model_id: int, new_state: str, reason: str, evidence: dict):\n    \"\"\"Append one row. Never UPDATE ai_models.status, never DELETE.\"\"\"\n    cur.execute(\n        \"SELECT state, entry_hash FROM model_lifecycle_ledger \"\n        \"WHERE model_id = %s ORDER BY id DESC LIMIT 1\", (model_id,))\n    row = cur.fetchone()\n    prev_state, prev_hash = (row if row else (\"born\", \"0\" * 64))\n\n    payload = {\n        \"model_id\": model_id, \"from_state\": prev_state,\n        \"to_state\": new_state, \"reason\": reason,     # 'eliminated_low_n'\n        \"evidence\": evidence,                        # n, hits, rate, window\n        \"at\": dt.datetime.utcnow().isoformat(timespec=\"seconds\"),\n    }\n    cur.execute(\n        \"INSERT INTO model_lifecycle_ledger \"\n        \"(model_id, from_state, to_state, reason, evidence, entry_hash, prev_hash) \"\n        \"VALUES (%s,%s,%s,%s,%s,%s,%s)\",\n        (model_id, prev_state, new_state, reason,\n         json.dumps(evidence), _h(prev_hash, payload), prev_hash))\n    # projections may change; history may not\n    cur.execute(\"UPDATE ai_models SET lifecycle_status = %s WHERE id = %s\",\n                (new_state, model_id))\n\nWith that ledger, the cohort view stops being a guess:\nCREATE OR REPLACE VIEW v_model_cohort AS\nSELECT m.id AS model_id,\n       m.lifecycle_status AS current_state,\n       COALESCE(f.first_retired_at, TIMESTAMPTZ 'infinity') AS retired_at,\n       f.retirement_reason\nFROM ai_models m\nLEFT JOIN LATERAL (\n    SELECT MIN(at) AS first_retired_at,\n           (ARRAY_AGG(reason ORDER BY at))[1] AS retirement_reason\n    FROM model_lifecycle_ledger l\n    WHERE l.model_id = m.id\n      AND l.to_state IN ('eliminated', 'demoted', 'archived')\n) f ON TRUE;\n\nNow \"as of date D\" is a temporal join instead of a status filter: a model retired in September still contributes its September predictions to every point-in-time metric, and the historical series can no longer be rewritten by a later decision. Three invariants belong in CI, each of which our bad state violated:\nCOUNT(*) FROM ai_predictions p WHERE NOT EXISTS (SELECT 1 FROM ai_models m WHERE m.id = p.model_id) must be zero. Ours was 4,854.\narchived_at must be non-NULL for every row whose state is archived. Ours was 0 of 170.\nEvery state change needs a ledger row, and the chain must verify from genesis. Ours had 1,185 rows with reactivated_at set and no recorded reason.\nJudge a retirement rule on the predictions it would have removed, not on the leaderboard it produces afterwards. Report four numbers together for every candidate cohort: n, hits, rate, and the rate of the cohort that survives. A rule removing 8,964 rows at 43.85% from a pool running at 57.05% raises the published number by 3.18 points while deleting 19.4% of the evidence. Whether that trade is defensible depends on whether the rule fired on measured failure — and with demoted averaging 0.35 graded predictions per model, ours mostly did not.\nThe honest summary of our pool: 63.6% of model rows (5,587 of 8,789) have never produced a single graded prediction, the median model has six, only 170 clear fifty, and 253 models were fathered by parents that were later eliminated. A system that kills a parent but keeps its descendants runs a selection loop it cannot audit, because the descendants inherit a training word whose measured performance was negative and nothing records the inheritance.\nRetirement is a data operation, not a UI operation. If deleting a row changes the headline metric, that metric is a function of your bookkeeping rather than your model quality — and the cheapest way to improve it is always to delete more.\nAnalytics and research content. Not betting advice. 18+\nDisclaimer: This content is provided for data analysis and research purposes only and does not constitute any decision-making advice.",
-      "publishedAt": "2026-11-13T05:05:38.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "100b3ad2c17a11804299b59a1483dc417de8081bed9ea6bb2b4d849b4c2e0d75",
-      "title": "x86 アーキテクチャに対応した Lambda MicroVMs を試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-lambda-microvms-x86-architecture/",
-      "description": "AWS Lambda MicroVMs は、ベースイメージのバージョン 3 以降でイメージ作成時に X86_64 を指定すると x86 で動きます。東京リージョンの単価は、x86 が Arm より約 15% 高くなりました。",
-      "publishedAt": "2026-11-13T04:40:42.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "0afc5efb72928b95748cad69fd1efc10896a955d3ec6364feabb9aba7809c6c9",
-      "title": "Amazon Aurora の R9g インスタンス（Graviton5）が利用可能になりました",
-      "url": "https://dev.classmethod.jp/articles/aurora-r9g-graviton5-instance-launch/",
-      "description": "最新世代の Graviton5 搭載 R9g が Amazon Aurora で利用可能になりました。R8g から約2年ぶりの新世代です。R8g と比べると単価差は約+0.5%、AWS の発表では価格性能比が最大22%向上するとされています。",
-      "publishedAt": "2026-11-13T02:58:19.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "eac2b79eb6fb725b4448aefef267df79702d45bedc3066a870994efd600ee4b5",
-      "title": "[レポート]中学2年生がお年玉で起業した話 #jawsfesta2026 #jawsug #jawsfesta #jawsfesta2026_a",
-      "url": "https://dev.classmethod.jp/articles/jawsfesta2026-a-junior-high-startup-otoshidama/",
-      "description": "中学2年生がお年玉10万円を元手に起業し、秋田のクマ問題解決プロジェクトに取り組んだ話をレポートします！",
-      "publishedAt": "2026-11-13T02:30:03.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "fb85fbc2e628fd6b283f6504cc549c0f1509c610dde77e7e4f43795963f8dd28",
-      "title": "AWS Emulator を使用してローカルで AWS に対してアプリケーションをテストする",
-      "url": "https://aws.amazon.com/jp/blogs/news/test-your-applications-against-aws-locally-with-aws-emulator/",
-      "description": "2026 年 11 月 11 日、Amazon Web Services (AWS) のローカルエミュレーター […]",
-      "publishedAt": "2026-11-13T02:12:53.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "e3d6c19915567a988a152a45c7086bcf41c53a7a09ba99f2cf8208b0701a11bb",
-      "title": "AWS Quick の Smart Approvals: 必要なところに人の監督を",
-      "url": "https://aws.amazon.com/jp/blogs/news/smart-approvals-in-amazon-quick-human-oversight-where-it-matters/",
-      "description": "AWS Quick の Smart Approvals は、既存の制御の範囲内で、エージェントが提案するアクションをユーザーの依頼と照らし合わせて評価し、自動で承認するかユーザーに戻すかを決めます。本記事では、そのしくみ、監査の証跡、パイロットから始める導入の進め方を紹介します。",
-      "publishedAt": "2026-11-13T01:57:43.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "92efabc5fad3e0b12bb4afe67a33d12aebb876baaf88b5046fb8181b27452d7b",
-      "title": "AWS Quick をエンタープライズ対応に: 自動化され監査も可能な、アカウント間のリソース昇格",
-      "url": "https://aws.amazon.com/jp/blogs/news/making-amazon-quick-enterprise-ready-automated-auditable-cross-account-resource-promotion/",
-      "description": "AWS Quick のエージェント、アクションコネクタ、ナレッジベース、フロー、スペースを、開発アカウントから本番アカウントへ昇格させる作業は、これまで手作業でした。本記事では、Amazon Bedrock AgentCore 上で動く冪等で監査可能な MCP サーバー「Quick Resource Migrator」で、権限も含めたアカウント間の昇格を自動化する方法を紹介します。",
-      "publishedAt": "2026-11-13T01:56:04.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "e5d5ea2a97b76d4a80fedc70c5938fad8caee8f5eafe2bd26d484de1e8fd2a4c",
-      "title": "AWS PrivateLink で企業ネットワークから AWS Quick へのアクセスを保護する",
-      "url": "https://aws.amazon.com/jp/blogs/news/securing-quick-access-from-corporate-networks-with-aws-privatelink/",
-      "description": "社内ファイアウォールの内側やオンプレミスにあるデータソースに、パブリックインターネットを通らずに AWS Quick から接続する方法を説明します。AWS PrivateLink による VPC エンドポイント、VPC 接続、IAM Identity Center によるアイデンティティ制御、VPC エンドポイントによるアクセス制限を組み合わせた構成を紹介します。",
-      "publishedAt": "2026-11-13T01:53:56.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "170a4bb6e18f5b5f32c55bb93c78d64c722d7ac5d3c6e574db1bfddb88d4f7d7",
-      "title": "AWS Quick のスキルとエージェントの仕組み",
-      "url": "https://aws.amazon.com/jp/blogs/news/how-skills-and-agents-work-in-aws-quick/",
-      "description": "AWS Quick でエージェント、スキル、データがどう組み合わさるのかを説明します。チームで使えるスキルの作り方と共有方法、本番用スキルのベストプラクティス、公式カタログとカスタムエージェントの活用方法も紹介します。",
-      "publishedAt": "2026-11-13T01:50:29.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "aa0e81f9a785926c7910175d2e093f1ca01080ffe6912d027da85985b8b1ecad",
-      "title": "AWS Quick のチャットエージェントを企業アプリケーションに埋め込む",
-      "url": "https://aws.amazon.com/jp/blogs/news/embed-amazon-quick-suite-chat-agents-in-enterprise-applications/",
-      "description": "AWS Quick の埋め込みチャットを使うと、普段使っているアプリケーションの中で対話型 AI を利用できます。本記事では、Amazon CloudFront、Amazon Cognito、Amazon API Gateway、AWS Lambda を組み合わせ、AWS Quick のチャットエージェントを企業ポータルにセキュアに埋め込むソリューションを、ワンクリックでデプロイする方法を紹介します。",
-      "publishedAt": "2026-11-13T01:48:08.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "410694c7eeff75f387924fda7245a6d1c4cbe05874cd0bf68ae3fae3c5c00852",
-      "title": "AWS Weekly Roundup: AgentCore Runtime V2、Amazon DynamoDB のバルクプット項目など (2026 年 11 月 9 日)",
-      "url": "https://aws.amazon.com/jp/blogs/news/aws-weekly-roundup-agentcore-runtime-v2-amazon-dynamodb-bulk-put-items-and-more-november-9-2026/",
-      "description": "新しいものを導入する際のコストの大部分は、新しいもの自体ではなく、移行作業にあります。Hive テーブルを A […]",
-      "publishedAt": "2026-11-13T01:38:23.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "7fcd33cea917c0cf890f5b0359081de485a14f768a310f90400eed937d0af916",
-      "title": "マシンスピードの脅威に人手でどう挑むか？──クラウド＆AI時代の「半自律型セキュリティ運用」の現実解",
-      "url": "https://enterprisezine.jp/article/detail/25205",
-      "description": "2026年9月17日、EnterpriseZine編集部主催のオンラインイベント「Security Online Day 2026 Autumn」が開催された。G-genの堂原竜希氏によるセッション「WizとGoogle Cloudで実現するマルチクラウドセキュリティ」では、マルチクラウドやAI時代におけるセキュリティリスクの現状と、それらを解決するためのソリューション「Wiz」および「Google Security Operations（以下、Google SecOps）」を活用した次世代の自律型セキュリティ運用について解説された。",
-      "publishedAt": "2026-11-13T01:00:00.000Z",
-      "feedName": "EnterpriseZine"
-    },
-    {
-      "id": "2057c988a2f536c937a3be8c5b5de0228fc2312ef0a3bfbc08fc128d39e50010",
-      "title": "Claude Code v2.1.322〜v2.1.323 の主要アップデート - Code Mode の追加と Bash 権限チェック・サンドボックスの修正",
-      "url": "https://dev.classmethod.jp/articles/20261113-cc-updates-v2-1-323/",
-      "description": "Claude Code v2.1.323 は 294 件の変更を含む大型アップデートです。ツール呼び出しを JavaScript で書く実験的な Code Mode が加わり、Bash の権限チェックとサンドボックスの不具合がまとめて修正されました。未知モデルの想定コンテキスト 1M 化など破壊的変更 20 件の対応も解説します。",
-      "publishedAt": "2026-11-13T00:54:03.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "43e4a1a61390f70e0f95a337514e1bac1be6b6b540bd5ff085813e450e7164b5",
-      "title": "サイバーセキュリティクラウド、GitHubから顧客情報流出か　「セキュリティ企業として重く受け止め」",
-      "url": "https://www.itmedia.co.jp/news/article/2611/13/2000003163/",
-      "description": "WAF（Web Application Firewall）など企業向けセキュリティサービスを手掛けるサイバーセキュリティクラウドは11月12日、ソフトウェア開発に利用しているGitHub上の同社管理領域に不審なアクセスがあり、保存していた個人情報が漏えいしたおそれがあると発表した。 従業員が業務で使っていたGitHubの認証情報1件が外部に...",
-      "publishedAt": "2026-11-12T23:29:54.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "fa722b22dc3bd225975b48c8682b8f67ac78d05854125d95c805a8d1c70e780d",
-      "title": "“現代の産業革命”を静観するな──三菱電機グループのIT精鋭部隊5,400人率いる武田聡氏のビジョン",
-      "url": "https://enterprisezine.jp/article/detail/24957",
-      "description": "三菱電機は2025年4月、社内のIT部門とグループ内のIT子会社3社を統合し、新会社「三菱電機デジタルイノベーション株式会社」を発足させた。約5,400人規模の技術者とリソースを結集させることで、単なる組織の合体にとどまらず、高度化するAIやセキュリティ領域への迅速なシフト、そして三菱電機本体の事業変革を強力に牽引するねらいをもつ。三菱電機デジタルイノベーションの代表取締役 取締役社長 武田聡氏は、組織の統合を「泥臭く時間のかかる、とても重要な作業だった」と振り返る。設立から1年半の歩み、三菱電機本体との連携によって生み出されたシナジー、そしてこれからのITリーダーに求められる守りと攻めのバランスなどについて同氏に訊いた。",
-      "publishedAt": "2026-11-12T23:00:00.000Z",
-      "feedName": "EnterpriseZine"
-    },
-    {
-      "id": "981f6a74dec950b60fafe6de9c20fc82d6b9c8d1a9cbe1fef1f4f29769d46cfb",
-      "title": "AIエージェントを「追えない、止められない」　約半数が経験する“暴走”、浮上する3つの盲点",
-      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2611/13/news036.html",
-      "description": "APIセキュリティベンダーSalt Securityの調査では、約半数の組織がAIエージェントによる意図しない行動を確認していることが分かった。一方で組織は、AIエージェントの想定外の行動を自動的に止められていない。対策として何が求められるのか。",
-      "publishedAt": "2026-11-12T22:45:00.000Z",
-      "feedName": "＠IT"
-    },
-    {
-      "id": "6b879f5c158e9a2786da147443aecba669f50f0d909aaf248338c662a252a76b",
-      "title": "[アップデート]AWS Security HubでSBOMインベントリが見れるようになりました",
-      "url": "https://dev.classmethod.jp/articles/sbom-on-securityhub/",
-      "description": "AWS Security HubにSBOMインベントリがやってきました。見れる状態になったのはだいじですね。",
-      "publishedAt": "2026-11-12T19:39:58.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "f1bf52025779e9ecf4f2bc16d7080346f899c70c4444be58959536ba39d18853",
-      "title": "AWSをローカルマシン上でエミュレートする、AWS公式の「AWSエミュレータ」正式リリース",
-      "url": "https://www.publickey1.jp/blog/26/awsawsaws_1.html",
-      "description": "Amazon Web Servicesは、ローカルマシン上でAWSのAPIをエミュレートする「AWSエミュレータ」の正式リリースを発表しました。 ダウンロードしてインストールすれば誰でも無料で利用でき、AWSアカウントも不要です。 Today we're launching AWS Emulator, a free local emulator of AWS services for building and testing...",
-      "publishedAt": "2026-11-12T14:37:20.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
       "id": "680d60a553a32fb6a22f13ca74c01f89fa7760b8ce456fe46f70ceccf31e6cc3",
       "title": "A balanced rota can still fail: a two-person scheduling example",
       "url": "https://dev.to/nickwangstudio/a-balanced-rota-can-still-fail-a-two-person-scheduling-example-3213",
@@ -231,94 +63,6 @@
       "description": "Using primitive JavaScript values to represent most of these types will be particularly helpful for writing the definitions of all the operators. Here are a set of definitions for constructing, accessing, and identifying various PostScript values: MARK = {} proc = x=>({t:'proc',v:x}) procval = x=...",
       "publishedAt": "2026-11-13T13:12:14.000Z",
       "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "0889afeff552a6123f800f9c48ca087bd3f59c0770ae8af729f1f66229af4c59",
-      "title": "ネットワーク構成図をAWS CLIの出力内容から draw.ioで自動作成してみた (Claude Skill 化)",
-      "url": "https://dev.classmethod.jp/articles/aws-networkmap-claude-20261113/",
-      "description": "おはようございます。gio です。\n前々から作りたかった構成図の自動化ツールをClaudeで作成しました。\nまずこれを使えば、頭の中にネットワーク導線がイメージできるかと思います。",
-      "publishedAt": "2026-11-13T09:23:26.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "544cca7f037d23173ab1cf917bc314d9472ee3078d7f909a1c9f6811bd658cb2",
-      "title": "Microsoft 365障害、Outlookだけではない　DefenderやPurviewまで巻き込む広範囲の影響",
-      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2611/13/news080.html",
-      "description": "Outlookが使えない。Teamsの予定表も動かない。それだけでは済まなかった。Microsoft 365で発生中の障害は、Copilotや業務アプリに加え、DefenderやPurviewといったセキュリティ・情報保護機能にも波及している。",
-      "publishedAt": "2026-11-13T08:10:00.000Z",
-      "feedName": "＠IT"
-    },
-    {
-      "id": "823f397c68a5227ca84c2747db2a0984b54d4d7ec2f7fd3163a4a5e5eef98743",
-      "title": "[レポート]お祭りトラックとサポーターブース #jawsfesta2026 #jawsug #jawsfesta #jawsfesta2026_omatsuri",
-      "url": "https://dev.classmethod.jp/articles/jawsfesta2026-omatsuri-standing-exhibition/",
-      "description": "生成AI着せ替え体験、思い出アップロード、俵階段など、秋田らしさ満載のユニークなコンテンツが盛りだくさんでした。",
-      "publishedAt": "2026-11-13T07:46:54.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "e5f149a1a987637edfa2db5b91b1da0276ac445c4bc44444a86d629633a2e9c5",
-      "title": "困ったらAIにすぐ聞く3年目エンジニアが社会人になって読んだ技術書 10冊.",
-      "url": "https://zenn.dev/atrae/articles/032b9fccca0ff7",
-      "description": "いつの間にか新卒3年目になり,バックエンドエンジニアとしてAIエージェントの基盤開発に携わっています.\n最近では困ったことがあったらAIに聞くことが多く,朝から晩までAIと会話していることもあります.でも,AIで解決できないことを体系的に学べるので,本を読むのも好きです.書物は学ぶことに特化されているので,読むことでエンジニアとしてステップアップできると思っています.\n社会人になってから3年で読んでよかった本を10冊まとめました.\n\n アーキテクチャ\n\n 1.マイクロサービスアーキテクチャ 第2版\n\n\nWebアプリケーションのアーキテクチャ,2大巨塔の1つ.マイクロサービスに興味のある人...",
-      "publishedAt": "2026-11-13T07:46:50.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "cdc3c1eb2325c8f70873e7aa2508e8d4981675ddde0dcaac85cebd443d7b2b5b",
-      "title": "TypeScriptの有用性を、実際に動かして確かめてみた",
-      "url": "https://qiita.com/MC_Engineer_Mtfuji/items/bef09d7c9e1288f38ad3?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "1. はじめに\nJavaを書いていると、フロントエンドの話でTypeScriptの名前をよく聞きます。JavaScriptに型を付けただけ、というのが最初の印象で、なぜここまで選ばれるのかはピンときていませんでした。調べるだけでなく、小さなコードを書いて、自分の手で確かめ...",
-      "publishedAt": "2026-11-13T07:20:36.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "bd9a1dc769704841446b78a57641abe68a3616b238f497ab6c2635c9d9116a3d",
-      "title": "Amazon Linux 2023でLAMP環境を構築してみた",
-      "url": "https://dev.classmethod.jp/articles/amazon-linux-2023-lamp-setup/",
-      "description": "AWS公式手順を参考に、Amazon Linux 2023でLAMP環境を構築しました。Session ManagerでEC2に接続し、Apache・PHP・MariaDBの導入、起動・自動起動設定、MariaDBの初期セキュリティ設定を実施。ブラウザーでの動作確認まで、実行コマンドとともに紹介します。",
-      "publishedAt": "2026-11-13T06:48:43.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "d439a03db2ca17badbd89bbc33dc01e6119f2cf01c8394c12623236fa031417c",
-      "title": "aws-emulatorにTerraformでリソースを作成できるか試してみる | フューチャー技術ブログ",
-      "url": "https://future-architect.github.io/articles/20261113a/",
-      "description": "（https://aws.amazon.com/jp/products/developer-tools/emulator/ より引用） こんにちは。TIGの伊藤です。2026/11/11、AWSからaws-emulatorというツールが発表されました。 https://aws.amazon.com/jp/products/developer-tools/emulator/ これまで、私はLocalStackを利用して、ローカルでTerraformを実行できる環境を...",
-      "publishedAt": "2026-11-13T06:21:05.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "e0cbc7e171ddcf94b237e64aca70f57405f371baf00281bf48e3746acc9896fc",
-      "title": "GxP 環境で AI エージェントを構築するためのガイド",
-      "url": "https://aws.amazon.com/jp/blogs/news/a-guide-to-building-ai-agents-in-gxp-environments/",
-      "description": "ヘルスケア・ライフサイエンスの組織は、生成 AI エージェントによって創薬、医療機器、患者ケアを変革しつつあります。本記事では、GxP 環境で AI エージェントを構築するためのリスクベースの実装、リスクレベルごとの実装上の考慮事項、コンプライアンスにおける AWS の責任共有モデル、リスク低減策の具体例を紹介します。",
-      "publishedAt": "2026-11-13T06:15:25.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "2876e4d86d14611dc20b1e317c65fea1c3cb11da90531247b490380440298cf6",
-      "title": "高品質と高スピードを支える品質のシフトレフトのアプローチ",
-      "url": "https://speakerdeck.com/goyoki/shift-left-approach-for-team-improvement",
-      "description": "自己紹介 ⚫経歴 • 開発者、テストエンジニア、コンサルタント、QAエンジニアとさまざまな立場で さまざまなプロダクトの品質保証や品質管理業務に従事 • テストや品質マネジメントについて執筆・講演・研究・技術指導複数 • 現在は車メーカーで車載開発のQA/テストテックリード、QMアーキテクトを担当 • JSTQB技術委員...",
-      "publishedAt": "2026-11-13T00:56:24.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "5a1acccce79bbdf9d0fdcee8d9b456c092b0d3ed8f6de3509f2c71bf6fa50c63",
-      "title": "Announcing the GraphQL over HTTP specification | GraphQL",
-      "url": "https://graphql.org/blog/2026-11-12-announcing-the-graphql-over-http-spec/",
-      "description": "Announcing the GraphQL over HTTP specificationGraphQL TSCNovember 12, 2026 Since the initial release of GraphQL in 2015, the GraphQL specification has always been transport agnostic. Most of the GraphQL specification is about “services”, taking “requests” in, executing them, and producing “respon...",
-      "publishedAt": "2026-11-12T23:48:44.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "2a15fa37874df24f0e811578b25f335dbb4662ca3d3eac85cf65fe4016572181",
-      "title": "【AWS】AgentCore runtimeをV1からV2へ移行しよう【AgentCore】",
-      "url": "https://qiita.com/Nana_777/items/25f3d9c5449a62cdc50f?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nAmazon Bedrock AgentCoreの次世代のruntimeは、2026年9月18日に公開されました。公式ドキュメントではV2と呼ばれ、従来のruntimeはV1です。V2は、初期化済みのエージェントのスナップショットからセッションを復元する方式で、...",
-      "publishedAt": "2026-11-12T23:44:03.000Z",
-      "feedName": "Qiita"
     },
     {
       "id": "80ed3eff8f0650d2a7b52c0f39dcdbfd0d3850855d03c2d22f7b65dc01af690b",
@@ -493,14 +237,6 @@
       "url": "https://qiita.com/TH_stickey/items/23d26568962034b72cf8?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
       "description": "はじめに\n受入テストの初日、発注側の担当者が画面を触りながら「思っていたのと違う」「このケースはどうなるの？」と言い始めます。開発側は「仕様書どおりです」と答え、そこから仕様変更か不具合かの議論が始まります。\nこうした指摘にも、実は2つの段階があります。発注側の中で要望や...",
       "publishedAt": "2026-11-13T12:17:32.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "9e6c2b74dbddb72a665e749b7ca1c1def0187cfacb9cc22eed98645a45eed6e2",
-      "title": "AWS SAAに737点で合格。Udemyの講座を流し見して、模擬試験に集中した話",
-      "url": "https://qiita.com/ktdatascience/items/2e52969a445c07cd3ff4?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nAWS認定ソリューションアーキテクト アソシエイト（SAA-C03）に737点で合格しました。使った教材はUdemyの動画講座と模擬試験です。動画はざっと流し見し、学習の中心は問題演習に置きました。普段からAIとのやり取りで文章を読む時間が長いため、読むことに疲...",
-      "publishedAt": "2026-11-13T03:07:04.000Z",
       "feedName": "Qiita"
     },
     {
@@ -2954,14 +2690,6 @@
       "description": "形式検証、Leanといったワードを最近よくみるので、どんなものなのか知っておきたいというのが今回の動機です。\n解説、詳説というよりは私自身のキャッチアップ記録になります。\n\n 形式検証って何？\n\n形式検証とは、テストや非形式的な議論だけに頼るのではなく、論理を用いてハードウェアやソフトウェアの設計の性質を確立することです。要求の形式的な仕様、実装の形式的なモデル、正確な推論規則を使い、たとえば実装が仕様を満たすことを証明します。\nNIST「formal verification」\n\n論理を用いてソフトウェアを検証するとのことですが、単体テストや統合テスト、e2eとは何が違うのでしょうか。...",
       "publishedAt": "2026-11-18T23:00:05.000Z",
       "feedName": "Zenn"
-    },
-    {
-      "id": "621d099fa90fafa6c0ec19c42e045763319aa0fc490b42c78d3f9dcb323c0664",
-      "title": "AWS Emulator を使用してローカルで AWS に対してアプリケーションをテストする | Amazon Web Services",
-      "url": "https://aws.amazon.com/jp/blogs/news/test-your-applications-against-aws-locally-with-aws-emulator/",
-      "description": "AWS は、2026 Gartner Magic Quadrant の SCPS 部門でリーダーに選ばれました",
-      "publishedAt": "2026-11-13T02:20:46.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
     },
     {
       "id": "d77171d3895e469b1e560f9ff6743f2dad7719ffd78d1f666cee7c286628da8a",
@@ -7820,6 +7548,174 @@
       "url": "https://noguchy.me/posts/rex-terminal-with-claude-code/",
       "description": "Advent Calendar 2026の6日目です。 今日は、新たなターミナルアプリ「Rex」を 使ってみました。 対象読者 Claude Code や Codex をターミナルで使っている方 エージェントに開発サーバーやテストを別のタブで動かしてほしい方 tmux の代わりになるものを探している方 Rex とは Rex は、タブやペインをコマンドから操作...",
       "publishedAt": "2026-12-06T10:25:39.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "c9d0c44fbe9c08da0cdac6e1545f94062ae3779d65da5c26a99322fa8135fe05",
+      "title": "[レポート]AWS FDE Delivery Kit で意図からエージェントアプリを作る Accelerate Your FDE Journey: The Harness & FDE Delivery Kit (PEX310-R)",
+      "url": "https://dev.classmethod.jp/articles/reinvent2026-pex310-fde-delivery-kit/",
+      "description": "AWS re:Invent 2026のCode talkのレポートです。AWS SamplesのMCPサーバーFDE Delivery Kitを使って、顧客の状況を伝えると必要なプログラムが選ばれエージェントがアプリを作るまでの流れをま学びました",
+      "publishedAt": "2026-12-13T11:43:45.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "8915d3294cbe5c4cfa9ec024417daf5c0c4334626499c7e7dc67cf1a2528a4a1",
+      "title": "Why We Built 6 Developer & FinTech Products in One Sprint (Zero Budget, Real Revenue Strategy)",
+      "url": "https://dev.to/hrlpavan/why-we-built-6-developer-fintech-products-in-one-sprint-zero-budget-real-revenue-strategy-2gfk",
+      "description": "Most developers sit on half-finished side projects for months waiting for the \"perfect\" launch. This weekend, we took the opposite approach at Valrend: start with $0 upfront capital, solve real painful problems, ship 6 working products in one sprint, and put them directly in front of buyers and bounty judges.\nHere is why we did it and the exact reasoning behind every decision.\nWhen you are bootstrapping alone without VC funding, two things matter more than anything else:\nTime to first dollar: How fast can someone pay you for a real solution?\nDistribution: Having working code on your laptop pays $0. Having live URLs, demo videos, checkout links, and freelance gigs pays real money.\nInstead of betting everything on one idea, we built a two-track revenue engine:\nTrack A (High-Upside Hackathons & Bounties): Competing in 4 separate Solana hackathon tracks + Winter Challenge on Superteam Earn, where each project is scoped to a real user problem.\nTrack B (Immediate Cash Flow): Packaging what we already built into direct digital products on Whop and productized 24-hour services on Fiverr, LinkedIn, and X.\nEvery project we shipped targets a specific, measurable friction:\nYOUPI PG (0%-Fee Self-Hosted UPI Payment Gateway): Indian indie hackers and micro-SaaS founders lose 2%+ on every transaction to hosted payment gateways. Self-hosting UPI QR + unique paise locking + HMAC-verified bank webhooks eliminates that cut completely.\n\n\nLive store & landing page: https://valrend-com.whop.site\n\n\n\n\nGeckoGuard (Solana Token Due-Diligence & Pre-Trade Guard): Traders and AI agents constantly get burned by illiquid pools, active mint/freeze authorities, and bad swap quotes. GeckoGuard automates the check before capital moves.\n\n\nLive app: https://geckoguard-solana-agent.pages.dev\n\n\n\n\nSolPulse (Solana LP Position Planner & CLMM Backtester): Liquidity providers chase high headline APRs without seeing Impermanent Loss or how often a tight concentrated range goes out of range. SolPulse models real OHLCV history before you deposit.\n\n\nLive app: https://solpulse-lp-planner.pages.dev\n\n\n\n\nSolanaPulse (Launchpad Survival & Narrative Rotation Terminal): Turns raw new-pool and ecosystem data into actual survival rates and shareable research briefs.\n\n\nRepo: https://github.com/hrlpavan/solanapulse-analytics\n\n\n\n\nSolPayBlink (Multi-Token Solana Pay Checkout): Lets anyone price an invoice in USD and accept SOL, USDC, JUP, BONK, RAY, WIF, or any SPL token via a scannable Solana Pay QR code.\n\n\nRepo: https://github.com/hrlpavan/solpay-blink-consumer\n\n\n\n\nOOBE-Guard (Policy-Gated Capital Agent & MCP Server): Gives autonomous Solana agents hard spending caps, protocol whitelists, and liquidity floors so they cannot drain a wallet.\n\n\nRepo: https://github.com/hrlpavan/oobe-capital-agent\n\n\n\n\n\n\n\n\n\n  \n  \n  3. Why Zero-Dependency Node.js & Cloudflare Pages\n\n\nWe avoided heavy frameworks, Docker setups, and paid databases on purpose:\nZero install friction: Every Solana project runs with standard Node.js ES Modules and deploys to Cloudflare Pages Functions in under a minute.\nShared core logic: The same math and RPC modules power the local server, unit tests, CLI/MCP servers, and edge API routes.\nReal production resilience: When Cloudflare's shared edge IPs hit 429 rate limits on public market endpoints, we added s-maxage edge caching plus a browser-IP fallback so judges and users never see a broken screen.\nShipping code is only half the job. Right after deploying and testing:\nWe published 2 Fiverr gigs (Custom MCP Servers and 0%-Fee UPI Integration) where buyers already have intent: https://www.fiverr.com/hrlpavan\n\nWe launched Whop checkout + website hosting for instant digital sales: https://whop.com/valrend-com/\n\nWe recorded short demo videos and shared technical breakdowns on dev.to, LinkedIn, and X (@PavanKumarS0300).\nYou do not need a big team, ad budget, or months of planning to put real products into the market. Pick painful problems you already understand, keep the stack lean, test the real edge cases, and ship where buyers and judges can click a live link today.",
+      "publishedAt": "2026-12-13T11:43:42.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "19c8f46e19a582684da39fce767c87129ebc480b46465e4e6f30ec0ce56bbd20",
+      "title": "I’m 15. I’m Building an AI App Builder. Do I Actually Stand a Chance Against Lovable and Replit?",
+      "url": "https://dev.to/ruturaj_25d63a2d0e37c03d0/im-15-im-building-an-ai-app-builder-do-i-actually-stand-a-chance-against-lovable-and-replit-ij7",
+      "description": "I'm 15 years old, and I'm building an AI app builder called Lunaar.\nAnd honestly, sometimes I wonder if I'm even being realistic.\nThere are already companies like Lovable, Replit, and Bolt doing this. They have teams, funding, and way more experience than I do.\nMeanwhile, I'm just a teenager trying to figure things out as I go.\nSo why am I doing this?\nIt started with an idea\nI've always liked building things with code. But one thing I've noticed is how much work it takes to turn an idea into an actual app.\nYou might have a great idea, but then you have to deal with the frontend, backend, databases, deployment, and a hundred other things.\nAI app builders are making this easier, and I think that's genuinely exciting.\nBut I also started wondering: could I build something of my own?\nThat's how Lunaar started.\nWhat I'm trying to build\nLunaar is a platform where you can describe an app in a prompt and have AI build it.\nI'm working on making it useful for both web and mobile apps, using technologies like Expo and React Native.\nIt also supports integrations with Supabase, GitHub, and Render, so the idea is to go beyond generating a nice-looking UI.\nI don't want someone to generate an app, look at it for five minutes, and realize there's nothing really working behind it.\nI want them to be able to build something they can actually use.\nIs Lunaar perfect right now? No. There's a lot I still need to improve.\nBut that's kind of the point of building it.\nThe question I keep asking myself\nCan Lunaar actually compete with Lovable, Replit, or Bolt?\nI honestly don't know.\nI could try to copy every feature they have, but that probably wouldn't get me anywhere.\nI think I need to find something that makes Lunaar genuinely useful to a specific group of people.\nMaybe that's people building mobile apps. Maybe it's agencies building apps for clients. Maybe it's something I haven't even thought of yet.\nI'm still figuring that out.\nAnd I'd rather admit that than pretend I have everything figured out.\nBuilding is one thing. Getting people to care is another.\nThis has probably been one of the hardest parts.\nYou can spend hours building something, but getting people to actually try it is a completely different challenge.\nI've tried posting about it. I've tried making reels. I've tried reaching out to people.\nSometimes you get views. Sometimes you get silence.\nIt's a weird feeling when you've spent so much time on something and you don't know if anyone actually needs it.\nBut I guess that's part of building a startup.\nWhy I'm still doing it\nI don't expect Lunaar to become huge overnight.\nI don't even know if it'll work out.\nBut I know that I enjoy building it, and I'm learning a lot along the way.\nEven if it doesn't become a massive company, I think the experience of trying to build something real is worth it.\nI'm 15. I have a lot to learn. And I'm definitely not pretending to be an expert.\nI'm just trying to build something useful.\nI'd genuinely like to hear your thoughts\nIf you've used Lovable, Replit, Bolt, or any other AI app builder, I'd love to know:\nWhat frustrates you about them?\nWhat do you wish they did better?\nAnd honestly, what would make you try a platform like Lunaar?\nI'm not looking for fake encouragement. Actual feedback would mean a lot.\nIf you're curious about what I'm building, here's the link:\nhttps://lunaar.online\nI'm still early, and there's a lot left to do.\nBut I'm giving it a shot.",
+      "publishedAt": "2026-12-13T11:42:06.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "fc0b70d4bc07dd23a7b8fa67415a0a4c53d2d0d5113d2396f64d15d2235855e9",
+      "title": "Cloudflare open-sourced its security-audit skill for coding agents (MIT)",
+      "url": "https://dev.to/ryan2027/cloudflare-open-sourced-its-security-audit-skill-for-coding-agents-mit-1d2b",
+      "description": "Most security review tooling for AI-written code is a scanner bolted on after the fact. Cloudflare just open-sourced something different: security-audit, an MIT-licensed skill that turns your coding agent itself into the auditor. It is the skill that seeded Cloudflare's own vulnerability discovery harness, published as the single-repo starting point that system grew from.\nIt picks one of three workflows from how you ask:\nFull audit — parallel read-only reviewers go unit by unit, every finding gets a second independent check, then cross-unit, dependency, entry-point and history passes. Output is a final report plus SARIF and a baseline file.\nDiff review — one agent reviews one change in CI. With the baseline from a full audit, it does not re-report (or block a merge on) defects the audit already listed.\nSix-phase audit — the deep option: isolated hunters, critics and verifiers, sandboxed reproduction of findings, a coverage ledger. The maintainers put it at 120-150 agents and 6-9 hours.\nTwo design choices stand out. First, consent gates: the agent tells you the plan, agent count, time and cost up front, and asks before starting agents, before sending public package names to an advisory database, and before fetching dependency source. Your code goes only to your harness's model provider. Second, honesty about limits: findings are strong leads from reading code, not proof — the default audit runs no code — and two runs find different defects, so for important code they suggest running it twice and merging.\nPractical notes from the official repo:\nNeeds a harness with sub-agents (OpenCode, Claude Code, Codex, or Pi / oh-my-pi), Node.js 18+, and git. Install is copying the skill directory into your harness's skills folder.\nMeasured full audits at medium effort: roughly $17-51 and 1-2.5 hours for a medium repository, 20-40 minutes for a small one. Those are the maintainers' numbers, not a promise for your codebase.\nKeep the report and baseline private — they list defects you have not fixed yet.\nRepo: https://github.com/cloudflare/security-audit-skill\nQuestion for builders: would you trust an agent-run audit as a merge gate, or only as a lead generator for human review?",
+      "publishedAt": "2026-12-13T11:41:36.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "aeda12a3f010dfdfb5d11de4c4cf22f632d9edddc90e5654cd4e6c8379c7c4cb",
+      "title": "We didn't mind abstraction until it started writing itself",
+      "url": "https://dev.to/thisismairaj/we-didnt-mind-abstraction-until-it-started-writing-itself-gik",
+      "description": "Every layer of software history is an abstraction we agreed to stop seeing. Machine code gave way to assembly. Assembly gave way to C. C gave way to the higher-level languages most of us write in today, JavaScript included, itself sitting on an interpreter, a runtime, a compiler chain, none of which we think about while writing a for-loop. We didn't just tolerate each of those trades. We adopted them the moment they made us faster, and stopped looking back down the stack almost immediately.\nWe've made this exact trade before.\nNobody today writes assembly to build a web app, and nobody mourns that. The abstraction didn't threaten the craft, it just moved where the craft lived. Compilers took over register allocation, and we were fine with it. Garbage collectors took over memory management, and we were fine with that too. Every one of these was, at the time it shipped, a program writing more of the program than a human did directly.\nThe only thing different now is who's holding the pen.\nAndrej Karpathy said it plainly back in January 2023: the hottest new programming language is English. What's actually new with a coding agent isn't abstraction, it's that the interface moved from a formal language to English, exactly as he called it two months after ChatGPT shipped. That's a real distinction, not a fake one. C compiles to the same binary every time. A prompt doesn't reliably produce the same code twice, and that unpredictability is a legitimate, specific complaint, not nostalgia dressed up as rigor. But notice what that complaint is actually about: determinism, not abstraction. We've had non-deterministic systems before too, any distributed system, any ML pipeline, and we didn't declare computing over. We built verification around them instead.\nSo the panic isn't really about the abstraction. It's about who's still allowed to call themselves the author.\nAssembly programmers didn't lose status when compilers got good, they just stopped being the only people who could ship software. The same thing is happening again, one layer up, and the discomfort reads less like a technical objection and more like the first time the abstraction climbed high enough to reach the identity, not just the syntax.\nWe didn't ask every previous layer to prove itself deterministic before we used it. We asked if it made us faster, and then we used it. Pick the standard you're actually applying, and apply it going backward too.",
+      "publishedAt": "2026-12-13T11:40:55.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "cb5f5c5a3175ae1ca9b6c5703ea6ff85a1e2f1de244127882456a3d521a8cbf5",
+      "title": "CodeBuildでGitHub Actionsは安くなるか比較",
+      "url": "https://dev.classmethod.jp/articles/github-actions-codebuild-runner-cost/",
+      "description": "GitHub ActionsのCIをCodeBuildで動かし、費用をGitHub-hosted runnerと実測で比べました。分単価は17%安いものの起動待ちも課金され、1回の費用はほぼ同じでした。移行の判断材料も紹介します。",
+      "publishedAt": "2026-12-13T11:25:02.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "7b820926d7810f103f6a6cdc1c93d4bcd2ab075ae0b22892a3979b3c31297eda",
+      "title": "[レポート] データベースのパフォーマンスシグナルとアプリケーション層のテレメトリを結びつけて分析するセッションがあったので、聞いてきました #AWSreInvent #COP408",
+      "url": "https://dev.classmethod.jp/articles/reinvent2026-report-cop408/",
+      "description": "真にエンドツーエンドで結びつけるなら、SQL にコメントを付与するべし",
+      "publishedAt": "2026-12-13T09:26:16.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "98b2fe8ef34e61e73a3f821f4009ddb1ec517c3099ed902e1c34baa312388188",
+      "title": "自己改善する現場向けナビゲーターを Amazon Bedrock AgentCore で作る Builders' session「Build an AI navigator that makes every frontline worker an expert」に参加しました",
+      "url": "https://dev.classmethod.jp/articles/reinvent2026-aim322-r-frontline-navigator/",
+      "description": "AWS re:Invent 2026のBuilders' session AIM322-Rに参加しました。会員サービス担当の課題をKnowledge Base、AgentCore Web Search、AgentCore Harnessで解決する構成と、やり取りの記録からプロンプトを改善する運用を学びました。",
+      "publishedAt": "2026-12-13T08:17:47.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "90c9b68acf05df2b7f69cabbf5271f2594811c8f92e21df3476b9a2a9c155c8e",
+      "title": "[レポート] AWS Glue Data Catalog をメタデータハブとして活用する 〜データの自動検出から AI エージェントの活用まで〜（ANT313） #AWSreInvent",
+      "url": "https://dev.classmethod.jp/articles/reinvent-2026-ant313-aws-glue-data-catalog-metadata-hub/",
+      "description": "AWS re:Invent 2026の「ANT313」セッションで、AWS Glue Data Catalogを使ったメタデータハブの構築について学びました。データの所在・定義・集計手順を一元管理し、人もAIエージェントも同じ情報から正確な分析を行える仕組みを紹介します。",
+      "publishedAt": "2026-12-13T06:44:14.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "5df58fa8e0da2e8c1c744b3f8b87f960949f5f6fb3ba5520765f4ff9cf93c428",
+      "title": "[レポート] バッテリー製造ラインの立ち上げをどうリハーサルするか 〜フォルクスワーゲンの NVIDIA Omniverse と AWS 活用事例〜（IND102-S） #AWSreInvent",
+      "url": "https://dev.classmethod.jp/articles/reinvent-2026-ind102-s-vw-battery-digital-twin/",
+      "description": "AWS re:Invent 2026で、Volkswagen がバッテリー製造ラインの立ち上げにNVIDIA Omniverse のデジタルツインを活用した事例を紹介します。設備の動きの事前検証から外観検査の準備まで、どのようにデジタル空間でのリハーサルを実現したのかについてまとめました。",
+      "publishedAt": "2026-12-13T03:48:51.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "4245c7d99757e4032d746230066a4f9a0d008bff041011543db29e26d66dc0bb",
+      "title": "[アップデート] AWS Quick がデスクトップアプリとモバイルアプリで音声による会話をサポートしました（プレビュー）",
+      "url": "https://dev.classmethod.jp/articles/20261213-aws-quick-talk-preview/",
+      "description": "AWS Quick に、カレンダー・メール・メッセージについて音声で会話できる音声モードがプレビューで追加されました。デスクトップアプリと iOS・Android アプリに対応しました。対応リージョンや注意点、東京リージョンでの音声入力の検証結果も紹介します。",
+      "publishedAt": "2026-12-13T03:31:13.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "22d4f15371eacfcbda380055f97345a151db405feb6a326b0b3d19d664a9410b",
+      "title": "[レポート] スマートプロダクトを支える IoT 基盤をどう進化させるか 〜Chamberlain とダイキンの事例から〜（IND344） #AWSreInvent",
+      "url": "https://dev.classmethod.jp/articles/reinvent-2026-ind344-chamberlain-daikin-smart-products/",
+      "description": "AWS re:Invent 2026のセッションで、Chamberlain GroupとダイキンがスマートプロダクトでAWSをどう活用しているかについて紹介します。600以上のマイクロサービスを11ヶ月で移行しながら顧客ダウンタイムゼロを実現した事例から、コスト削減まで、実装のポイントをお伝えします。",
+      "publishedAt": "2026-12-13T03:22:01.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "dda13deb6687b4f280001768eee63d4a0ba158f378ecf7cc7a8755e4478eb7d1",
+      "title": "AWS Ops Agentのセカンダリアカウントと Agent Space Constellationsの違いを整理してみた",
+      "url": "https://dev.classmethod.jp/articles/aws-ops-agent-constellations-vs-secondary-account/",
+      "description": "AWS Ops Agentのセカンダリアカウントと、re:Invent 2026で発表されたAgent Space Constellationsの違い整理しました",
+      "publishedAt": "2026-12-13T01:59:02.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "56ff36c13131fad69483e1d291b4de1078590dd5ec91fc5b0f749f939d5d8f0a",
+      "title": "組織ポリシーのgcp.restrictServiceUsageでGemini APIの利用を止めたかった",
+      "url": "https://dev.classmethod.jp/articles/orgpolicy-restrict-gemini-api/",
+      "description": "Google Cloudの組織ポリシーgcp.restrictServiceUsageでGemini APIを拒否したときの動きを、2026年12月時点で検証しました。制限なしのAPIキーのリスク、Gemini API側の対策、今とれる対策とあわせてまとめます。",
+      "publishedAt": "2026-12-13T01:49:13.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "37b606d644197847c182981d38e923cc4e43fb6e7338a444a95eef80cbeb444b",
+      "title": "退会者情報も、テスト環境の顧客データも狙われる　AI時代に開発者が捨てるべき「安全神話」",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/13/news004.html",
+      "description": "退会した顧客の情報が残っている。本番データをテスト環境にコピーしている。開発現場では珍しくないこうした判断が、情報漏えいの被害を拡大させています。AIによる攻撃が効率化される今、「見つからない」「使わないから大丈夫」という発想は通用しません。相次ぐ情報漏えい事例から、開発者が見直すべき設計と実装の盲点を探ります。",
+      "publishedAt": "2026-12-12T23:00:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "8a4286d228f91d33e00b421628b732eef415c6a806268a0e8451d7097576cc40",
+      "title": "Android CLIの隠し機能apksimで、エミュレータなしにAPKを動かしてCIでUIテストを回す",
+      "url": "https://zenn.dev/syarihu/articles/bbfb782fef0ebc",
+      "description": "Android CLI に、エミュレータを使わずに APK を Mac / Linux 上で直接動かす apksim という実験的な機能が入っている。ANDROID_CLI_APKSIM=1 を付けたときだけ使え、コマンドから画面が落ち着くまで約1.6秒、メモリは約0.5GB だった adbd モードにすると本物の adb から端末として見えて、Espresso / Compose UI テストが通る。AGP 9.5.3 なら connectedAndroidTest もそのまま動く（AGP 8 系の 8.6.0 と 8.13.2 では動かなかった） GitHub Actions の u...",
+      "publishedAt": "2026-12-12T22:47:49.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "8da013e165055f25d609acacb5bcefe3a67464f051c4f634354fcc0ff7a980b7",
+      "title": "行政事務標準文字のテストケース",
+      "url": "https://qiita.com/local_devya/items/d1289d0f791277b9c364?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\n公共システム Advent Calendar 2026、13日目の記事です。\n\n・テストケース、テスト内容を保証するものではありません。\n・あくまでもテスト観点の参考としてお読みください。\n・最低限のテストパターンです。\n・合字については省略しています。\n\n...",
+      "publishedAt": "2026-12-12T22:09:26.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "ab7c32b29cae43277e4ca7afd492fbbef666eed18484e13afcfada34e5b5f7a8",
+      "title": "自分はそれでもCDKではなく、Terraformを使い続ける",
+      "url": "https://qiita.com/hayama17/items/97a0c3092625b73a94cd?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\nTerraformまわりのセキュリティインシデントを受けて、CDKユーザーから「AWSを使っているなら、これを機にCDKはどう？」といった投稿をいくつか見かけました。それを見て、自分の中で考えていたことを整理したくなったのが、この記事を書いたきっかけです。\nそも...",
+      "publishedAt": "2026-12-12T05:14:14.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "ba322032f499f083ee154512954f56b636eac81c7ec50211f57e8131b1c6a18e",
+      "title": "PQC 移行の難しさと自前で持たない暗号化 | blog.jxck.io",
+      "url": "https://blog.jxck.io/entries/2026-12-11/migrate-to-pqc.html",
+      "description": "Intro 量子コンピュータの実現を待たずに、PQC への移行が前倒しされる時代に突入した。 では、具体的に何をどう対応すれば良いのだろうか? 対応するうえでの懸念点などについて解説する。 この記事は、サイバーセキュリティアドベントカレンダー 6 日目である。 移行先 移行先はシンプルだ。ゴールは明確に以下となる。...",
+      "publishedAt": "2026-12-11T01:25:42.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "6b5974334ce9351ed4b4e44b92eac33d4f39a20b4c88122af102cdaa3b3f98fd",
+      "title": "Macのメンテナンスツールを CleanMyMac から Mole へ乗り換えた",
+      "url": "https://zenn.dev/t_kitamura/articles/d4c770661c2dc0",
+      "description": "この記事はミライトデザイン Advent Calendar 2026の 10日目です。 セキュリティ縛りと言いつつ、予定していたネタが思ったより内容薄かったので差し替えました。 今までは Mac のメンテナンスツールとして、CleanMyMac を使っていました。 CleanMyMac のバージョンが上がったときにライセンス更新の時期が来たので、お金払いたくないなーと他に候補ないかなぁとか思ってたら MoleのポストがXで流れてきました。 アプリ版は CleanMyMac と同様にライセンスが必要みたいなんですが、Mole CLI だと無料で使えるということで半年ほど使ってます。 メンテ...",
+      "publishedAt": "2026-12-10T05:17:30.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "654b31545c4e775592d65081427b5f37b0c457f3589d8b989974624f3e24f4a1",
+      "title": "バッチアプリケーション設計の原則 | 技術評論社",
+      "url": "https://gihyo.jp/book/2026/978-4-297-16001-2",
+      "description": "概要 バッチ処理とは、複数のデータや処理を一括で実行する方式です。紙テープやパンチカードによるプログラミングが主流だった時代から存在する歴史ある処理方式ですが、現代でも利用される処理方式です。また近年では、クラウドサービスやKubernetesといったモダンな実行環境でのバッチアプリケーションの利用も拡大し...",
+      "publishedAt": "2026-11-24T09:13:09.000Z",
       "feedName": "はてなブックマーク - テクノロジー"
     }
   ]
