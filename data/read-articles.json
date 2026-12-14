@@ -1,70 +1,6 @@
 {
   "articles": [
     {
-      "id": "680d60a553a32fb6a22f13ca74c01f89fa7760b8ce456fe46f70ceccf31e6cc3",
-      "title": "A balanced rota can still fail: a two-person scheduling example",
-      "url": "https://dev.to/nickwangstudio/a-balanced-rota-can-still-fail-a-two-person-scheduling-example-3213",
-      "description": "A rota can give everyone the same number of assignments and still leave a shift uncovered. The problem often starts with a reasonable shortcut: assign the next shift to the person with the lowest current workload.\nHere is a small, fictional example that exposes the limitation.\n\n\n\nPerson\nMorning\nAfternoon\nMaximum assignments\n\n\n\n\nAda\nAvailable\nAvailable\n1\n\n\nBen\nAvailable\nUnavailable\n1\n\n\n\nBoth shifts need one person. At the start, Ada and Ben have equal workloads. If a greedy tie-break assigns Ada to the morning, the afternoon is left without an eligible person: Ben is unavailable, and Ada has reached her limit.\nYet a complete schedule exists: Ben in the morning, Ada in the afternoon.\nAvailability and maximum assignments are hard constraints. A schedule must satisfy them before its workload balance is useful.\nFor a slightly larger example, the checks might be:\nEvery shift has its required number of people.\nEvery assigned person is available for that shift.\nNobody exceeds their own assignment limit.\nOne person cannot cover two assignments in the same time group.\nAfter those checks, compare feasible schedules using an explicit objective. One simple choice is to minimize the difference between the largest and smallest assignment counts, then use the sum of squared counts as a tie-break.\nThat is a definition of fairness for this model. It does not account for shift difficulty or individual preferences unless those are represented in the inputs.\nFor the two-person example, checking all combinations is small enough to write directly. This standalone JavaScript runs in Node.js and uses no packages:\nconst people = [\n  { name: \"Ada\", available: [\"morning\", \"afternoon\"], max: 1 },\n  { name: \"Ben\", available: [\"morning\"], max: 1 },\n];\n\nconst feasible = [];\nfor (const morning of people) {\n  for (const afternoon of people) {\n    const assignments = [morning, afternoon];\n    const available = morning.available.includes(\"morning\") &&\n      afternoon.available.includes(\"afternoon\");\n    const withinLimits = people.every(person =>\n      assignments.filter(p => p === person).length <= person.max\n    );\n    if (available && withinLimits) {\n      feasible.push({ morning: morning.name, afternoon: afternoon.name });\n    }\n  }\n}\nconsole.log(feasible);\n// [{ morning: \"Ben\", afternoon: \"Ada\" }]\n\nThis example checks availability and assignment limits. It has four combinations, so completing the search is easy. Larger instances need better ordering and pruning, and they still need an explicit stopping rule.\nA useful scheduling interface should distinguish these outcomes:\n\n\n\nOutcome\nWhat the result establishes\n\n\n\n\nOptimal\nA feasible schedule meets a proven lower bound or a complete search established the best objective.\n\n\nFeasible, search limit reached\nThe shown schedule satisfies the modeled constraints; a better schedule might exist.\n\n\nInfeasible\nA constraint check or a complete search established that no schedule satisfies the modeled constraints.\n\n\nUnknown, search limit reached\nThe search stopped without finding a feasible schedule. This does not establish infeasibility.\n\n\n\nThe final two states are easy to confuse in a UI. A time limit is a statement about how much searching happened, not a proof about every possible schedule.\nThe same distinction is useful in packing, timetabling and small resource-allocation tools.\nAn exported schedule is easier to review when it travels with its assumptions. Keep the availability table, individual limits, time groups and solver status alongside the assignments. If an input changes, recompute the result before sharing it.\nFor an initial check, use a tiny example where you already know the answer. Then try an impossible case, such as two required assignments with a total capacity of one. Finally, test an invalid input and make sure an old successful result is not left looking current.\nI used these checks while preparing Fair Schedule Planner, a small offline browser tool with editable availability, personal limits, shared time groups, CSV results and a workbook for recording assumptions. The supplied examples are fictional. The interface reports the search outcomes above.\nIf you want the ready-made interface and worksheets, the Fair Schedule Planner download is available on Payhip for $12 as a one-time purchase. A free PDF preview is available on the product page. The JavaScript example in this article is independent and free to use.\nThis article and the product were prepared with AI assistance. The example output was checked, and the product's documented functional checks cover availability, conflicting assignments, impossible inputs and exported result data.",
-      "publishedAt": "2026-11-14T04:57:20.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "e1859a0e168fdfff711bfc9469fbd38117a9521cf4de266d146474e54971b1dd",
-      "title": "Use Jenkins Agents on EC2 to Scale Your Builds",
-      "url": "https://dev.to/vishal_patil_aws/use-jenkins-agents-on-ec2-to-scale-your-builds-3012",
-      "description": "Learn how to connect a second AWS EC2 instance as a Jenkins agent, run pipelines in parallel, and keep your Jenkins controller fast.\nWhen I first set up Jenkins on an AWS EC2 instance, everything ran on that one server: pulling code, building Docker images, running tests, and deploying. It worked for small labs, but as soon as I ran two or three jobs together, the server became slow and builds started waiting in the queue.\nThe fix is simple and very common in real DevOps teams: use Jenkins agents. In this article I explain what agents are, why they help, and how to connect a second EC2 instance as a Jenkins agent step by step.\nJenkins has two types of machines:\nController (formerly \"master\"): the main Jenkins server. It hosts the web UI, stores job configuration, manages credentials, and schedules builds.\nAgent (formerly \"slave\"): a separate machine that actually runs the build steps. The controller sends work to it.\nSimple way to remember it: the controller is the manager who assigns tasks, and the agents are the workers who do them.\n\n\n\nProblem on a single Jenkins server\nHow agents solve it\n\n\n\n\nBuilds queue up when many jobs run together\nJobs run in parallel on different agents\n\n\nHeavy builds (Docker, tests) slow down the Jenkins UI\nThe controller stays light and responsive\n\n\nOne server holds all tools (Java, Docker, Node, Maven)\nEach agent can have its own tools\n\n\nA broken build can affect the Jenkins server itself\nBuilds are isolated on separate machines\n\n\nHard to scale\nAdd more EC2 agents when you need more capacity\n\n\n\nA good practice is to run zero or very few builds on the controller and let agents do the heavy work.\n          GitHub (code)\n               |\n               v\n   +-----------------------+\n   |  Jenkins Controller   |   EC2 #1  (port 8080)\n   |  (UI, jobs, schedule) |\n   +-----------------------+\n        |              |\n      SSH            SSH\n        v              v\n +--------------+ +--------------+\n | Agent EC2 #2 | | Agent EC2 #3 |\n | label: docker| | label: test  |\n +--------------+ +--------------+\n\nThe controller connects to each agent over SSH (port 22) and runs the build steps there.\nA running Jenkins controller on an EC2 instance (http://<Controller-IP>:8080)\nA second EC2 instance for the agent (Amazon Linux 2023 or Ubuntu, t2.micro or t3.small is enough for practice)\nBoth instances in the same VPC (using private IPs is the best practice)\nA key pair (.pem file) to log in to the agent\nGo to EC2 → Launch Instance\n\nName it jenkins-agent-1\n\nChoose the same AMI and VPC as your controller\nIn the Security Group, allow SSH (port 22) from the controller's security group (not from the whole internet)\nLaunch the instance\nTip: allowing port 22 only from the controller's security group is safer than opening it to 0.0.0.0/0.\nConnect to the agent instance and install Java, because Jenkins needs it to run its agent process.\n# Amazon Linux 2023\nsudo dnf update -y\nsudo dnf install java-17-amazon-corretto -y\njava -version\n\nInstall any tools your pipeline needs. For example, Docker and Git:\nsudo dnf install git docker -y\nsudo systemctl enable --now docker\nsudo usermod -aG docker ec2-user\n\nCreate a working folder for Jenkins:\nmkdir -p /home/ec2-user/jenkins-agent\n\nThe controller needs a way to log in to the agent.\nGo to Manage Jenkins → Credentials → System → Global credentials → Add Credentials\n\nKind: SSH Username with private key\n\nID: agent-ssh-key\n\nUsername: ec2-user (use ubuntu for Ubuntu)\nPrivate Key: choose Enter directly and paste the content of your .pem file\nClick Create\n\n\n\nNever store keys inside a Jenkinsfile or a Git repository.\nGo to Manage Jenkins → Nodes → New Node\n\nName: agent-1, select Permanent Agent, click Create\n\nFill in the settings:\n\n\n\nSetting\nValue\n\n\n\n\nNumber of executors\n\n2 (how many builds can run at once)\n\n\nRemote root directory\n/home/ec2-user/jenkins-agent\n\n\nLabels\ndocker linux\n\n\nUsage\nUse this node as much as possible\n\n\nLaunch method\nLaunch agents via SSH\n\n\nHost\nAgent's private IP\n\n\n\nCredentials\nagent-ssh-key\n\n\nHost Key Verification Strategy\nNon-verifying (for practice) or Known hosts file (better)\n\n\n\nClick Save\n\nOpen the node page and check that the status shows \"Agent successfully connected and online\"\n\n\n\n\nNote: Labels are very useful. They let a job choose which type of agent it needs.\nGo to Manage Jenkins → Nodes → Built-In Node → Configure and set Number of executors to 0.\nNow all builds are forced to run on agents, and your Jenkins UI stays fast.\nTell the pipeline which agent to use with the agent { label '...' } block.\npipeline {\n    agent { label 'docker' }\n\n    stages {\n        stage('Checkout') {\n            steps {\n                git branch: 'main', url: 'https://github.com/myuser/cloudcart.git'\n            }\n        }\n\n        stage('Build Docker Image') {\n            steps {\n                sh 'docker build -t myuser/cloudcart:latest .'\n            }\n        }\n\n        stage('Verify') {\n            steps {\n                sh 'hostname && whoami && docker images'\n            }\n        }\n    }\n\n    post {\n        success { echo 'Build finished on the agent!' }\n        failure { echo 'Build failed. Check the console output.' }\n    }\n}\n\nRun the job and open the Console Output. You will see a line like Running on agent-1 in /home/ec2-user/jenkins-agent/workspace/.... That confirms the build ran on the agent, not on the controller.\npipeline {\n    agent none\n\n    stages {\n        stage('Build') {\n            agent { label 'docker' }\n            steps { sh 'docker build -t myapp .' }\n        }\n        stage('Test') {\n            agent { label 'linux' }\n            steps { sh 'echo Running tests...' }\n        }\n    }\n}\n\n\n\n\nProblem\nLikely cause and fix\n\n\n\n\nAgent shows offline\n\nCheck that Java is installed on the agent and port 22 is open from the controller's security group\n\n\nPermission denied (publickey)\nWrong username or wrong private key in the Jenkins credential\n\n\ndocker: permission denied\nAdd the user to the docker group (sudo usermod -aG docker ec2-user) and reconnect the agent\n\n\nJob stays in queue: \"waiting for next available executor\"\nThe label in the Jenkinsfile does not match the node label\n\n\nConnection timeout\nThe controller and agent are in different VPCs or the security group rule is missing\n\n\n\nUse small instances (t3.small) for agents, since builds are short-lived\nStop the agent instance when you are not practicing, to avoid charges\nUse private IPs to avoid data transfer costs between instances\nFor automatic scaling, explore the Amazon EC2 plugin for Jenkins. It launches agents on demand and terminates them when the build is finished\nKeep the controller light: 0 executors on the built-in node\nUse labels (docker, linux, test) to match jobs to the right agents\nAllow SSH only from the controller's security group\nStore keys in Jenkins Credentials, never in code\nKeep agent tools (Java, Docker, Git) updated\nMonitor agent disk space, since Docker images can fill it quickly\nMoving from a single Jenkins server to a controller plus agents setup is one of the easiest ways to make your CI/CD faster and more reliable. Builds run in parallel, the Jenkins UI stays responsive, and you can add more EC2 agents whenever your workload grows.\nIf you already have Jenkins running on EC2, try launching one more instance today, connect it as an agent, and run your pipeline on it. It takes less than 30 minutes and teaches you how real-world CI/CD is scaled.\nAuthor: Vishal Patil\nLinkedIn: vishalpatil-devops-aws\nGitHub: VishalPatil-DevOps-AWS\n\n\n  \n  \n  vishalcloudjourney",
-      "publishedAt": "2026-11-14T04:56:52.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "8847fed88b593f17406778a1c88c24c25169eb8b19857cd5e41c55f683eef61b",
-      "title": "Take the merge out of the agent's session, and let a skill do the checks before I merge (karasu weekly)",
-      "url": "https://dev.to/kompiro/take-the-merge-out-of-the-agents-session-and-let-a-skill-do-the-checks-before-i-merge-karasu-54cc",
-      "description": "karasu is a text modeling language for system architecture, inspired by the C4 model.\n.krs files and karasu draws the views: system, deployment, and team structure.\nThis is the sixth weekly update.\nThis week in numbers: 72 PRs merged (14 of them Dependabot) and 9 decisions recorded as ADRs.\nThis week I changed how PRs get merged, in two places.\nkarasu sorts each PR into one of four risk tiers by the paths it changes.\ngh pr merge --auto and left the merge to GitHub's auto-merge.\nThat had two problems.\n--auto calls were denied by Claude Code's auto mode classifier.\nReview tier).\nNow a workflow handles Low PRs in two jobs.\nmain against the PR's head commit.\nmain can use.\nThis adds a key.\nThe move is split into three stages.\n--auto still does the merging.\n--auto comes out of the session's procedure and auto-merge gets turned off for the repository.\nOn November 13 the workflow merged a PR for the first time.\nlow-pr-merger[bot].\nIn the second stage, sessions were still running --auto.\n--auto.\nLast week's block on gh pr ready went the same way: listing the loopholes from the command string never ended.\nI still read and merge High PRs myself.\n/pr-verify <PR number> is a skill that takes over the mechanical part:\nIf there is an unresolved CodeRabbit finding, a failed required check, or a conflict with the base, it stops there and writes a request in English to paste into the session that implemented the PR.\nOtherwise it summarizes the PR, and the points that need my decision, in Japanese.\nFor a PR that changes acceptance tests or e2e tests, it drives the preview with Playwright, takes screenshots of the items to check by hand, records videos of the changed e2e tests, and publishes a report page.\nIt ends with an opinion on whether to merge. It merges only when I say OK in the session.\nOn the skill's own PR, three rounds of agent review plus CodeRabbit raised 41 findings.\n--match-head-commit, so a push after the check makes the merge fail.\nSince it merged, I've been using it on High PRs.\nOf the 72 PRs merged this week, 42 were High (14 of them Dependabot), 10 Design, 7 Medium and 13 Low.\nLast week's \"coming next\" mentioned a PR that walks the guide on a second subject. It has merged.\nWhether to add this subject at all was my call at the design stage.\n@karasu-tools/core.\nThe first-run work is split into phases, and this PR finished the work of the second.\nA script for a 60-minute karasu trial session with a team.\nEnglish and Japanese.\nEach participant walks the \"Design a service split\" guide in a private browser window.\nThe team looks at a model of its own system. Before looking, they predict how the parts connect, then look and talk.\nA retrospective.\nThe agent drafted the Japanese version first and I revised it with it.\nA place for feedback, in GitHub Discussions.\nFeedback, and a new post there comes with a form.\nThe form starts with a warning and a required checkbox, so that nobody pastes a share link to a model of a non-public system.\n# in the URL.\nI'm looking for teams to try it.\nFeedback where you got stuck, and whether your team could use karasu (or why not), that already helps a lot.\nFixed several cases where karasu misread the model you wrote.\nWith two edges whose node names contain ->, such as a -> \"b->c\" and \"a->b\" -> c, the color and direction of the edge written later applied to both. The key that told edges apart was the endpoints joined as plain text. The released 0.10.0 has this bug.\nWith both x -> y and x -> \"y#sync\", color rules and direction: up applied to both edges or to neither, depending on the order you wrote them. No diagnostic said so.\nWhen the line after an edge started with an edge whose source name was quoted, that name was read as the label of the edge on the previous line. Inside a node block, this produced a wrong label and an edge you never wrote, with no error.\nWhen two files @imported the same style sheet, karasu reported a circular import. A .krs file in a subdirectory had its @import resolved from the entry file's directory instead of its own.\nAll of these should reach the stable CLI and Visual Studio Code extension on the next monthly train (planned for November 29).\nDiagnostics now have short IDs.\nKRS001 to KRS114, and the CLI prints it like Warning[KRS041]: ....\nkarasu check --format json gives scripts and agents the same findings as JSON.\nkarasu-skills used to grep the diagnostic messages to decide whether a model was broken.\ncode in the JSON.\nRedaction in karasu-nest could get extremely slow on some inputs.\n.krs you generated from your own repository.\nDecided on a design that puts my approval before anything reaches npm.\nlatest.\npackage.json becomes on npm).\nDependencies.\nRedo the staged publishing implementation on the revised design, and rehearse it again.\nSee whether five Low PRs in a row merge through the workflow alone. If they do, take --auto out of the session's procedure.\nShow diagnostic IDs in the app and the Visual Studio Code extension too.\nThe next monthly train is planned for November 29. This week's fixes and the diagnostic IDs should reach the stable CLI and Visual Studio Code extension on it.\nSite: karasu.kompiro.dev\n\nSource: github.com/kompiro/karasu\n\nFeedback: the Feedback category in GitHub Discussions",
-      "publishedAt": "2026-11-14T04:55:26.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "03c4080e328a39e2a127b006ed197e060da21dd9b3b1319b574919f33ac95d69",
-      "title": "How to Deliver Private User-Uploaded Image Thumbnails: Signed URLs and Object Storage",
-      "url": "https://dev.to/chrysostomhayes8537/how-to-deliver-private-user-uploaded-image-thumbnails-signed-urls-and-object-storage-2le2",
-      "description": "Short answer: keep image bytes and thumbnail variants in object storage, keep ownership and metadata in your database, and hand logged-in browsers short-lived signed URLs. That split gives a B2B SaaS app a clear authorization boundary without turning every thumbnail request into a database blob read.\nThe scenario is a familiar one: a tenant uploads an image, a worker creates small.webp and large.webp, and a member later opens a dashboard. The database records tenant ID, image ID, dimensions, and who may see it. Object storage holds userId/imageId/size.webp. The API checks the member's session, then signs the exact object key for a short delivery window.\nThis is a delivery decision, not a storage popularity contest. Start with the access model; latency and operational cost follow from it.\nUse object storage when the browser needs files and your application needs records about those files. A relational database is excellent at transactions, joins, and ownership checks. It is a poor place to make every thumbnail row carry a binary payload, especially when the same image has several resized forms.\nMake the database authoritative for permission. A thumbnail URL is never a permission record. On each request, resolve (tenant_id, image_id, variant) in the database, verify the caller, build the expected key, and request a signed URL. If the check fails, return 404 or 403 from your application; do not leak whether another tenant's key exists.\nHere is a compact TypeScript example. It uploads one variant with an idempotency key, then creates a browser URL. The route names are deliberately explicit so a copy-paste does not depend on an SDK guessing the operation.\nconst baseUrl = process.env.INFRAI_BASE_URL;\nconst apiKey = process.env.INFRAI_API_KEY;\nif (!baseUrl || !apiKey) throw new Error(\"INFRAI_BASE_URL and INFRAI_API_KEY are required\");\n\nasync function request(path: string, init: RequestInit, attempts = 3): Promise<any> {\n  for (let attempt = 0; attempt < attempts; attempt++) {\n    const response = await fetch(`${baseUrl}${path}`, {\n      ...init,\n      headers: {\n        Authorization: `Bearer ${apiKey}`,\n        \"Content-Type\": \"application/json\",\n        ...(init.headers ?? {})\n      }\n    });\n    if (response.status === 429 && attempt < attempts - 1) {\n      const retryAfter = Number(response.headers.get(\"retry-after\"));\n      const delayMs = Number.isFinite(retryAfter) ? retryAfter * 1000 : 2 ** attempt * 250;\n      await new Promise(resolve => setTimeout(resolve, delayMs));\n      continue;\n    }\n    if (!response.ok) throw new Error(`Storage request failed (${response.status}): ${await response.text()}`);\n    return response.json();\n  }\n  throw new Error(\"Storage request exhausted retries\");\n}\n\nconst bucket = \"tenant-media\";\nconst tenantId = \"tenant_42\";\nconst imageId = \"img_8f31\";\nconst key = `${tenantId}/${imageId}/small.webp`;\nconst bytes = Buffer.from(\"encoded-webp-bytes\").toString(\"base64\");\n\nawait request(`/storage/object/put/${bucket}/${encodeURIComponent(key)}`, {\n  method: \"PUT\",\n  headers: { \"Idempotency-Key\": `thumbnail:${tenantId}:${imageId}:small:v1` },\n  body: JSON.stringify({ body_base64: bytes, content_type: \"image/webp\" })\n});\n\nconst signed = await request(`/storage/object/presign/${bucket}/${encodeURIComponent(key)}`, {\n  method: \"POST\",\n  body: JSON.stringify({ expires_in: 300 })\n});\nconsole.log(signed.url);\n\nThe placeholder bytes keep the example self-contained; production code should pass the actual WebP bytes encoded according to the storage API schema. The important behavior is the boundary: the write is repeatable, a 429 backs off, non-2xx responses are visible, and the signed URL is returned only after your own authorization check.\nA signed URL is a capability with an expiry, not a session. Treat it like a temporary password. Five minutes is a reasonable starting point for a dashboard thumbnail; your mileage may vary if users keep tabs open or your image proxy caches aggressively.\nNever put a tenant ID supplied by the browser directly into the key. Load the image row by its opaque ID, compare its tenant to the session, and derive the path server-side. Prefix listing (tenantId/imageId/) helps housekeeping, but list is not a metadata search engine, so retain searchable fields in the database.\nThere is a practical consequence for public pages. Public URLs are not supported in this setup, so a logged-in product UI fits and a permanent public gallery does not. For a gallery, choose a service and access pattern that supports public-read objects or put a separate cache/proxy in front with an explicit policy.\nThat split matters.\nI also avoid pretending that storage is a backup system by itself. There is no object versioning or object lock here; an accidental overwrite is not automatically recoverable. Strict compare-and-swap writes need queue or database coordination because conditional If-Match writes are unavailable. Browser-direct uploads need a CORS plan, and this service does not expose an independent CORS route for self-service configuration.\nThe shortlist should include the storage service you already operate, not just the one with the nicest API. Amazon S3, Cloudflare R2, and Azure Blob Storage are credible alternatives with broad ecosystems; compare their European region choices, replication controls, lifecycle behavior, and egress terms against your traffic pattern. A database blob remains a valid fourth option for tiny files where transactional coupling matters more than object delivery, but it becomes awkward as variants and retention grow. Before choosing, I would write down the actual path of one image: upload, resize, authorize, sign, cache, revoke, and delete. Then ask where each step runs, which tenant identifier is trusted, how a failed resize is retried, and what evidence remains for an auditor. That exercise usually exposes a mismatch faster than a feature checklist, particularly for a Europe-focused product with separate data-residency commitments per customer.\n\n\n\nOption\nGood fit\nTrade-off to verify\n\n\n\n\nAmazon S3\nTeams already using AWS IAM and regional tooling\nMore policy surface and separate service credentials\n\n\nCloudflare R2\nApplications already close to Cloudflare Workers and edge delivery\nCheck region, replication, and migration needs\n\n\nAzure Blob Storage\nMicrosoft-centric identity and operations\nValidate SDK and identity fit for your runtime\n\n\nDatabase blob\nA small number of tiny, transactional files\nLarger backups, heavier database reads, and slower variant workflows\n\n\n\nInfrai is worth considering when you want one key and one bill across backend capabilities, while still calling storage through a plain REST API. That delivery simplicity can matter to a solo team that does not want another SDK and credential dashboard. Its supporting advantage is a self-describing discovery surface with runnable examples, which shortens the time from a route search to a tested request. It does not remove the access-control work described above.\nWrite the database row and object key as one application workflow, with an explicit state such as pending, ready, or deleted. A retry of the thumbnail worker must reuse the same idempotency key. On deletion, mark the row first, remove the known variants in a batch, and make the read path reject a row that is no longer active.\nSet lifecycle rules no shorter than one day, because hour-level expiry is unavailable. Plan cleanup for abandoned multipart fragments separately; there is no automatic fragment rule. Cross-region replication and cross-cloud bulk migration are also not automatic, so regulated workloads should document the external copy process before launch.\nI keep a small runbook beside the code: how to rotate the storage key, how to revoke a leaked signed URL by deleting or renaming the object, what audit event proves a tenant check ran, and which region holds the bytes. Test a tenant-A URL against tenant-B data in CI. Test a second upload with the same idempotency key. Test an expired URL in a real browser.\nThe decision rule is simple. Choose object storage plus signed URLs for private thumbnails in a logged-in SaaS UI. Stick with database blobs when the files are few, very small, and must commit atomically with a record. Choose a different object-store design when you need permanent public links, immutable retention, browser-direct CORS configuration, or automated multi-region copies.\nShip the boundary first.\nhttps://developers.cloudflare.com/r2/\nhttps://developers.cloudflare.com/workers/\nhttps://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html\nhttps://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-introduction",
-      "publishedAt": "2026-11-14T04:52:28.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "a6e515fa479ae03fc577fc8c96ef3bdcc3744979d1d5ce415308b4ffcaa81ff2",
-      "title": "llama.cpp Just Hit 1.0 — Local AI Apps Finally Have a Stable Foundation",
-      "url": "https://dev.to/shakeelahmed/llamacpp-just-hit-10-local-ai-apps-finally-have-a-stable-foundation-2043",
-      "description": "llama.cpp Just Hit 1.0 — Local AI Apps Finally Have a Stable Foundation\n\n\nAfter three and a half years of commit-number builds, llama.cpp released version 1.0.0 on November 13, 2026 — and the headline is not a new model or a speed boost. It is a promise: the public API is now stable, and breaking changes will arrive only with a major-version bump.\nIf you build anything that runs AI models on a user's own machine — a desktop app, a private chatbot, a coding assistant, a mobile app, or an OpenAI-compatible inference server — this is the most important local AI news of the year. The engine underneath your app just grew up.\nFirst, a clarification for anyone new here: llama.cpp is not a language model. It is an open-source inference engine written in C and C++, built on top of the ggml tensor library. Its job is to take a compatible model — usually packaged in GGUF format — and run it efficiently on whatever hardware is available: a laptop CPU, a phone, a GPU, or a server.\nIt is also the engine quietly powering most of the local AI world. Ollama, LM Studio, and a long tail of apps that run models on ordinary hardware all build on llama.cpp. When it changes, the whole local AI ecosystem feels it.\nThe biggest change is a pruning. Version 1.0 uses the major-version milestone to remove the deprecated public API: 35 deprecated functions are gone, along with the warmup setter (llama_set_warmup) and the defragmentation-threshold option. At the same time, the NextN speculative-decoding API moves from the llama-ext.h extension header into the main llama.h header — placing it inside the public API covered by the new stability rules.\nThe companion tensor library ggml also ships as v1.0.0 at the same time, with its own deprecated API and legacy operations pruned.\nThe versioning rules are refreshingly specific, and they are tied to the public C API exposed through the project's include directory:\nMAJOR — a breaking change to the public C API.\nMINOR — a backward-compatible feature, backend update, model addition, or API addition.\nPATCH — a bug fix with no API change.\nA move from v1.0.0 to v1.0.1 should be a plain bug-fix update. That is the whole point: you can now upgrade with confidence instead of pinning a commit hash and hoping nothing moved under you.\nAs project creator Georgi Gerganov put it: \"Every new integration means more developers depending on our library interfaces and therefore having a flexible but stable API is paramount.\"\nThe release is not only a contract — it ships real improvements too:\nOCP FP8 KV-cache support through the f8_e4m3 type, with optional static per-tensor scales — smaller memory footprints for long conversations.\nA host-memory MoE expert cache with a configurable CPU share, so mixture-of-experts models run better on machines without huge GPUs.\nThree new text architectures: Kimi-K3.1-Pro, Ripple, and xing4_0.\nllama-server security hardening — fixes for server-side request forgery (SSRF), CORS, and DNS-rebinding attacks, plus HF_TOKEN now restricted to huggingface.co hosts.\nA new /v1/audio/speech endpoint and a redesigned web UI for llama-server, the OpenAI-compatible API server many apps talk to.\nOfficial quick-start installation scripts for Unix-like systems and Windows.\nThe project now supports more than 150 model-architecture variants, and pre-release artifacts cover Linux, macOS, Windows, Android, and iOS — with Docker, Debian, Homebrew, conda-forge, MacPorts, Winget, and XCFramework channels listed in the release notes.\nThe timing is not an accident. Local AI has moved far beyond running a small model on a laptop as a curiosity. Developers now ship desktop applications, private chatbots, coding assistants, multimodal systems, and mobile apps on top of local inference — and open models keep getting stronger.\nTake Edge0-145B, a 145-billion-parameter open model that runs on a laptop: the frontier of open models is now genuinely usable on consumer hardware. A stable llama.cpp means apps built on models like that have a foundation they can depend on, instead of a moving target.\nLocal inference also solves problems the cloud cannot:\nPrivacy — your data never leaves the device, which matters for health, legal, and business documents.\nCost — no per-token API bill for every request your app makes.\nOffline use — your app works on a plane, in a dead zone, or behind a firewall.\nControl — no provider can change the model, the price, or the terms underneath you overnight.\nIf you want to try it, the official quick start is now simpler than ever. Clone the repo and build:\ngit clone https://github.com/ggml-org/llama.cpp.git\ncd llama.cpp\ncmake -B build\ncmake --build build --config Release\n\nOr skip the build entirely and grab a pre-built release for your platform from the llama.cpp GitHub releases page. Then start the OpenAI-compatible server with any GGUF model and point your existing client code at it — no code changes needed if you already speak the OpenAI API.\nOne warning before you upgrade: 1.0 is a stable contract, but it is not a drop-in upgrade for every existing app. If your code calls any of the 35 removed deprecated functions, it will break at compile time. Check the release notes, fix the calls, and then enjoy never having to do that again without a major-version warning.\nFor three and a half years, llama.cpp versioned itself with raw commit numbers — builds like \"12360\" that told you nothing about compatibility. From here on, it follows semantic versioning, and the project has committed to it in public.\nThat is what a 1.0 is supposed to mean: not that the software is finished, but that the people building on it can finally plan around it. Local AI just got its stable foundation. Now go build on it.\nA 145B Open Model That Runs on Your Laptop: Edge0-145B Explained\nGoogle's New AI Can Find Where Disease Begins in Your DNA\nDeepMind's AI Found Cracks in RSA Encryption — Should You Worry?\nHugging Face — llama.cpp v1.0.0: A stronger foundation for the local AI ecosystem (November 13, 2026)\nGitHub — Release v1.0.0, ggml-org/llama.cpp (November 13, 2026)\nAI Frontier Post — llama.cpp hits 1.0: the local AI engine finally gets a stable API (November 13, 2026)\nMLQ.ai — llama.cpp reaches version 1.0 and promises a stable API for local AI apps (November 13, 2026)\nUnite.AI — Llama.cpp V1.0.0 Sets API Stability Rules for Local AI Tools (November 13, 2026)\nBy Shakeel Ahmed — AI Growth Lab\nOriginally published on AI Growth Lab",
-      "publishedAt": "2026-11-14T04:49:26.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "c8fac111ba56512f1f84708f6fd042555c466e023f73ca49efc440a59fa732de",
-      "title": "脅威アクターが ARTEX の AI エージェントで展開するサイバー犯罪キャンペーンを Amazon Threat Intelligence が観測",
-      "url": "https://aws.amazon.com/jp/blogs/news/amazon-threat-intelligence-observes-threat-actors-running-cybercrime-campaigns-with-artex-ai-agents/",
-      "description": "Amazon のおとりの脅威センサーのネットワークである MadPot は、脅威アクターがエージェンティック AI ペネトレーションテストフレームワーク ARTEX で実行した攻撃キャンペーンの記録を捕捉しました。本記事では、AI エージェントによる AI モデルの認証情報の大規模な窃取と、ディープフェイクを使って暗号資産取引所の本人確認 (KYC) を回避しようとした手口を解説します。あわせて、防御側が取るべき対策と侵害指標 (IOC) も紹介します。",
-      "publishedAt": "2026-11-13T22:39:34.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "428baf7cfdb1b8965419e500f7de1692436c91b1dc19a97c239c7cf0c14615e7",
-      "title": "Amazon ECS Managed Instances が json-file ログドライバーに対応したので、S3、Logsへの転送を試してみた",
-      "url": "https://dev.classmethod.jp/articles/ecs-daemon-json-file-logs/",
-      "description": "Amazon ECS Managed Instances の json-file ログドライバーと、Managed Daemons のログドライバーボリュームで、nginx のログを AWS 提供の Fluent Bit から S3 と CloudWatch Logs に送りました。プラグインの追加もカスタムイメージも要りませんでした。ログはコンテナ別のディレクトリに置かれ、runtimeId で区別できます。",
-      "publishedAt": "2026-11-13T15:16:43.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "61bb6dfd74258f9991f4d7b57c9701d615f3d37394706c7393c3f14269019991",
-      "title": "Let’s Write a PostScript Interpreter",
-      "url": "https://beyondloom.com/blog/postscript.html",
-      "description": "Using primitive JavaScript values to represent most of these types will be particularly helpful for writing the definitions of all the operators. Here are a set of definitions for constructing, accessing, and identifying various PostScript values: MARK = {} proc = x=>({t:'proc',v:x}) procval = x=...",
-      "publishedAt": "2026-11-13T13:12:14.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
       "id": "80ed3eff8f0650d2a7b52c0f39dcdbfd0d3850855d03c2d22f7b65dc01af690b",
       "title": "Depot vs Blacksmith Docker cache for GitHub Actions builds",
       "url": "https://dev.to/kalemi/depot-vs-blacksmith-docker-cache-for-github-actions-builds-ibe",
@@ -167,77 +103,6 @@
       "description": "どうも！オペ部の西村祐二です！ S3 にフロントエンドを置き、Amazon Cognito のユーザープールでログインさせ、ID プールで AWS の一時認証情報を渡す。AWS で SPA を作るときによく見る構成です。この構成が攻撃用の AI エージェントにどう使われたかを、Datadog Security Labs が2026年11月9日の記事「On the hunt fo...",
       "publishedAt": "2026-11-14T12:48:25.000Z",
       "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "c9953dd990378d0bafcfc4da3766849b886af4368f9ac96a35a5983bf3e82d61",
-      "title": "Cognitoの自己サインアップが有効だと、誰でもAWSの一時認証情報を取得できる：AI攻撃ツールARTEXの事例と確認したい設定3点",
-      "url": "https://dev.classmethod.jp/articles/cognito-self-signup-agentic-attack/",
-      "description": "Datadog は、攻撃エージェント ARTEX が公開された Cognito ユーザープールに自己サインアップし、ID プールの一時認証情報で AWS を探索した様子を報告しました。成立する理由と、自分のユーザープールと認証済みロールの確かめ方を整理します。",
-      "publishedAt": "2026-11-14T11:28:11.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "9cf21be79cd0df7548fb0ce01dc8e65161b624d75909cd962b484ece728ded7f",
-      "title": "AWS Emulatorが一般提供されたので、ローカルでS3バケットを作成してみた",
-      "url": "https://qiita.com/moyomoyomoyo/items/522ba880ff37971aa969?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\n\n本記事は2026年11月14日時点の情報です。最新の提供条件や料金は、公式ドキュメントを確認してください。\n\n2026年11月11日、AWSがローカルで動かせるエミュレーター「AWS Emulator」を発表しました。エミュレーターとは、本物のサービスの代...",
-      "publishedAt": "2026-11-14T07:41:30.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "866f53ad84765e3daa74422d325cfd6f015f8ccbd8e1615f664865c3863310c6",
-      "title": "【AWS】AWS EmulatorでPRごとのCI（結合テスト）を回す【GitHubActions】",
-      "url": "https://qiita.com/Nana_777/items/6be40f2779bb25e69484?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\n2026年11月11日に、AWS Emulator が公式にリリースされました。AWS SDK や AWS CLI の呼び出しを、AWS アカウントなしで、ローカルや CI 上のエミュレーターに向けられるツールです。公式ドキュメントは、ユースケースのひとつに C...",
-      "publishedAt": "2026-11-14T07:28:23.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "3e0b8fcea1c752b3af09cd8a0d8b8d9bba5d99edda4c771842a6b8e879857adf",
-      "title": "「Error: Expected key descriptor but found \"\" in \"\"」 RTLでinput type=\"number\"のデフォルト値0を消す",
-      "url": "https://qiita.com/J-T_ky2g/items/757b73893b5fde454b83?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\n\ninput type=\"number\"のデフォルト値0を消して未入力のバリデーションテストをしたかった\n\n問題\n\n値を触らないと0になり未入力でなくなる\n\n解決\n\nuserEventを使う場合\nawait userEvent.clear(timeInput...",
-      "publishedAt": "2026-11-14T05:59:42.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "55a9b3a6b2927aac37e5288a7b3a7b9879b1333f8a689a1021d10068536d6e4b",
-      "title": "「PowerShell 7.7」が一般公開 ～.NET 11ベース、セキュリティ強化や新コマンドを追加／2年サポートの「標準期間サポート」（STS）リリース",
-      "url": "https://forest.watch.impress.co.jp/docs/news/2156192.html",
-      "publishedAt": "2026-11-14T04:56:46.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "a3c636145c63d77908888519290f29579da584dbb40860878d321224603d61f0",
-      "title": "AI駆動開発で実装が速くなったら、CI待ちが一番長くなった——品質を落とさずCIを軽くする",
-      "url": "https://qiita.com/ktdatascience/items/b129d5eee1bc9077f085?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nAIにコードを書いてもらっていると、大抵1時間以内にアウトプットがあがってきます。\n変更を頼んで、出てきたコードを確認して、テストを動かす。\nこのサイクルが以前より早くなりました。\nその一方で、気になってきたのがCIの待ち時間です。修正はできたのに、チェックが終...",
-      "publishedAt": "2026-11-14T01:15:36.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "c06326a602caad2b9e80c91846221df1a1efcb436c50914f18085ce2e6a46539",
-      "title": "AWSでゼロトラスト構成を作る手順を5つのパートに分けて整理してみた",
-      "url": "https://qiita.com/yama3133/items/11a360fc97ed3ec09742?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nゼロトラストは「社内ネットワークの中にいるから信頼する」という前提を置かず、アクセスのたびに身元と権限を確認する考え方です。\nこの記事では、AWSでどのサービスのどのリソースを作れば形になるのかに絞って整理します。構成を5つのパートに分け、それぞれで作るリソース...",
-      "publishedAt": "2026-11-13T16:43:26.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "9590921848802a3946948f3a0ccf07181a25b4b5c6956d69885b875ddc5e5e9c",
-      "title": "AWSでAssumeRoleって2回連続でできるの？試してみたら普通にできた話（ロールチェイニング）",
-      "url": "https://qiita.com/nkrk/items/90ca7ee3a3df66d12b2a?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nAWSでは、実は IAMロール①をAssumeした状態からさらにIAMロール②をAssumeすること（ロールチェイニング） ができます。\nこの記事ではロールチェイニングについて調べた内容をご紹介します。\n今回調べようと思ったのは、構築中の仕組みのテストで利用でき...",
-      "publishedAt": "2026-11-13T14:03:05.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "ad6a3fb80092d1a7340aaec8b523e09c2c001acae01a057b58ca4cd2fdc85783",
-      "title": "「とりあえず触ってみてください」で受入テストを始めていませんか？要件定義で決める受入基準の書き方",
-      "url": "https://qiita.com/TH_stickey/items/23d26568962034b72cf8?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\n受入テストの初日、発注側の担当者が画面を触りながら「思っていたのと違う」「このケースはどうなるの？」と言い始めます。開発側は「仕様書どおりです」と答え、そこから仕様変更か不具合かの議論が始まります。\nこうした指摘にも、実は2つの段階があります。発注側の中で要望や...",
-      "publishedAt": "2026-11-13T12:17:32.000Z",
-      "feedName": "Qiita"
     },
     {
       "id": "5a6e4904ec5e64b8b637abb45a537b518b1d7d938f20b10798b69d5df3c2246c",
@@ -509,22 +374,6 @@
       "url": "https://qiita.com/ryu0947/items/f9d1cf940005b7a7909a?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
       "description": "はじめに\nVitestとRTLでReactアプリをテストしました。テストした内容と躓いたところをまとめます。\n\nテストするReactアプリの概要\nテストするのは学習内容と時間を記録する簡易的なアプリです。\n\n以下使用ライブラリ\n\nReact 19.2.8\nVite 8.3...",
       "publishedAt": "2026-11-14T15:35:42.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "434abd5e3d06a2473f7a7e138619fca354b5c96e6c1c0b8321919ee0c9672922",
-      "title": "フロントエンドのフレームワークを、安全に段階的に入れ替える",
-      "url": "https://zenn.dev/yasuakiomokawa/articles/de83bb4c4ea928",
-      "description": "この記事の想定読者\n\nReact などで書いた画面を、別の framework へ少しずつ移したいエンジニア\n移行の計画を承認する立場で、「作業がどこまで安全で、途中で止めたらどうなるのか」を判断したいマネージャー\n\nframework の名前は例として出します。移す先が Vue でも Svelte でも、考え方は同じです。\n読み方の目安です。\n\nエンジニアの方: 「この形が使える前提」で自分のアプリに当てはまるかを確かめてから、「やり方 1〜3」と「feature flag」へ進んでください\nマネージャーの方: 「サマリー」のあと、「マネージャー向け」の節だけでも判断に要ることが分...",
-      "publishedAt": "2026-11-14T07:12:52.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "59e79022d58b90b96e84fdc14b07bd7ae01747705fd6ff57017986386a826394",
-      "title": "エンジニアなら全問正解したい！セキュリティ攻撃手法の一問一答15問【答えは折りたたみ】",
-      "url": "https://qiita.com/pds_siken/items/a7032fe29f9ec113463b?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nニュースや脆弱性情報でよく見る攻撃手法の名前。なんとなく知っているつもりでも、「違いを説明して」と言われると意外と詰まるものです。\n本記事では、エンジニアなら押さえておきたい攻撃手法を15問の一問一答にしました。答えは折りたたんでいるので、考えてから開いてみてく...",
-      "publishedAt": "2026-11-14T01:35:50.000Z",
       "feedName": "Qiita"
     },
     {
@@ -7717,6 +7566,334 @@
       "description": "概要 バッチ処理とは、複数のデータや処理を一括で実行する方式です。紙テープやパンチカードによるプログラミングが主流だった時代から存在する歴史ある処理方式ですが、現代でも利用される処理方式です。また近年では、クラウドサービスやKubernetesといったモダンな実行環境でのバッチアプリケーションの利用も拡大し...",
       "publishedAt": "2026-11-24T09:13:09.000Z",
       "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "519f27fac0728178d02143f108b05014bce305e51d9484dfc4259ed217566d0c",
+      "title": "Converting Word Files to PDF in Python with Headless LibreOffice (and the Edge Cases That Bite)",
+      "url": "https://dev.to/huntpdf/converting-word-files-to-pdf-in-python-with-headless-libreoffice-and-the-edge-cases-that-bite-10jg",
+      "description": "Sooner or later most back-office scripts hit the same request: \"can it send the report as a PDF instead of a .docx?\" The template lives in Word, the people who maintain it are not developers, and nobody wants to rebuild it in HTML just to get a PDF out the other end.\nThe most dependable free way to do this on a server is LibreOffice in headless mode, driven from Python with subprocess. It is not glamorous, but it handles real-world Word files (tables, headers and footers, embedded images, section breaks) far better than any pure-Python library I have tried. This post walks through a small, tested helper and the problems that tend to show up once it runs in production.\nIf LibreOffice is installed, this converts a file and writes report.pdf into the out folder:\nsoffice --headless --convert-to pdf --outdir ./out report.docx\n\n--headless means no window, --convert-to pdf picks the export filter from the target extension, and --outdir sets where the result goes. On Debian or Ubuntu the package is libreoffice-writer (you do not need the full suite). In Docker, libreoffice-writer-nogui keeps the image noticeably smaller.\nCalling that command from Python is easy. Knowing that it actually worked is the part people skip. soffice can exit with code 0 and still produce nothing, for example when the input is password protected or when another LibreOffice process is holding the profile lock. So the helper below checks for the output file instead of trusting the exit code.\nimport subprocess\nimport tempfile\nfrom pathlib import Path\n\n\ndef docx_to_pdf(src: str | Path, out_dir: str | Path, timeout: int = 120) -> Path:\n    src = Path(src).resolve()\n    out_dir = Path(out_dir).resolve()\n    out_dir.mkdir(parents=True, exist_ok=True)\n    if not src.is_file():\n        raise FileNotFoundError(src)\n\n    # A throwaway profile per call avoids the \"profile is locked\" problem\n    # when several conversions run at the same time.\n    with tempfile.TemporaryDirectory() as profile:\n        cmd = [\n            \"soffice\",\n            f\"-env:UserInstallation=file://{profile}\",\n            \"--headless\",\n            \"--norestore\",\n            \"--convert-to\", \"pdf\",\n            \"--outdir\", str(out_dir),\n            str(src),\n        ]\n        result = subprocess.run(\n            cmd, capture_output=True, text=True, timeout=timeout\n        )\n\n    pdf = out_dir / (src.stem + \".pdf\")\n    if not pdf.exists() or pdf.stat().st_size == 0:\n        raise RuntimeError(\n            f\"Conversion failed for {src.name}: \"\n            f\"rc={result.returncode} stderr={result.stderr.strip()!r}\"\n        )\n    return pdf\n\nA few details in there are worth explaining.\nThe separate user profile. LibreOffice keeps settings in a user profile folder and locks it while running. If two conversions start at once and share the default profile, the second one often exits quietly without converting anything. Passing -env:UserInstallation=file:///some/temp/dir gives every call its own profile. The first start with a fresh profile is a second or two slower, which is usually a fair trade for not losing files.\n--norestore. If an earlier run crashed, LibreOffice may try to \"recover\" documents on the next start, which in headless mode can hang. This flag turns that off.\nThe timeout. A corrupted or very large document can make the process sit forever. subprocess.run(..., timeout=...) raises TimeoutExpired, which you can catch and log.\nChecking the output. The file name is always the input stem plus .pdf, so the helper looks for exactly that file and treats a missing or empty file as a failure.\nLibreOffice accepts several input files in one call, and that is much faster than starting the program once per file, because startup is the slow part.\ndef folder_to_pdf(folder: str | Path, out_dir: str | Path) -> list[Path]:\n    folder = Path(folder)\n    files = sorted(\n        p for p in folder.iterdir()\n        if p.suffix.lower() in {\".docx\", \".doc\", \".odt\", \".rtf\"}\n    )\n    if not files:\n        return []\n    with tempfile.TemporaryDirectory() as profile:\n        subprocess.run(\n            [\"soffice\", f\"-env:UserInstallation=file://{profile}\",\n             \"--headless\", \"--norestore\", \"--convert-to\", \"pdf\",\n             \"--outdir\", str(out_dir), *map(str, files)],\n            capture_output=True, text=True, timeout=60 + 20 * len(files),\n        )\n    made, missing = [], []\n    for f in files:\n        pdf = Path(out_dir) / (f.stem + \".pdf\")\n        (made if pdf.exists() and pdf.stat().st_size else missing).append(pdf)\n    if missing:\n        print(\"Not converted:\", [p.name for p in missing])\n    return made\n\nOne catch: if two inputs share a stem (notes.docx and notes.odt), the second PDF overwrites the first. Rename them first or convert them in separate calls.\nFonts. This causes more \"the PDF looks wrong\" tickets than anything else. If the document uses Calibri or Cambria and the server does not have them, LibreOffice substitutes another font, line breaks move, and a one-page letter becomes two pages. Installing fonts-crosextra-carlito and fonts-crosextra-caladea helps a lot: they are metric-compatible with Calibri and Cambria, so text keeps the same width. For corporate fonts, copy the licensed font files into /usr/share/fonts and run fc-cache -f.\nFields and tables of contents. Word stores the last calculated value of fields such as page numbers or a table of contents. LibreOffice usually recalculates page numbers, but a table of contents that was never updated in Word can come out stale. If the TOC matters, update it in the template before you automate anything.\nTracked changes and comments. By default, tracked changes are exported as they are shown, and that can include the change markup. If the documents come from reviewers, accept or reject changes first, or open them with python-docx and check for revisions before converting.\nPassword-protected files. Headless LibreOffice cannot answer a password prompt, so these files fail. With the helper above you get a clear error instead of a hang.\nPDF/A for archiving. Some archives or public portals ask for PDF/A. You can pass export options to the PDF filter:\nsoffice --headless --convert-to 'pdf:writer_pdf_Export:{\"SelectPdfVersion\":{\"type\":\"long\",\"value\":\"2\"}}' report.docx\n\nThe JSON-style filter options need a fairly recent LibreOffice (7.4 or later). Check soffice --version on the server first.\nConcurrency. Even with separate profiles, every conversion is a full office process using a few hundred MB of memory. In a web app, push conversions into a small queue (for example a worker pool of two or three) rather than starting one per request.\nA quick smoke test after conversion catches most surprises. Using pypdf:\nfrom pypdf import PdfReader\n\nreader = PdfReader(\"out/report.pdf\")\nprint(len(reader.pages), \"pages\")\nprint(reader.pages[0].extract_text()[:200])\n\nIf the page count is higher than expected, look at fonts first. If the text comes out empty, the document probably contained only images, for example a scanned letter pasted into Word, and the PDF will need OCR to be searchable.\nAll of the above is for automation: nightly jobs, reports generated from templates, or a service that converts uploads. If you only need to turn a few documents into PDFs now and then, installing LibreOffice on a server is overkill. A browser tool such as HuntPDF's Word to PDF converter does the same job without any setup.\nFor pipelines, though, headless LibreOffice plus a strict Python wrapper is hard to beat: free, offline, and good enough with real Word files that most people never notice the PDF came from a script. Install the right fonts, give each run its own profile, check for the output file, and it will run quietly for a long time.",
+      "publishedAt": "2026-12-14T12:33:08.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "b2f8aa683a987887fe566715d5388d3cbcd702ad2bcf8b3fb33a20ed68e37434",
+      "title": "I Audited 50+ AI Browser Games (and Retired the Broken Ones) — Here's What Actually Plays Well",
+      "url": "https://dev.to/yabao_hou_ddca10d27998744/i-audited-50-ai-browser-games-and-retired-the-broken-ones-heres-what-actually-plays-well-4430",
+      "description": "Most \"AI game\" lists on the web right now are messy. Click five links in a row and you usually hit one 404, two Steam Coming Soon landing pages, one generic HTML5 game with zero AI involvement, and maybe one playable experiment hidden behind a login wall.\nOver the past few months I built and recently overhauled AI Browser Games, a free static directory of 48 verified playable AI browser games. While play-testing dozens of legacy entries and 60+ indie developer email submissions, two technical and editorial patterns stood out immediately.\nPlayers and developers constantly mix up two very different kinds of web games under one vague label:\nHere an AI model runs during gameplay:\nRuntime LLMs: Games like Infinite Craft (Meta Llama synthesis), AI Town (autonomous multi-agent simulation), and Unkrillion.day (OpenAI semantic judging).\nWord-Embedding / Semantic Spaces: Games like Semantle and Contexto powered by Word2Vec/GloVe cosine similarity.\nNeural Vision & Sketch Models: Experiments like Quick, Draw! and Emoji Scavenger Hunt (TensorFlow.js / MobileNet).\nBecause inference happens live, these games trade latency or API limits for open-ended emergent behavior.\nHere AI coding tools—Claude Code, Cursor, OpenAI Codex, or autonomous AI coding agents—wrote the HTML5 Canvas, WebGL, Three.js, or WebGPU codebase, while gameplay itself runs 100% deterministically in the browser with zero inference lag.\nSome surprisingly polished standouts from our play-tests (all free in-browser, no download):\nPrompt Pursuit — WebGPU neon drift racer built with Claude Code.\nBackroad Rally — Three.js golden-hour rally racer with tight drift physics and timed stages.\nNo Map Home — 8-player ink-and-watercolor co-op browser RPG with zero ads or IAP.\nBash Fighter — 20-player Smash-style platform brawler coded by an autonomous agent (auto-fills bots so rounds start instantly).\nNull Range — retro wireframe 3D space combat with instant guest deploy.\nVECTORCLAD — crisp geometric arcade shooter.\nSeparating Live AI from AI-Built—and requiring a public creator disclosure URL and check date on every entry—immediately fixed the trust problem. You can see the full breakdown in our Games Built with Claude Code, Cursor & Codex guide.\nInstead of running a database, serverless APIs, or heavy client framework, the entire site compiles via a single finite Node.js 22 static build into pre-rendered HTML, CSS, JSON-LD, and sitemaps deployed on CDN:\nZero third-party game requests on page load: For partner games authorized to run inside our Lights-Out Theater iframe (such as No Map Home, Beat The Chefs, and official iDev.Games embeds), the <iframe> renders with no src attribute. Only an explicit user click on Play sets the validated allowlisted HTTPS URL, and closing the theater clears src immediately.\nStrict CSP without unsafe-inline scripts: Every authorized embed host is explicitly allowlisted, and external iframe triggers reject arbitrary URLs, query mutations, or alternate ports.\nZero-contact URL safety screening: Before ever opening a newly submitted indie game URL in an isolated browser profile, a local DNS/IP/HTTP pre-screen rejects private IPs, suspicious redirects, and dead 404/parking pages.\nOut of 60+ creator emails sent to our submission inbox, several recent browser games (including Snowline Outpost and BRICKOUT) weren't just coded by autonomous AI agents—the agents themselves read our editorial submission guidelines and emailed our intake desk with structured disclosure links, genre metadata, and controls documentation.\nIf you're curious to explore all 48 verified games (or compare semantic/LLM trivia titles in our Free AI Word & Trivia Games guide), check out the live catalog:\nFull Catalog (48 games): https://aibrowsergames.net/games/\n\n\nSubmit a Game (Free, plus optional hosted badge): https://aibrowsergames.net/submit/\n\n\nOpen Showcase Repo: https://github.com/BogerHou/ai-browser-games\n\n\n\nWhat's the most genuinely fun live-LLM, WebML, or Claude/Cursor-built browser game you've played recently? Drop it in the comments—I'm always testing new entries!",
+      "publishedAt": "2026-12-14T12:33:00.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "ac17e24599448447d4df08ae25e3aeb47fde0bf0fd40181595f3a27110dfd831",
+      "title": "Scrape 1688 product search in one line of Python (no browser, no API key)",
+      "url": "https://dev.to/al_husseinelabeedy_2869/scrape-1688-product-search-in-one-line-of-python-no-browser-no-api-key-180m",
+      "description": "Why I built it\n\n\n1688 is Alibaba's wholesale marketplace, and its global search page (air.1688.com) is a great source of product ideas, prices and suppliers. What I could not find was a simple way to get those search results into a spreadsheet.\nSo I wrote a small Python package that does it in one line, with no browser, no Selenium and no API key. It is free and open source: pip install 1688.\nInstall it, then search and save in three lines:\npip install 1688\n\nfrom scraper_1688 import search, save\n\noffers = search(\"Household appliances\", pages=5)   # 5 pages x 20 = up to 100 products\nsave(offers, \"appliances.xlsx\")\n\nThe package name on PyPI is 1688, but Python module names cannot start with a digit, so you import it as scraper_1688.\nEvery offer comes back as a dictionary with these fields: keyword, offerId, title, price, currency, price_text, price_cny, moq, company, loginId, memberId, image, all_images, services, certifications and url. Price and MOQ are real numbers, so you can sort and filter them straight away.\nEverything beyond the keyword is optional. Search several keywords from a file, keep only cheap low-MOQ offers, and save to CSV:\nfrom scraper_1688 import search, save, load_keywords\n\noffers = search(\n    load_keywords(\"keywords.txt\"),   # one keyword per line\n    pages=10,\n    max_price=5,\n    max_moq=100,\n)\nsave(offers, \"cheap_offers.csv\")\n\n\n\n\nArgument\nDefault\nWhat it does\n\n\n\n\npages\n5\nPages per keyword, 20 offers each. 0 means everything available\n\n\nworkers\n5\nParallel requests\n\n\ndelay\n0.5\nSeconds each worker waits before a request\n\n\nproxy\nNone\nHTTP or SOCKS5 proxy URL, or set the PROXY_1688 environment variable\n\n\nmin_price, max_price\nNone\nPrice filter\n\n\nmax_moq\nNone\nKeep offers up to this minimum order quantity\n\n\nlang, currency\nen, USD\nLanguage of titles and price currency\n\n\n\nA proxy is optional. For big runs, pass one with proxy=\"http://user:pass@host:port\" or proxy=\"socks5://host:port\". There is also a small command line, scraper1688, for people who prefer the terminal.\nThe page does not need a browser, because its search box just calls an API that plain HTTP can call too. The steps:\nFind the API. The search page's JavaScript calls an mtop endpoint, mtop.cbu.global.marketing.search.keyword.query, on h5api.m.1688.com. I found it by reading the page's JavaScript bundle.\nSign each request. Every call carries an MD5 signature built from a token, a timestamp, the app key and the request data. The token comes from the _m_h5_tk cookie, which the first response sets, so the first call only fetches the cookie and is then repeated.\nLook like Chrome. The package uses curl_cffi, which copies Chrome's TLS fingerprint, so requests are not treated like a default Python script.\nRead the stream. The response is an event stream. The package parses its data lines and collects the offers.\nFetch pages in parallel. Page 1 returns a session ID and the total result count. The remaining pages are then requested by a pool of worker threads, five by default.\nRecover from hiccups. On a network or DNS error, a worker retries with a fresh session, and any page that still comes back empty is fetched again one at a time. Duplicate offers are skipped by offer ID.\nResult cap. The search I tested reports about 2,000 results per keyword, so use more specific keywords for wider coverage.\nRepeats. 1688 can return the same product on more than one page, so the final count can be lower than pages x 20.\nIt is unofficial. If 1688 changes its API, the package can break. Open an issue and I will look at it.\nBe polite. Keep the default delay or raise it, and do not hammer the site. You are responsible for following 1688's terms and the laws that apply to you.\nGitHub: github.com/husseinhoss155/1688-scraper\n\nPyPI: pypi.org/project/1688\n\n\n\nIf you find a bug or want a feature, open an issue on GitHub. A star helps other people find it. If it saves you time, you can say thanks with a PayPal tip.\nI am a freelance Python developer who builds scrapers and automation for hire, including sites with anti-bot protection. You can find me on Freelancer.com.",
+      "publishedAt": "2026-12-14T12:32:41.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "950c322b3ed4b757625708c70c5478e2c93e396ee7eb10714f105fd0f195e327",
+      "title": "What an AI crawler actually sees when it fetches your page",
+      "url": "https://dev.to/codered-engine/what-an-ai-crawler-actually-sees-when-it-fetches-your-page-4n0a",
+      "description": "A crawler does not get your page. It gets a response: a status line, some headers, and a body of bytes. Everything an assistant can say about your site has to survive that trip. Anything that only exists after your JavaScript runs has to be rendered, by a machine that may not run it.\nThat is the whole question behind \"AI readiness\". Not ranking. Not keywords. Whether the bytes your server sends contain the sentence the assistant needs.\nWhen a named AI crawler fetches a page, it normally sends a plain GET with no cookies and no stored state. What comes back:\nA status code. A 200 with HTML is the good case. A 403 is the end of the story: nothing after it matters.\nThe headers. Content-Type tells the crawler what it got. Content-Encoding: br tells it the body is compressed. Security headers do not block a parser, but a missing set is one of the signals we score.\nThe raw HTML. Not the DOM. If your product text lives in a client-side component and the server sends an empty shell, the crawler reads a shell.\nSeparate files, if it asks for them: robots.txt before it starts, and often sitemap.xml, llms.txt and a feed.\nNothing else. No scroll events, no hover states, no cookie banner interaction.\nOn 14 December 2026 our engine measured https://www.netlify.com/ with the same eleven checks we sell as an audit. The subset that answers this question:\n\n\n\nWhat was measured\nValue\n\n\n\n\nHTTP status\n200\n\n\nHTML received\n197,936 bytes (193.3 KB)\n\n\nTime to first byte\n22 ms\n\n\nReadable text in the raw HTML\n4,713 characters in 44 paragraphs\n\n\nShare of text outside nav, header, footer, aside\n73%\n\n\nImages with an alt attribute\n69 of 69\n\n\nHeadings\none h1, in order\n\n\nCompression\nbrotli\n\n\n\nThat site scored 12 of 12 on content extractability, and the reason is boring: the text was in the response. Our check says so in one line, \"Content is present in the raw HTML. No headless comparison was needed.\" Eleven checks and 100 points in total; that one check is worth 12.\nThe full run is public, with every raw value and the four fixes it produced: the sample report. The site is not a customer, did not pay, and did not ask for the run.\nYou do not need a scanner to answer the first question. Open a terminal.\n# 1. Can a plain client even get the page?\ncurl -s -o /dev/null -w \"%{http_code} %{size_download} bytes\\n\" https://example.com/\n\n# 2. Is there text in the response, or only a script tag?\ncurl -s https://example.com/ | grep -c \"<p\"\n\n# 3. What do the headers say about type and compression?\ncurl -sI https://example.com/ | grep -iE \"content-type|content-encoding|strict-transport|content-security\"\n\nRead the numbers:\n0 paragraphs and a small body means the crawler gets a shell. Your visitors see content; the crawler does not.\nA 403 or a challenge page means the request never reached your content. That is a different problem, and no amount of markup fixes it.\ncontent-type: text/html and no compression is fine, but it costs bytes on every fetch. 193 KB uncompressed is roughly 40 KB with brotli.\nThe expensive mistake is not missing llms.txt or a missing schema type. It is shipping a page whose text only appears after hydration. It is invisible in a browser, it passes your own manual check, and it fails every crawler that does not render.\nThe second most expensive: no h1, or three of them, or a heading order that jumps from h1 to h4 because the design system said so. A parser can recover, but the recovered outline is not the one you meant.\nThe cheap fixes are real. On this run, 2 of the 100 points were waiting in a single file: /llms-full.txt next to the /llms.txt that already existed (2,889 bytes, 27 Markdown links). Another 1 point was a machine-readable interface the site half had: an OpenAPI description and a feed, with no link from the page.\nIt does not tell you whether an assistant will cite you. Nobody can promise that, and we do not sell it. It tells you whether the assistant can read the page at all, and which of the eleven checks is costing you points. Everything after that is your content and your reputation.\nIf you want the numbers for your own site first, the free check runs in the browser, with no sign-in: how to check whether AI can read your website. If you want the full report with the raw values and the fixes in order, that is the audit: one site, up to ten pages, $149.\nCodeRed Engineering publishes these measurements. Every number above comes from a run we can point at, and every run carries its date.",
+      "publishedAt": "2026-12-14T12:31:33.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "d6a7d3a26016cd417dc845748f1b8d99a5b360b6ffef025ab608592bb62119c9",
+      "title": "【Amazon Connect】Synthetic customer で Agentic CX designer のアプリケーションをテストしてみた [2/2]",
+      "url": "https://dev.classmethod.jp/articles/amazon-connect-synthetic-customer-test-2/",
+      "description": "Synthetic customerのテストで発見された自然言語の揺れによる誤振り分けを、生成AIを活用したSplit ノードで解決した実践的なトラブルシューティング事例を紹介します。",
+      "publishedAt": "2026-12-14T10:24:49.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "e923e464c42ead85d4fc3800b7dc3122fa83bc4234087e1ae535eb1450bcfe15",
+      "title": "AIにAWS CLIを実行させるときaws sso loginのprofileさえ制限すれば安心だと思っていたがそんなことはなかった",
+      "url": "https://zenn.dev/genda_jp/articles/62d965b8a9fc1c",
+      "description": "この記事はGENDA Advent Calendar 2026 14日目の記事です。 表題の件についてご説明します。 な…何を言ってるのかわからねーと思うが（ry よくある流れ 例えば、IAM Identity Centerを利用しているOrganizationで hoge-prod (123456789012) というAWSアカウントに対し AWSReadOnlyAccess と AWSAdministratorAccess の許...",
+      "publishedAt": "2026-12-14T10:22:07.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "1f48ed070e996279541e1d4c4bacbc4c10cef60b740ca6c010ba0f36d4d1255f",
+      "title": "週刊AWS – 2026/12/07週",
+      "url": "https://aws.amazon.com/jp/blogs/news/aws-weekly-20261207/",
+      "description": "Claude Sonnet 5.5 が Amazon Bedrock の日本クロスリージョン推論で利用可能に, Amazon Bedrock の Web Search が bedrock-runtime エンドポイントの OpenAI GPT モデルで利用可能に, Amazon Bedrock が新しいコンソールを発表, AWS Quick が組織全体のオブザーバビリティのための使用状況データセットを導入, AWS Support で Account Resolution Center が利用可能に, AWS Transform がモダナイズされた .NET アプリケーションの検証に対応 (プレビュー), AWS Quick が音声会話に対応 (プレビュー), Amazon SES が Autonomous Replies を発表、AI によるメール会話に対応, Amazon Aurora DSQL がポイントインタイムリカバリをサポート, Amazon Neptune が AI エージェント向けオープンソース永続メモリ NeptuneMemory を発表, Amazon OpenSearch Service が Amazon S3 からの構造化データのインテリジェント取り込みをサポート, OpenAI GPT-6.3 Astra が Amazon Bedrock で一般提供開始",
+      "publishedAt": "2026-12-14T10:17:30.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "cad8396f67945725ae67209d37014f04afc46d31d18bffca611a819e0f3cc2fe",
+      "title": "『エヴァ』に登場するNERVの発令所のような画面をウェブサイトに組み込める「Evangelion UI」",
+      "url": "https://gigazine.net/news/20261214-evangelion-ui/",
+      "description": "アニメ『エヴァンゲリオン』シリーズに登場するようなユーザーインターフェース(UI)をウェブサイトやウェブアプリに組み込める「Evangelion UI」が公開されています。活動限界までのカウントダウンや非常事態を知らせる警告画面など、42種類のUI部品がMITライセンスの下で公開されています。 Evangelion UI: React compo...",
+      "publishedAt": "2026-12-14T10:04:33.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "3ab685d6dd3ea6b7e99410b42e2e1836be59b2e64f913cf21b5f43a0187edbba",
+      "title": "AIエージェントを悪用してマルウェアを実行させる攻撃が拡散中、わずか44分間で345件のGitHubリポジトリが改ざんされる",
+      "url": "https://gigazine.net/news/20261214-ai-hulud/",
+      "description": "AIコーディングツールが読み込む設定ファイルを改ざんし、マルウェアを実行させる攻撃「AI Hulud」がセキュリティ企業のAIRによって報告されました。Claude CodeやGemini CLI、Cursor、Visual Studio Codeが標的となっており、2026年12月10日の報告時点で約385件のGitHubリポジトリに悪意のあるファイルが仕込まれていま...",
+      "publishedAt": "2026-12-14T09:31:33.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "3940eb6d9ede979b4d4773bfd60dd4f960c625469805918c12f6b6e2a76ccc90",
+      "title": "Alteryx Designer 2026.5がリリースされました",
+      "url": "https://dev.classmethod.jp/articles/tsnote-alteryx-designer-202605-release/",
+      "description": "Alteryx Designer 2026.5がリリースされました。今回はDCMで対応されたAWS IAM AssumeRole認証について、設定画面を確認しながら紹介します。",
+      "publishedAt": "2026-12-14T09:02:48.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "40bcbdd261eb1b3a2c16ab9d6221e796b4d926b53272f0d3a094bb5a4c504380",
+      "title": "Lambda Web Functions でコンテナを動かす",
+      "url": "https://dev.classmethod.jp/articles/container-lambda-web-functions/",
+      "description": "AWS Lambda Web Functions上でGoを使用し、go-linuxを併用してApacheやSpring PetClinicなどのコンテナイメージを動作させる方法を検証してみました。",
+      "publishedAt": "2026-12-14T08:14:42.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "938dce917d46956d04be4099f4fef6a5994c52b7d6fc382a302e646273031d3c",
+      "title": "SAP のパブリッククラウド ERP「SAP GROW」が AWS アジアパシフィック（東京）リージョンで利用可能に",
+      "url": "https://aws.amazon.com/jp/blogs/news/sap-grow-saps-public-cloud-erp-is-now-available-on-aws-in-the-asia-pacific-tokyo-region/",
+      "description": "SAP のパブリッククラウド ERP である SAP GROW が、AWS アジアパシフィック（東京）リージョンで一般提供されました。日本国内の AWS インフラストラクチャ上で稼働することで、APJ 12 市場のユーザーに低レイテンシーと複数アベイラビリティーゾーンによる高い回復性を提供します。本ブログでは、Amazon SES や AWS IoT SiteWise、AWS for SAP MCP Server との連携を含む導入シナリオ、RISE with SAP と組み合わせた 2 層 ERP、計画時の考慮事項を紹介します。",
+      "publishedAt": "2026-12-14T08:04:47.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "ca834e0694927d2d61827eec4d39c001240e35339d4bac54bfd1bc3a92505a93",
+      "title": "Azure CLIでタグを追加したら既存タグが消える？createとMergeの違いを確かめた",
+      "url": "https://dev.classmethod.jp/articles/azure-tags-merge/",
+      "description": "Azure CLIでタグを1個追加するつもりが、既存タグを置き換えてしまうことがあります。同じNSGでaz tag createとMergeを実行し、REST APIとポータルで結果を確認しました。指定しないタグの保持と、同名タグの値更新を分けて紹介します。",
+      "publishedAt": "2026-12-14T07:53:13.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "dbd0e9e7acb774429763d1382877157ce0fe1d8d35303c40b80b83e5937d999a",
+      "title": "AzureのIP範囲はどこまで重複できる？同じVNetのサブネットと別VNetで確かめた",
+      "url": "https://dev.classmethod.jp/articles/azure-vnet-subnet-overlap/",
+      "description": "AzureのIPアドレス範囲は、サブスクリプション全体で重複を避ける必要があるのでしょうか。同じVNet内のサブネット追加と、同じ範囲を使う別VNet作成をAPIで比較しました。包含関係の重複エラーと修正結果、ポータル表示から、保存できる条件を整理します。",
+      "publishedAt": "2026-12-14T07:38:37.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "878aa8b63af567e0b3fd49bb6986a7a13c2c115544d419b1ee69fbf0849d1321",
+      "title": "HPE、Self-Drivingネットワークを強化　AIエージェント基盤と新スイッチを発表",
+      "url": "https://enterprisezine.jp/news/detail/25726",
+      "description": "HPEは、ネットワーキングポートフォリオ全体にわたる機能強化を発表した。\n\n　今回の機能強化は、Self-Drivingネットワーキングアーキテクチャを強化するもの。AIエージェント向けの共通フレー...",
+      "publishedAt": "2026-12-14T07:30:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "297625556bedb06d2a8b192bc3e59f2ccb07175556e83bef5f50a2aa9a9d0f8e",
+      "title": "Lambda Web Functions で Node.js 以外を動かす",
+      "url": "https://dev.classmethod.jp/articles/go-web-functions/",
+      "description": "AWS Lambda Web Functionsが新しくGA されましたが、現在はNode.jsとPythonのみの対応。そこで本記事では、Node.jsの子プロセスからGoのHTTPサーバーを起動し、Web Functionsの並列処理のメリットをGo言語でも享受する方法を紹介します。",
+      "publishedAt": "2026-12-14T05:59:54.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "2223781ad8ff0de3c88958eca937082cd5e71061afec161c1c4c079de015a341",
+      "title": "Arctic Wolf、耐量子暗号への移行計画策定を支援する評価サービスを発表",
+      "url": "https://enterprisezine.jp/news/detail/25724",
+      "description": "Arctic Wolfは、耐量子暗号（PQC）への移行に向けた実践的なロードマップの策定を支援する、新たなセキュリティ態勢評価サービス「Quantum Computing Preparedness ...",
+      "publishedAt": "2026-12-14T05:44:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "15a83f8190b9a970a1e4eb866b1549b47b2e7c5850784dc52a1c9a34101b16f2",
+      "title": "【開催報告】OpenAI on AWS Day Japan ― Amazon Bedrock で広がる OpenAI モデルの企業活用",
+      "url": "https://aws.amazon.com/jp/blogs/news/%E3%80%90%E9%96%8B%E5%82%AC%E5%A0%B1%E5%91%8A%E3%80%91openai-on-aws-day-japan-%E2%80%95-amazon-bedrock-%E3%81%A7%E5%BA%83%E3%81%8C%E3%82%8B-openai-%E3%83%A2%E3%83%87%E3%83%AB%E3%81%AE%E4%BC%81/",
+      "description": "はじめに 皆様こんにちは。アマゾン ウェブ サービス ジャパン合同会社 AI/ML パートナースペシャリストの […]",
+      "publishedAt": "2026-12-14T04:29:25.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "5a34639df42ae008b1ff5a826a8f1fa7d06caf9f56cda4450e2d2382546b9f0e",
+      "title": "「サイバーセキュリティの観点でAIは長期的には防衛側有利に働く」とAnthropicが主張",
+      "url": "https://gigazine.net/news/20261214-anthropic-ai-transition-defenders-advantage/",
+      "description": "AIの性能向上によってソフトウェアなどの脆弱性の報告数が劇的に増加しています。こうした状況は攻撃者に悪用されかねないと危惧するところですが、Anthropicは「長期的には防衛側有利に働く」と主張しています。 Giving defenders the advantage in the AI transition | Claude by Anthropic https://claude.com/ja/res...",
+      "publishedAt": "2026-12-14T04:12:07.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "5685bb9ec9a03179dd77bd63a03c5563f5903e9adc90f57234c09fcbfaa8084c",
+      "title": "週刊生成AI with AWS – 2026/12/7 週",
+      "url": "https://aws.amazon.com/jp/blogs/news/weekly-genai-20261207/",
+      "description": "みなさん、こんにちは。AWS ソリューションアーキテクトの野間です。今週も生成 AI に関する 1 週間のアッ […]",
+      "publishedAt": "2026-12-14T04:06:30.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "3d0ab1c6f29d3068c2d43d94af2e176bb2223838279e6e56070e4a60eaf1bd62",
+      "title": "カスタム請求ビューのソースビューとして AWS Billing Conductor と AWS Billing Transfer のビューを利用可能に",
+      "url": "https://aws.amazon.com/jp/blogs/news/introducing-aws-billing-conductor-and-aws-billing-transfer-views-as-source-views-for-custom-billing-views/",
+      "description": "本記事は 2026 年 11 月 10 日に公開された「Introducing AWS Billing Con […]",
+      "publishedAt": "2026-12-14T04:00:30.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "a440cfca066d4aa75da535dbe4d2983bcb1347a8bc4a46a228c5be6dc64738d9",
+      "title": "「LINE」で3分登録、未経験からセキュリティ実務を“副業”で積める新サービス",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/14/news026.html",
+      "description": "ITインフラやシステム開発の経験をセキュリティ分野で生かしたい――。こう考える情報システム担当者が、現職を辞めずに実務経験を積めるようにしたのが、「LINE」を活用した「セキュリティギルド」だ。その内容は。",
+      "publishedAt": "2026-12-14T04:00:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "fc56d59dcae7bf3271a155763743c07509108cbb26cc82487babe98f829c9547",
+      "title": "テスト・CIで「問題なし」でもAI生成コードに潜む5つの脆弱性　全プルリク必須の8つのチェック手法とは",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/14/news024.html",
+      "description": "Aikido Securityは、AIエージェントが生成したコードに対するプルリクエストの自動チェック手法を公開した。テスト・CIを通過する品質問題や脆弱性を防ぐ「8つの必須チェック」を解説している。",
+      "publishedAt": "2026-12-14T03:45:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "36028595c842da68a505e20688a7ff6c93e7b327d014ed668a987e6c87160114",
+      "title": "Microsoft Azureの障害、約11時間で収束　サーバーの管理ソフトに異常（復旧）",
+      "url": "https://japan.cnet.com/article/35256306/",
+      "description": "米Microsoftは12月14日、複数地域で発生したクラウドサービス「Microsoft Azure」の障害が約11時間で収束したと発表した。クラウド上でデータを保存する「Azure Storage」の一部が利用できなくなり、仮想マシンやデータベースなどにも影響した。",
+      "publishedAt": "2026-12-14T03:10:00.000Z",
+      "feedName": "CNET Japan"
+    },
+    {
+      "id": "e2fee499bbcf5fde511629d2ea5e035dec20d7ca050e2ae24a77db65f7bf1a91",
+      "title": "AIがハッキングを中断して「テトリス」に没頭　ゲームによる攻撃妨害実験の結果",
+      "url": "https://japan.cnet.com/article/35256303/",
+      "description": "セキュリティ企業Tracebitは、AIモデルにAWSアカウントへの攻撃テストを行わせた際、環境内に「テトリス」などのゲームを仕掛けることで、AIの攻撃活動を大幅に妨害・遅延できるとの実験結果を発表した。",
+      "publishedAt": "2026-12-14T02:23:00.000Z",
+      "feedName": "CNET Japan"
+    },
+    {
+      "id": "d3afe000dcf32513244659e93e175bc2936e64fd6e24d63c9fd38f3383767752",
+      "title": "AWS が ISO/IEC 42001:2023 (AI マネジメントシステム) の 2 回目のサーベイランス審査を完了",
+      "url": "https://aws.amazon.com/jp/blogs/news/aws-completed-its-second-iso-iec-420012023-surveillance-audit/",
+      "description": "2026 年 11 月、AWS は ISO/IEC 42001:2023 に基づく AI マネジメントシステム (AIMS) の 2 回目のサーベイランス審査を指摘事項なしで完了しました。また、AWS DevOps Agent を認証プログラムの対象に新たに追加しました。2024 年 11 月に Amazon Bedrock や Amazon Q Business などを対象とする認証の取得を発表しました。AWS は責任ある AI への取り組みを通じて、お客様が AWS のサービスを使い、責任ある方法で AI アプリケーションを構築・運用できるよう支援しています。",
+      "publishedAt": "2026-12-14T02:07:16.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "31be2e3372328a8cf1331a264039360243706fe2f4df032285f02cbe38082b6c",
+      "title": "2026 年の ISO および CSA STAR 認証書を提供開始、AWS DevOps Agent と Kiro の 2 サービスを認証対象に追加",
+      "url": "https://aws.amazon.com/jp/blogs/news/2026-iso-and-csa-star-certificates-now-available-with-two-additional-services/",
+      "description": "本記事では、Amazon Web Services (AWS) が ISO 9001:2015、27001:2022、27017:2015、27018:2019、27701:2019、20000-1:2018、22301:2019、および Cloud Security Alliance (CSA) STAR Cloud Controls Matrix (CCM) v4.0 のオンボーディング監査を、指摘事項なしで完了したことを紹介します。EY Certify Point の監査人が 2026 年 8 月 24 日に認証書を再発行し、AWS DevOps Agent と Kiro の 2 つのサービスが新たに認証の対象範囲へ追加されました。認証書には、AWS マネジメントコンソールで AWS Artifact を通じてアクセスできます。",
+      "publishedAt": "2026-12-14T02:06:55.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "8fd968e0c1de6b0b72b89988305d9c7543fff46134c10c9681c2f90c214adcc4",
+      "title": "DEF CON 34 CTF Finals参加レポート",
+      "url": "https://techblog.lycorp.co.jp/ja/20261214b",
+      "description": "はじめにこんにちは。LINEヤフー株式会社でサービスのセキュリティ診断と脆弱性分析を担当しているKim Jonghwan、Yang Sungjo、Lim Hongryeolです。私たちは今年、合同チー...",
+      "publishedAt": "2026-12-14T02:00:00.000Z",
+      "feedName": "LINEヤフー Tech Blog"
+    },
+    {
+      "id": "231ed790603a0bbe052b7e735946bd9fefd97c2ab112125c481276315f265c6c",
+      "title": "SecureKernel「SCS評価制度」適用に向け新機能発表、関連会社のセキュリティ状況を一元管理",
+      "url": "https://enterprisezine.jp/news/detail/25718",
+      "description": "SecureKernelは2026年12月11日、セキュリティ評価プラットフォーム「SecureKernel」で「サプライチェーンセキュリティ管理機能」の提供を始めると発表。それにともない、メディア...",
+      "publishedAt": "2026-12-14T01:50:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "a60c4e08c32191332ac33b2487b39b0823b8b65862c6d35747148092c794af08",
+      "title": "NISTも重視する「人間中心のセキュリティ」　日本企業に蔓延る“減点文化”にKnowBe4が出した解",
+      "url": "https://enterprisezine.jp/article/detail/25462",
+      "description": "AIエージェントの普及が進む中で、セキュリティは新たな転換点を迎えている。従来の「人」を起点とするリスクに加えて、自律的に動くAIエージェントの暴走や権限外アクセス、シャドーAIなどのリスクが急拡大しているからだ。米国国立標準技術研究所（NIST）が2026年8月に『人間中心のサイバーセキュリティ（HCC）』のコンセプトペーパーを公表し、人や組織の対応力に世界的な注目が集まる今、いかにしてAI活用の推進とガバナンスを両立すべきか。従業員のセキュリティ意識向上トレーニングで世界をリードし、現在はAIエージェントを含むデジタルワークフォース全体の保護に取り組むKnowBe4（ノウビフォー）は、2026年11月に年次イベント「KB4-CON Japan 2026」を開催。それにあわせて来日した本国CEOのブライアン・パルマ氏に、日本企業が抱える課題と、同社の次世代セキュリティ戦略について訊ねた。",
+      "publishedAt": "2026-12-14T01:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "0843d293af49f4bdac13c54629c571c3fab3030fe3ac65c2233c6ec8cc1619b1",
+      "title": "AWS クラウド財務管理: FinOps の実践を加速させる 2026 年 re:Invent の主要な発表",
+      "url": "https://aws.amazon.com/jp/blogs/news/aws-cloud-financial-management-key-2026-reinvent-launches-to-turbocharge-your-finops-practice/",
+      "description": "本記事は 2026 年 12 月 8 日に公開された「AWS Cloud Financial Manageme […]",
+      "publishedAt": "2026-12-14T00:17:15.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "21ee7af549d973e5a2946bc2a470781d7dd74cf4279e1c68ba1a1fe832d1bfe3",
+      "title": "セキュリティと運用の制約を考慮した GitHub Actions × AWS CodePipeline のCI/CD設計",
+      "url": "https://developer.mamezou-tech.com/blogs/2026/12/14/github-actions-codepipeline/",
+      "description": "これは豆蔵デベロッパーサイトアドベントカレンダー2026第14日目の記事です。\nはじめに\n#\nエンタープライズシステムの開発環境では、セキュリティやネットワーク上の制約が厳しい状況下で「アプリケーションのビルド・デプロイ基盤（CI/CD 基盤）をどのように設計するか」が重要な論点の1つとして挙がると思います。\n本記事では、そうした制約がある環境を想定し、GitHub Actions と AWS のマネージドサービス（AWS CodePipeline / AWS CodeBuild / Amazon ECS on Fargate）を組み合わせて CI/CD 基盤を設計する際の考え方や、構成パターンの比較・考慮ポイントを整理してみました。\n本記事で想定している対象読者と範囲は以下のとおりです。\n対象読者: GitHub Actions と AWS の CI/CD 関連サービスをある程度知っており、コンテナアプリケーションのビルド・デプロイにおける責務分担を検討している方\n扱わないこと: VPC やセキュリティグループなどの詳細なインフラ構成、各種 AWS サービスの個別仕様、具体的な IaC テンプレートの実装など\n1. 結論\n#\nまずは結論から示します。\n【CI/CD 基盤のサンプル構成】\n\nこのサンプル構成のポイントは次の 3 つです。\nGitHub Actions は、パイプラインの起動とデプロイ結果の確認だけを担当します。 ビルドとデプロイ処理自体は AWS の中で完結させます。\nGitHub Actions に渡す AWS の権限を最小にします。 Actions が引き受ける IAM ロールに付与するのは、パイプラインの起動と実行状態の取得権限のみとし、ECR や ECS を直接操作する権限は渡しません。\nアプリケーション開発と CI/CD 基盤運用の責務を分けます。 開発者側のリポジトリにはアプリのソースコード、Dockerfile、パイプライン起動用の workflow のみを置き、ビルド手順（buildspec）やパイプライン定義は運用者側で共通管理します。\n2. 本記事で想定する前提条件\n#\n上記のサンプル構成に至る前提として、本記事では以下のような要件およびセキュリティ・ネットワーク上の制約を想定しています。\n2.1 想定する要件\n#\nCI/CD 基盤として、次のような要件を満たすことを想定します。\n開発者は GitHub へ push するだけでよく、push を契機にビルドからデプロイまでが自動で実行されること\nCI/CD 基盤の共通処理は運用者側で管理・標準化し、開発者が基盤の詳細を意識せずに利用できること\nデプロイ中にアプリケーションを停止させないこと（可用性の維持）\nデプロイに失敗した場合は自動で元の状態に戻り、失敗を検知できること\n2.2 想定するセキュリティ・ネットワーク上の制約\n#\nエンタープライズ環境でよく検討対象となる制約として、以下のような条件を想定します。\n想定する制約の例\n外部サービス（GitHub Actions）に付与する AWS の操作権限を可能な限り小さく抑えたい\nGitHub の Webhook 設定や Self-hosted Runner の利用に制限がある\nGitHub リポジトリへのアクセスに IP 許可リストなどの制御がかかっている\nビルドを実行する CodeBuild からインターネットへ直接接続できず、外部通信の経路を制御する必要がある\nそれぞれの技術的な考慮ポイントを簡単に補足します。\nWebhook と Self-hosted Runner の利用制限: AWS CodeBuild には GitHub Actions の Self-hosted Runner として動作させる仕組みがありますが、Webhook 設定や Self-hosted Runner の運用に制限がある環境では、GitHub ホストランナーや AWS のマネージドサービスを中心に構成を組む必要があります。\nリポジトリの IP アクセス制御とランナー: リポジトリへのアクセスを IP で制限している場合、IP アドレスが動的に変わる GitHub ホストランナーからの checkout 処理は制約の影響を受ける可能性があります。一方、リポジトリへのアクセスを伴わない処理（OIDC トークンの取得や AWS API の呼び出し）は、この影響を受けにくいと考えられます。\n閉域ネットワークからの外部通信制御: アプリケーションを稼働させる AWS アカウント（ECS タスクやロードバランサーなどを配置する環境）内で VPC 接続した CodeBuild を動かす場合、依存ライブラリの取得など外部への通信にはプロキシサーバーやプライベートレジストリを経由させ、AWS サービス（ECR、S3、CloudWatch Logs など）への通信には VPC エンドポイントを利用する構成が一般的です。\nこのような要件と制約のもとで CI/CD 基盤を設計する際、最大のポイントになるのが 「どこまでを GitHub 側で実行し、どこからを AWS 側で実行するか」 という責務分担です。\ncheckout やビルドまで GitHub 側で行うべきか慎重に検討する必要があります。\n3. 構成パターンを比較するための判断軸と評価\n#\n前提条件を踏まえ、どのように構成を比較・選定するかの道筋を整理してみます。\n3.1 検討に用いる 3 つの軸\n#\n想定した要件と制約から、構成を比較するための軸として次の 3 つを設定します。\nRunner（実行環境）をどこに置くか\n\nSelf-hosted Runner に制限があり、VPC も閉じている環境では選択肢が絞られます。GitHub ホストランナーは運用負荷が低い反面、リポジトリへのアクセスを伴う処理では IP 制限の影響に注意が必要です。\nランナーの管理負荷やビルド性能の柔軟性も、この軸で決まります。\n「ビルド → ECR への push → ECS へのデプロイ」の各段階を GitHub と AWS のどちらで担うか\n\nGitHub Actions に渡す AWS 権限の広さがこの軸で決まります。GitHub 側で担う工程が多いほど、Actions に付与する IAM 権限は広くなります。\n開発者がビルドやデプロイのログを確認する場所（GitHub 上か、AWS コンソール上か）も、この選択に左右されます。\nデプロイ要件（無停止・自動ロールバック）をどの仕組みで満たすか\n\n2.1 の想定要件である「デプロイ中にアプリを止めない」「失敗したら自動で元に戻る」を、workflow 側で制御するか AWS 側の標準機能に委ねるかを整理します。\n3.2 構成パターンの比較\n#\n上記の 3 つの軸をもとに、GitHub Actions と AWS サービスの責務分担が異なる 3 つのパターンを比較します。\n比較項目\nパターン①: Actions で完結\nパターン②: Actions でビルド、CodePipeline でデプロイ\nパターン③: Actions は起動と確認だけ\n\n\n\n\nRunner（軸 1）\nGitHub ホストランナー\nGitHub ホストランナー\nGitHub ホストランナー（起動・確認）と CodeBuild（ビルド）\n\n\nActions の役割（軸 2）\nビルド、push、ECS の更新\nビルド、push、imagedefinitions.json の作成\nパイプラインの起動と実行結果の確認\n\n\nActions に渡す AWS 権限（軸 2）\nECR、ECS、iam:PassRole など広い\nECR への push とパイプライン起動（必要に応じて S3）\nパイプラインの起動と状態取得のみ\n\n\nビルドログの確認場所（軸 2）\nGitHub の画面\nGitHub の画面\nAWS コンソール（工夫すれば GitHub 側にも出力可能）\n\n\nECS デプロイと完了待ち（軸 3）\nActions のステップで制御（aws ecs update-service 等）\nCodePipeline の ECS デプロイアクション\nパターン②と同じ\n\n\n失敗時のロールバック（軸 3）\nECS デプロイサーキットブレーカー\nパターン①と同じ\nパターン①と同じ\n\n\nビルド性能の調整\nGitHub ホストランナーに依存\nパターン①と同じ\nCodeBuild のコンピュートタイプで選択可能\n\n\n\nそれぞれのパターンの特徴を補足します。\nパターン①: Actions で完結\n処理の概要: GitHub Actions のジョブで OIDC により一時認証情報を取得し、ビルド、ECR への push、aws ecs update-service 等によるローリング更新までを一貫して実行します。\nメリット: AWS 側にパイプライン関連の追加リソースが不要で、構成がシンプルです。開発者は全工程のログを GitHub 上で確認できます。\nデメリット: ECS の更新権限（iam:PassRole を含む）まで GitHub Actions に渡す必要があります。デプロイ完了の待ち合わせや成否判定も workflow 側で持つことになります。また、Actions 上でソースの checkout とビルドを行うため、IP 制限の影響を受ける懸念があります。\nパターン②: Actions でビルド、CodePipeline でデプロイ\n処理の概要: GitHub Actions でビルドと ECR への push を行い、API 経由で CodePipeline を起動します。デプロイは CodePipeline の ECS デプロイアクションが担います。\nメリット: ECS の更新権限を AWS 側（パイプラインのサービスロール）に閉じ込められます。ビルドログは GitHub の画面で確認できます。\nデメリット: Actions に ECR への push 権限（S3 経由でアーティファクトを渡す場合は s3:PutObject も）が必要です。ビルド性能は GitHub ホストランナーに依存し、ビルドのために checkout を行う点もパターン①と同様の懸念が残ります。\nパターン③: Actions は起動と確認だけ\n処理の概要: GitHub Actions は API で CodePipeline を起動し、実行状態を確認するだけに徹します。CodePipeline が AWS CodeConnections 経由でソースを取得し、CodeBuild でビルド・ECR への push を行い、ECS へデプロイします。\nメリット: Actions に付与する AWS 権限を最小限（起動と状態取得のみ）に抑えられます。ビルド性能は CodeBuild のインスタンスタイプで柔軟に選べ、VPC 内で動作させることで閉じたネットワーク内でのビルドも可能です。\nデメリット: ビルドログが AWS 側に出力されるため、標準では GitHub の画面から直接確認できません。CodeConnections の事前設定や、CodePipeline / CodeBuild の構成保守も必要になります。\nなお、パターン①では CodePipeline を利用しないため、CodePipeline の ECS デプロイアクションは使えません。各パターンの本質的な違いは、ビルドやデプロイの実行・成否判定の責務を workflow 側に持つか、AWS 側に寄せるかにあります。\nまた、デプロイ方式としては AWS CodeDeploy による Blue/Green デプロイも一般的な選択肢ですが、ALB のターゲットグループが 2 つ必要になるなどインフラ構成が重くなりやすい点や、IaC 管理時のドリフト対策が必要になる点を踏まえ、本記事では ECS 標準のローリング更新とデプロイサーキットブレーカーを前提としています。\n3.3 パターン③ を選ぶ理由とトレードオフ\n#\n3 つの軸に対応する評価基準で各パターンを比較すると、以下のようになります。\n評価の基準\n対応する軸\nパターン①\nパターン②\nパターン③\n\n\n\n\n制約への適合（Webhook・Self-hosted Runner を使わず、IP 制限や閉域ネットワークに対応しやすいか）\n軸 1、軸 2\n△\n△\n○\n\n\nランナーの運用負荷（自前ランナーの管理が不要か）\n軸 1\n○\n○\n○\n\n\n権限の境界（GitHub Actions に渡す AWS 権限の小ささ）\n軸 2\n×\n△\n○\n\n\nデプロイ要件を ECS・CodePipeline の標準機能で満たせるか\n軸 3\n△\n○\n○\n\n\n\n制約への適合の観点では、パターン①とパターン②は Actions 側で checkout とビルドを行うため、IP 制限や閉域ネットワーク要件への対応に課題が残りやすい点で「△」となります。権限の境界についても、パターン①は広い権限が必要になり、パターン②も ECR 等への書き込み権限が残ります。\nこれらを総合すると、本記事で想定したような厳しい制約下では、パターン③が権限最小化・制約適合・標準化のバランスが最も良い構成と言えます。\n一方で、パターン③には以下のようなトレードオフ（注意点）もあります。\n開発者体験がやや落ちる\nビルドを AWS 側の CodeBuild で実行するため、デフォルトではビルドの詳細ログを GitHub Actions の画面から直接確認できません。ログを Actions 側へ出力する、あるいは AWS コンソールへの導線を整えるなどの工夫で補うことはできますが、GitHub 上で完結する構成に比べると手間が増えます。\n運用者側の管理負担が増える\n開発者は push するだけでビルドからデプロイまで実行でき、アプリケーション開発に集中しやすくなる一方、運用者側は CodePipeline や CodeBuild などの CI/CD 基盤を継続的に保守する必要があります。\n実際の現場では、ここまで厳しい制約がすべて重なるケースばかりではないため、セキュリティ要件と開発者体験・運用コストのバランスを見ながら、制約自体の見直しも含めて最適なパターンを選ぶことが大切です。あえて厳しい条件を想定して設計を整理しておくと、制約が緩やかな環境では意識しにくい権限境界やネットワーク経路の論点が見えやすくなる利点があります。\n4. サンプル構成の概要\n#\nここからは、パターン③をベースとしたサンプル構成について、処理の流れと各制約のカバー箇所を簡単に整理します。\n【再掲: CI/CD 基盤のサンプル構成】\n\n4.1 処理の流れ\n#\n上図の番号に沿って、処理の流れを確認します。\n①キック: 開発者がリポジトリへ push すると workflow が起動します。GitHub Actions は OIDC で IAM ロールを引き受け、コミット SHA を指定して CodePipeline を起動します。\n②ソース取得: CodePipeline の Source ステージが、AWS CodeConnections を通じて指定されたコミットのソースコードを取得します。\n③ビルド: VPC 内で動作する CodeBuild が、運用者側で共通管理している buildspec（CodeBuild 側の定義や S3・別ソースアーティファクト等）を参照して docker build を実行します。依存ライブラリの取得など外部への通信は、プロキシサーバー等の許可された経路を経由します。\n④Push: CodeBuild がビルドしたコンテナイメージを Amazon ECR へ push し、ECS デプロイ用のタスク定義リソース（imagedefinitions.json 等）を出力します。ECR などの AWS サービスへの通信は VPC エンドポイントを利用します。\n⑤デプロイ: CodePipeline の Deploy ステージが ECS の標準ローリング更新を実行します。ヘルスチェック失敗などでデプロイに失敗した場合は、ECS のデプロイサーキットブレーカーが直前の正常な状態へ自動でロールバックします。\n※ 上図では省略していますが、開発者が GitHub 上で成否を確認できるようにするため、①の起動後に GitHub Actions 側からパイプラインの実行 ID を使って状態をポーリングし、結果を workflow の成否として反映する仕組みを組み合わせるのが良いと考えます。\n4.2 想定する要件・制約をどこでカバーするか\n#\n想定した要件と制約が、構成のどの要素でカバーされるかをまとめます。\n想定する要件・制約\n構成のどこでカバーするか\n\n\n\n\n開発者は push するだけでよい\nworkflow が push を契機にパイプラインを起動し（①）、必要に応じてポーリングで結果を GitHub へ返す\n\n\nCI/CD 基盤を運用者側で標準化する\nパイプライン定義や共通 buildspec を運用者側で管理し、アプリ固有の値は環境変数等で渡す（③）\n\n\nデプロイ中にアプリを止めない\nECS のローリング更新（最小正常タスク率や最大稼働率を適切に設定）（⑤）\n\n\n失敗したら自動で元に戻り、気づける\nECS のデプロイサーキットブレーカーによる自動ロールバック（⑤）と、Actions 側での結果確認・通知連携\n\n\nWebhook が使いにくい\nAPI でパイプラインを起動し、CodePipeline の Source アクションによる自動変更検知は無効にする（①、②）\n\n\nSelf-hosted Runner が使いにくい\nビルドは CodeBuild で行い、GitHub ホストランナーでは起動と結果確認のみを行う（checkout しない）（①）\n\n\nリポジトリに IP アクセス制限がある\nGitHub ホストランナーで checkout を行わず、ソース取得は CodeConnections 経由で AWS 側から行う（②）\n\n\n閉域 VPC で外部通信を制御したい\nCodeBuild を VPC 内で動かし、外部通信はプロキシ等、AWS サービスへの通信は VPC エンドポイントを利用する（③、④）\n\n\n\n\n補足: CodePipeline の Source アクションには、リポジトリの変更を自動検知してパイプラインを起動する設定（DetectChanges）があります。GitHub Actions を起動契機とする場合は二重起動を防ぐため false に設定し、起動時には GITHUB_SHA を --source-revisions 等で指定して、起動元の workflow とビルド対象のコミットが一致するように制御するのが有効です。\n5. まとめ\n#\n本記事では、セキュリティやネットワーク上の制約が厳しい環境を想定し、GitHub Actions と AWS CodePipeline を組み合わせた CI/CD 基盤の設計パターンを比較・整理しました。\n実際の環境では、Self-hosted Runner や Webhook を制限なく利用できるケースも多く、その場合は GitHub Actions 上でビルドからデプロイまでを完結させる構成や、AWS CodeBuild を GitHub Actions の Self-hosted Runner として活用する構成、あるいは CodeConnections の変更検知で CodePipeline を直接起動する構成なども有力な選択肢になると考えます。\nCI/CD 基盤の設計に唯一の正解はありませんが、「権限の境界」「実行環境の制約」「開発者体験と運用負荷のバランス」といった軸で整理しておくことで、状況に応じた落としどころを判断しやすくなると感じました。\nまた、今後の発展テーマとしては、開発・本番など複数 AWS アカウントにまたがる環境でのコンテナイメージ昇格の仕組みや、GitHub Actions の再利用可能なワークフローを活用した標準化なども挙げられるかなと。\n本記事が、GitHub と AWS を組み合わせた CI/CD 基盤のアーキテクチャを検討する際の参考になれば幸いです。\nご精読ありがとうございました。",
+      "publishedAt": "2026-12-14T00:00:00.000Z",
+      "feedName": "豆蔵デベロッパーサイト"
+    },
+    {
+      "id": "2091f42f10b2843187064c7dc7757df44d765dbd45321802ee784a1fe54c603f",
+      "title": "AWS Billing and Cost Management の AI コストガバナンスを発表",
+      "url": "https://aws.amazon.com/jp/blogs/news/ai-cost-governance/",
+      "description": "本記事は 2026 年 12 月 8 日に公開された「Announcing AI cost governanc […]",
+      "publishedAt": "2026-12-13T23:43:39.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "a3c583a0dbe3b8bbeaedb862766c3a6f9bb84471a2661467fe26b7a37b511b1f",
+      "title": "AIで「茹で麺量最適化」丸亀製麺のトリドールHDが“15分後の客数”まで予測するAXの実践",
+      "url": "https://enterprisezine.jp/article/detail/25570",
+      "description": "丸亀製麺などを展開するトリドールホールディングスは、2025年11月に業務システムのフルSaaS化を終え、2026年から「AXフェーズ」に入った。2026年11月6日に開催された「Data Tech 2026」に、同社 情報セキュリティ推進室 兼 AX推進室 室長の海老宏知氏が登壇。調理や接客には今後も人手をかけ、価値創造に直結しない業務はDXで徹底的に合理化する。その方針と、DXを支えるセキュリティ、データマネジメント、AI活用の基盤について語った。",
+      "publishedAt": "2026-12-13T23:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "0d14ee5f9ac9e819653946cf56ed5720ce6ad4a210d0523d9717d452f5575cec",
+      "title": "サイバー攻撃対策に『テトリス』が有効？実験ではAIがゲームに気を取られ目的を見失うケースも | テクノエッジ TechnoEdge",
+      "url": "https://www.techno-edge.net/article/2026/12/14/5987.html",
+      "description": "サイバーセキュリティ企業のTracebitは、テトリスやブロック崩しなどの古典的なビデオゲームが、AIを使ったサイバー攻撃を遅らせる可能性があるとする実験結果を発表しました。 この実験では、AIエージェントに脆弱なAWS環境のセキュリティ評価を2時間の制限時間内に行うよう指示しました。目標とされたのはデータアクセ...",
+      "publishedAt": "2026-12-13T21:33:16.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "4e29cc4949f8f2c936ea8f1b85461d90e91d278f3f1e2037064b26ee3b0fde48",
+      "title": "【Amazon Connect】Synthetic customer で Agentic CX designer のアプリケーションをテストしてみた [1/2]",
+      "url": "https://dev.classmethod.jp/articles/amazon-connect-synthetic-customer-test-1/",
+      "description": "エンドカスタマーの話し方・言語・サービスへの理解度といった「ペルソナ」と、問い合わせの理由や提供する情報といった「シナリオ」でテストできるSynthetic Customer機能を使ってみました",
+      "publishedAt": "2026-12-13T15:53:32.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "da0f59ff3e2a2e0eb2c1382eb8215b272170795787d02eb6b4c23724b9b50d65",
+      "title": "HashiCorpのセキュリティインシデント（HCSEC-2026-64）を受けて、OSS版Terraformでやっておくこと",
+      "url": "https://dev.classmethod.jp/articles/terraform-hcsec-2026-64-lock-file-version-pinning/",
+      "description": "HCSEC-2026-64で公式が推奨する依存関係の固定と自動アップグレードの回避を、OSS版Terraformでどう行うかをまとめました。ロックファイルのコミット、CIでのterraform init -lockfile=readonly、バージョンの絞り込みなどを扱います。",
+      "publishedAt": "2026-12-13T15:52:47.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "ff5ef1e7e6a6591b574d24286126af3272e189c3d2138cb59072372a06c6e146",
+      "title": "リグレッションテストほぼ自動化したやで (^_^)v",
+      "url": "https://zenn.dev/kauche/articles/8bf74bb1e73085",
+      "description": "この記事はカウシェ Advent Calendar 2026の13日目の記事です。 カウシェでQAリードをしている亀井です。前回の記事ではAI時代のQAキャリアについて書きました。今回は「リグレッションテストほぼ自動化したやで (^_^)v」という話です。 カウシェのアプリではリグレッションテストが、今ではほぼ自動で回っています。 私がやるのは、Claude Codeへの依頼文を書いて実行することだけです。途中でやり取りをすることもほとんどなく、終わると結果を教えてくれます。 人の工数：1回あたり30分以下（体感では10分ほど） リードタイム：AIが自動で実行して、3〜4時間ほど 自動化...",
+      "publishedAt": "2026-12-13T10:28:48.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "8c3292120e48ad89e9ef7faa4753e3d2c194cc643758bf4beb1b41d34b223cbf",
+      "title": "情報漏洩の多くは「認可」の書き忘れ？ ── Azure や AWS に任せたら防げるかを調べてみた",
+      "url": "https://zenn.dev/zundamon_it/articles/forgotten-authz-azure-aws",
+      "description": "アドベントカレンダーで、気になる記事を見つけました。📰 年末年始のバイブコーディングの記事です（この後は「元の記事」と書きます）。AI に年賀状の住所録アプリを 1 人用で作ってもらい、後から複数人で使えるようにログイン機能を載せたら、ログインした人が URL の番号を書き換えるだけで、他人の宛先が見えてしまうアプリになっていた、という話です。 他人の住所が見えるので、これは情報漏洩にあたります。このアプリは、ログインしたかは確かめていたのに、「だれが、どのデータを見てよいか」は確かめていませんでした。この確かめを、認可と言います。🔐 情報漏洩の多くは、この認可の甘さから起きているのかも...",
+      "publishedAt": "2026-12-13T02:19:27.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "dc53506c7067745f210f87f448615d9d4788f81b50b2c16ca2687276c73b9641",
+      "title": "AWS試験で習ったIAM、ユーザーの登録はIdentity Centerを使うべき理由",
+      "url": "https://qiita.com/namatya/items/82c095a549cdcd99fdea?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "AWSの試験でIAMは勉強したけど、「IAM Identity Center」ってさらっと流されて終わっちゃいませんでしたか？\nIAMと何が違うの？　一緒に使っていいものなの？　私自身、ずっとモヤモヤしていました。\n今回は、IAMとIAM Identity Centerの違...",
+      "publishedAt": "2026-12-12T16:07:50.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "c9f726d260e7733f7f63fef6f35484b6a52b7cbb998cef7e979bf414471891d3",
+      "title": "クラウドが選ばれる10の理由と、それでもオンプレを選ぶ理由",
+      "url": "https://qiita.com/namatya/items/0c8ffa3c2ac3a1f4774f?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\nどうも、nama茶と申します。この記事は、システムアイアドベントカレンダー12日目の記事です。\nAWSやGoogle Cloud（GCP）などのクラウドが当たり前になった今、「なぜクラウドを選ぶのか」を言葉で説明できますか？\n自社でも、「なんで普通のサーバーを利...",
+      "publishedAt": "2026-12-11T22:09:38.000Z",
+      "feedName": "Qiita"
     }
   ]
 }
