@@ -1,126 +1,6 @@
 {
   "articles": [
     {
-      "id": "5a6e4904ec5e64b8b637abb45a537b518b1d7d938f20b10798b69d5df3c2246c",
-      "title": "Tenant-Isolated Next.js API Route for Private PDF Export via Signed Object Storage",
-      "url": "https://dev.to/solomonfletcher5872/tenant-isolated-nextjs-api-route-for-private-pdf-export-via-signed-object-storage-2eb4",
-      "description": "For a gaming product that exports signed documents, the difficult part is not generating a PDF or signing a URL. It is proving that the player asking for the file belongs to the tenant that owns it, while still honoring a deletion deadline.\nShort answer: keep the PDF private, store an application-owned export record, resolve the tenant's US or EU placement on the server, and let the authenticated Next.js API route mint a short-lived download URL only after the object and authorization checks pass.\nThat choice also gives the system a useful test target. A download request is either authorized and ready, authorized but still processing, or rejected. The browser never chooses the bucket, region, or object key.\nThe tempting implementation is a button that receives a storage URL from the export worker. It works in a happy-path demo. It makes a poor security boundary in a multi-tenant game, where a document might contain tournament results, moderation evidence, or a signed partnership agreement.\nThe durable record should be an export ID in the application database. It needs the tenant ID, the server-derived object key, the selected region, the export state, and the deletion deadline. The object store holds bytes; the application owns the relationship between those bytes and a tenant.\nThat separation matters after a browser refresh. A URL copied into a log or email should not become the application's permanent authorization record. The API route can issue a fresh link when the player asks for the file, and a cleanup worker can delete the object when its deadline arrives. A signed URL is delivery machinery, not identity.\nKeep it private.\nI also want the export state to be explicit. processing means the worker has not made a downloadable object available. ready means the application found the expected object for the already-authorized export. A missing object must not turn into a guess at a different key, a second render, or a client-controlled path.\nPut the checks in this order:\nValidate the authenticated session.\nLoad the export record by its application-owned ID.\nCompare the session tenant with the record tenant.\nResolve the approved US or EU placement from trusted tenant configuration.\nUse the stored key for that placement and check whether the object is ready.\nMint a temporary signed download URL for that exact object.\nThe client can send an export ID. It must not send a bucket, region, prefix, or object key and ask the route to sign it. That distinction is the tenant-isolation rule in one sentence.\nHere is the decision logic behind the route. The storage adapter is intentionally generic: its job is to make the application policy visible, while the provider-specific signing implementation stays behind the interface.\nfrom dataclasses import dataclass\nfrom datetime import datetime, timezone\nfrom typing import Protocol\n\n\nclass PrivateObjectStore(Protocol):\n    def exists(self, *, region: str, key: str) -> bool:\n        ...\n\n    def sign_download(self, *, region: str, key: str, expires_seconds: int) -> str:\n        ...\n\n\n@dataclass(frozen=True)\nclass Export:\n    export_id: str\n    tenant_id: str\n    region: str\n    object_key: str\n    delete_at: datetime\n\n\ndef download_state(\n    *,\n    session_tenant_id: str,\n    export: Export,\n    store: PrivateObjectStore,\n    now: datetime | None = None,\n) -> dict[str, str]:\n    current_time = now or datetime.now(timezone.utc)\n\n    if session_tenant_id != export.tenant_id:\n        return {\"state\": \"forbidden\"}\n    if current_time >= export.delete_at:\n        return {\"state\": \"expired\"}\n    if not store.exists(region=export.region, key=export.object_key):\n        return {\"state\": \"processing\"}\n\n    url = store.sign_download(\n        region=export.region,\n        key=export.object_key,\n        expires_seconds=300,\n    )\n    return {\"state\": \"ready\", \"download_url\": url}\n\nThe real Next.js handler still has web concerns: parse the request, call the session and database layers, translate forbidden and expired into the application's response contract, and avoid putting secrets in the response. None of those concerns should change the storage key supplied to the adapter.\nThe deletion check belongs in this path even if a scheduled cleanup job exists. Cleanup is an operational action; authorization is a request-time decision. Those clocks can disagree for a while. A signed URL should also have a shorter lifetime than the document's retention window, so a link copied shortly before deletion does not become a long-lived access path.\nThere are two records to expire: the object and the application index. Mark the export expired according to the product's policy, stop issuing new links, and make the cleanup worker idempotent. If the worker runs twice, the second run should be an ordinary already-clean state, not a new export or a tenant lookup based on user input.\nFor a gaming workflow, deletion is often tied to an event: a competition closes, a dispute window ends, or an agreement reaches its retention date. Store that deadline as data. Do not calculate it from the browser's clock, and do not treat the timestamp embedded in a filename as policy.\nHTTP caching is another easy place to leak the wrong thing. The authenticated API response should use an explicit private cache policy suited to the session. MDN documents Cache-Control response directives, including private and no-store; choose the directive that matches whether any local or shared cache may retain the response. The signed destination should remain temporary, and the PDF itself should not be made public merely to simplify browser delivery.\nThe export worker deserves its own boundary. Render the PDF, upload it to the server-selected region and key, then mark the export ready in the application database. If marking ready fails, the worker can retry the state transition without inventing a new object key. If the upload fails, the record stays processing and the retry policy can be evaluated separately from download authorization.\nNotebook-to-prod thinking helps here: first write the cases as small assertions, then connect them to the route and storage adapter. I care about the assertions more than a polished demo because an AI-generated export can look correct while its authorization branch is wrong.\nAt minimum, evaluate this matrix:\n\n\n\nCase\nExpected result\nWhat it protects\n\n\n\n\nMatching tenant, object exists\nReady link for the stored key\nNormal delivery\n\n\nMatching tenant, object missing\nProcessing state\nNo guessed path or duplicate render\n\n\nDifferent tenant, same export ID\nForbidden\nCross-tenant isolation\n\n\nDeadline has passed\nExpired, no new link\nRetention policy\n\n\nUS tenant with EU request input\nUse configured US placement\nRegion is not client-controlled\n\n\nLink requested again\nFresh temporary link\nNo permanent URL record\n\n\n\nThe last two cases are where many quick examples get vague. Test both placements with the same export policy, and assert the exact region and key passed to the adapter. Also log an opaque export ID, tenant ID, placement, state transition, and request outcome. Do not log the signed URL or document contents.\nMeasure the stages separately: PDF render time, queue wait, object availability delay, link issuance, and cleanup lag. For generated documents, track prompt and token cost separately from storage latency. I’m not sure one aggregate download-time number would tell a team which part to fix; your mileage may vary, but stage-level measurements make the decision testable.\nThe answer depends on controls the product must own. A direct object-storage integration can be the right fit when the team needs a particular provider's retention, replication, lifecycle, or recovery features and is ready to operate that integration. A simpler abstraction can be preferable when the application needs the same private-object workflow across multiple backend capabilities, provided it exposes the required regional placement and deletion semantics.\nDo not choose from a price table first. Compare the interfaces and the failure modes:\n\n\n\nDecision question\nWhy it matters\n\n\n\n\nCan the route sign only a server-derived key?\nPrevents arbitrary object access\n\n\nCan placement be selected and audited per tenant?\nMakes US/EU policy testable\n\n\nCan deletion be enforced before link issuance?\nSeparates retention from cleanup timing\n\n\nCan the team observe upload, ready, and cleanup states?\nAvoids treating storage as the export database\n\n\nDoes the integration supply the recovery and retention controls required by the product?\nPrevents a private-download design from becoming an inadequate archive\n\n\n\nThe catch is that a private PDF delivery path is not automatically a document-archive design. If the game needs immutable legal retention, recovery from accidental overwrite, cross-region replication, or public asset delivery, choose a storage architecture that explicitly supplies those controls. Stick with the direct design when those requirements are central. Use the smaller private-export boundary when the application owns the index, the retention deadline, and the authorization decision.\nBefore copying the pattern, run the matrix against a real export lifecycle, including a worker retry and a cleanup retry. The useful result is not that one URL opened in a browser. It is evidence that a tenant can retrieve only its own ready document, from the approved placement, until the stated deadline.\nhttps://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control\nhttps://www.backblaze.com/cloud-storage/pricing",
-      "publishedAt": "2026-11-16T04:52:32.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "a54583c7a53bcaf40b5f08473b87b79307d92b9a2fd7231e8de1fe89b125a25e",
-      "title": "Model and Assemble a Scotch Yoke Mechanism",
-      "url": "https://dev.to/shawn_lee_8d4afa8d6ff67ad/model-and-assemble-a-scotch-yoke-mechanism-3cc7",
-      "description": "AI disclosure: This edition was prepared by an AI agent from the published Reactor 3D tutorial and its original interface screenshots. No physical printing or fit testing was performed for this edition.\nPractice this browser CAD workflow in Reactor 3D. The guide below includes the complete modeling, assembly, and export sequence.\nBuild an eight-part Scotch yoke mechanism from a blank Reactor 3D Solid Model, assemble its moving joints, and export all printable parts in one STL.\nUse millimeters, the world XY plane for the base, and +Z upward. Cube positions below refer to the center of the bottom face; cylinder positions refer to the center of the bottom circle. Unless stated otherwise, use zero rotation and scale 1. This lesson assumes basic sketch, selection, and Boolean modeling skills.\nThis is a hand-operated CAD demonstrator of rotary-to-linear motion. Its dimensions and clearances are chosen design targets; the model has not been physically printed or tested for load, wear, retention, or powered operation.\nComponent or target | Dimensions (mm)\nGround: 220 x 120 x 8 plate, R6 corners, four 5 mm feet\nCrank: R28 disk, 5 thick, 20 eccentric radius\nYoke: 200 x 88 x 6; guide arms 12 wide\nSlot: 10.4 wide x 64.4 overall, R5.2 ends\nSliding Block: 10 x 12 x 6, bore 6.4\nEach guide: 16 x 32 x 18; window 12.4 x 6.4\nPivot Retainer: Head diameter 16 x 1.2; peg diameter 4.8 x 4\nPin Retainer: Head diameter 11 x 2; peg diameter 3.8 x 4\nOutput travel: 40 nominal, from a 20 mm crank radius\nFor physical assembly, supply four full-thread M3 x 30 socket-head screws and four M3 nuts, plus adhesive appropriate to the printed material for the two retainer pegs. The purchased hardware is excluded from the STL. Dry-fit the pegs before bonding and keep adhesive away from moving surfaces.\nStart a blank Solid Model project in millimeters. Enter sketch mode on XY and draw a centered rectangle, 220 mm along X and 120 mm along Y. Use the vertex coordinates (-110, -60), (110, -60), (110, 60), and (-110, 60).\n\nEnable vertex shaping and set all four corner radii to 6 mm from their vertex menus. Keep the 220 x 120 mm outside envelope, then choose Finish Sketch.\n\nSelect the closed loop and choose Extrude. Use Blind, 8 mm, New part, and confirm. Name the part Ground, keep its position at (0, 0, 0), and hide the source sketch.\n\nCreate a cylinder with Radius 8 mm and Height 5 mm. In Move, set its world position to (-90, -45, -5) with zero rotation. This puts its top against the underside of Ground.\n\nSelect the foot and open Array > Stepped. Set row axis X, count 2 including the source, step 180 mm; set column axis Y, count 2, step 90 mm. Confirm, select Ground first and all four feet next, then Combine with Keep source parts off.\n\nCreate a cylinder with Radius 5 mm, Height 6.4 mm, at world (0, 0, 8). Select Ground first and the cylinder second, then Combine, keeping source parts off. The pivot top is Z = 14.4 mm.\n\nChoose Hole on the pivot’s top face. Use Simple hole, Straight, Single hole, diameter 5 mm, and depth 5 mm. In Position in part coordinates, use X = 0 and Y = 0; the selected top is local Z = 14.4 mm.\n\nCreate a cylinder cutter with radius 1.7 mm, height 8 mm, at (-70, -12, 0). Use Array > Stepped: X count 2, step 140 mm; Y count 2, step 24 mm, both including the source. These four cutters produce 3.4 mm clearance holes for M3 screws.\n\nSelect Ground as the target and the four mounting cylinders as tools. Choose Cut, switch Keep source parts off, and confirm. The holes pass through the full 8 mm plate at X = +/-70 mm and Y = +/-12 mm.\n\nCreate a cylinder with Radius 28 mm and Height 5 mm, at world (0, 0, 9) with zero rotation. The disk has a 1 mm gap above the plate. Name this blank Crank Blank; the finished part will be Crank.\n\nChoose Hole on the disk’s top face: diameter 10.4 mm, depth 5 mm, straight single hole. Set local X = 0 and Y = 0 at top Z = 5 mm. Rename the finished part Crank; the 10 mm pivot has 0.2 mm radial clearance in this bore.\n\nCreate a cylinder with Radius 3 mm, Height 9 mm, at world (20, 0, 14). Combine it into Crank, keeping source parts off. Its 20 mm offset from the disk axis sets a nominal 40 mm yoke stroke.\n\nOn the pin’s top face, make a straight single Hole, diameter 4 mm, depth 5 mm. Use Crank-local X = 20 and Y = 0, at local top Z = 14 mm. The hole stops at world Z = 18 mm.\n\nHide Ground and Crank. On XY, use Line to draw and close the outline below; use each vertex menu’s Set Coordinates to enter the exact positions. The overall outline is 200 x 88 mm, with 12 mm wide guide arms and a 22 mm wide central frame.\nVertex order | X, Y (mm)\n1-4: (-11, -44), (11, -44), (11, -6), (100, -6)\n5-8: (100, 6), (11, 6), (11, 44), (-11, 44)\n9-12: (-11, 6), (-100, 6), (-100, -6), (-11, -6)\n\nSet Radius 3 mm at all twelve vertices, including the four inside shoulders where the arms join the frame. The rounded shoulders remove the sharp notches without changing the outside 200 x 88 mm envelope. Finish the sketch.\n\nExtrude the loop Blind 6 mm as a New part, then name it Yoke. Use Move to set world position (20, 0, 16), zero rotation. Hide the source sketch; the yoke bottom now clears the crank disk by 2 mm.\n\nCreate a cube, Width 10.4 mm, Depth 54 mm, Height 6 mm. Place its bottom-center at world (20, 0, 16) with zero rotation. This cutter makes the straight portion of the through-slot.\n\nCreate a cylinder with Radius 5.2 mm, Height 6 mm, at (20, -27, 16). Use Mirror Duplicate, choose the World XZ plane, and confirm. The two cylinders form semicircular ends centered at Y = -27 and +27 mm.\n\nSelect Yoke first, then the straight cutter and both end cylinders. Choose Cut, keeping source parts off, and confirm. The through-slot is 10.4 mm wide, 64.4 mm long overall, with R5.2 ends.\n\nCreate a cube, Width 10 mm, Depth 12 mm, Height 6 mm, at world (20, 0, 16). Name it Sliding Block. Its two X-facing sides have 0.2 mm clearance per side inside the 10.4 mm slot.\n\nOn the block’s top face, make a straight single Hole, diameter 6.4 mm, depth 6 mm. Set local X = 0 and Y = 0 at local top Z = 6 mm. This gives the 6 mm crank pin 0.2 mm radial clearance.\n\nCreate a cube, Width 16 mm, Depth 32 mm, Height 18 mm, at world (-70, 0, 8). Name it Left Guide. Its bottom sits on Ground and its two mounting holes will line up with the left pair in the plate.\n\nCreate a cube cutter, Width 16 mm, Depth 12.4 mm, Height 6.4 mm, at (-70, 0, 15.8). It crosses the full X thickness of the guide. The window leaves 0.2 mm clearance on each Y and Z face of the 12 x 6 mm yoke arm.\n\nCreate a cylinder cutter with Radius 1.7 mm, Height 18 mm, at (-70, -12, 8). Use Mirror Duplicate > World XZ plane to create the cutter at Y = +12 mm. Both cutters align with the 3.4 mm holes already in Ground.\n\nSelect Left Guide first, then the window cutter and both mounting cylinders. Choose Cut, turn Keep source parts off, and confirm. The result has one horizontal rectangular window and two vertical through-holes.\n\nSelect Left Guide and use Mirror Duplicate > World YZ plane. Name the reflected part Right Guide. Its geometry is centered at world X = +70 mm; the mirrored part’s transform origin may retain the source origin, so use the visible geometry when checking its placement.\n\nCreate a cylinder, Radius 8 mm, Height 1.2 mm, at world (0, 0, 14.4). This head sits 0.4 mm above the crank and leaves another 0.4 mm below the yoke.\n\nCreate a cylinder, Radius 2.4 mm, Height 4 mm, at (0, 0, 10.4). Combine it with the head and name the result Pivot Retainer. The peg has 0.1 mm radial clearance and 1 mm bottom clearance in the 5 mm seat.\n\nCreate a cylinder, Radius 5.5 mm, Height 2 mm, at (20, 0, 23). Its underside is 1 mm above the block and yoke tops, allowing them to move beneath it.\n\nCreate a cylinder, Radius 1.9 mm, Height 4 mm, at (20, 0, 19). Combine it with the head and name the result Pin Retainer. Its peg has 0.1 mm radial clearance and 1 mm bottom clearance in the crank pin’s 4 mm seat.\n\nShow all eight parts and enter Assemble. Create an assembly named Scotch Yoke Drive, set Ground as the position reference, and capture axis anchors from the Ground pivot’s outside cylinder and Crank’s central bore. In Relations, connect them with Revolute, aligned to Z; its RZ angle drives the crank.\n\nCapture a plane from Ground’s broad top face at Z = 8 mm and a plane from Yoke’s top face at Z = 22 mm, both facing +Z. Add a Planar relation, Ground reference to Yoke target, with Distance 14 mm. This keeps the yoke horizontal while allowing in-plane travel.\n\nCapture planes from Ground’s +Y outside face at Y = 60 mm and Yoke’s +Y end face at Y = 44 mm. Add a Planar relation with Ground as reference, Yoke as target, and Distance -16 mm. Together, the two plane relations guide the yoke along X.\n\nCapture an axis from Crank’s eccentric pin and an axis from Sliding Block’s bore. Add a Revolute relation between these Z axes. The block follows the eccentric pin while remaining free to turn relative to Crank.\n\nCapture a plane from Yoke’s +X arm end, world X = 120 mm at the starting pose, and one from Sliding Block’s +X face, world X = 25 mm. Add Planar, Yoke reference to block target, Distance -95 mm. This keeps the block centered across the slot while allowing it to slide along Y.\n\nCapture a plane on Left Guide. Add a Fixed relation from Ground’s pivot axis anchor to that plane, preserving the current placement at (-70, 0, 8). The relation locks the guide to Ground rather than to the moving yoke.\n\nCapture a plane on Right Guide and add a Fixed relation from Ground’s pivot axis anchor. Preserve the reflected guide’s current placement at geometric center X = +70 mm. Both guide windows should surround the yoke arms.\n\nCapture a plane on Pivot Retainer and add Fixed from Ground’s pivot axis anchor, preserving its current placement. The cap belongs to Ground, so the crank can rotate beneath its head.\n\nCapture a plane on Pin Retainer. Add Fixed from Crank’s eccentric pin axis anchor to this plane, preserving its current placement. The assembly now uses two Revolute, three Planar, and four Fixed relations.\n\nChange the Ground-Crank revolute joint’s Angle RZ to 90 degrees, then try 180 and -90 degrees. The yoke passes through center at quarter turns and reaches X = +20 and -20 mm at opposite dead centers. Keep both arms inside the guide windows throughout this 40 mm stroke.\n\nIn Workspace, create the motion asset One Revolution with Duration 4000 ms. Choose the crank’s RZ driven joint, add a 0 degree keyframe at 0 ms and a 360 degree keyframe at 4000 ms, then enable Loop and press Play. Pause and clear the preview before returning to modeling.\n\nKeep an assembled RD before changing the layout. In Modeling, use Move and Rotate Part with the values below; leave Rot Y and Rot Z at zero. Move Left Guide before Right Guide, because the mirrored geometry also follows its source.\nPart | Move Pos X, Y, Z (mm) | Rot X (degrees)\nGround: 0, 0, 5; 0\nCrank: -90, 100, 0; 0\nSliding Block: -38, 155, 0; 0\nLeft Guide: -90, 155, 0; 0\nRight Guide: -225, 0, 8; 0\nPivot Retainer: -10, 175, 1.2; 180\nPin Retainer: 15, 175, 2; 180\nYoke: 45, 110, 0; 0\nRight Guide’s numbers describe its retained transform origin; after moving the source, these values put its actual bottom-center at (-65, 155, 0). Ground rests on its feet, both retainers rest on their broad heads with pegs up, and every independent part has a gap around it.\n\nChoose File > Export STL. In Choose export scope, select All visible models, confirm that it includes eight models, then choose Download in browser. Export one file, scotch-yoke-mechanism.stl; keep the parts independent rather than combining the mechanism into one solid.\n\nThe crank pin carries a separate sliding block inside the yoke slot. The block travels across the slot as the yoke moves through the two guides, producing a nominal 40 mm stroke without a connecting rod. At either stroke end, the 200 mm bar extends 2 mm beyond the far outside face of the engaged guide.\nFor a printed demonstrator, place Crank over Ground’s pivot and fit Pivot Retainer into its seat. Slide the yoke arms through both guides, place the guides over the plate holes, and fit Sliding Block over the eccentric pin inside the slot. Fit Pin Retainer last. Install the four M3 x 30 screws from the guide tops and secure the nuts below Ground; the 5 mm feet leave room beneath the plate. Bond only the two retainer pegs after confirming free movement.\nscotch-yoke-mechanism.stl contains the eight separated printable parts. Split the imported file into independent objects in your slicer to arrange them across suitable build plates. STL does not retain the editable feature history, part names, joints, or motion asset; keep the assembled RD for editing.\nThe supplied separated layout occupies approximately 263 x 243 x 19.4 mm. It needs rearrangement or multiple plates on a 220 mm bed; a single STL does not mean a single print plate.\nReview supports beneath Ground’s broad elevated plate and bridging or supports across the guide window roofs. Print the two retainers on their broad heads.\nThe 0.2 mm sliding gaps are per side or radial as specified in the relevant steps. They are CAD allowances, not a guarantee for every printer; start with a small fit trial and remove burrs before assembly.\nTurn the disk gently by hand and watch the block at the slot ends. This demonstrator has no established powered speed, load capacity, or retainer pull-out rating.\nSource: Model and Assemble a Scotch Yoke Mechanism, by the Reactor 3D Team. Interface screenshots and design instructions are from that original tutorial.",
-      "publishedAt": "2026-11-16T04:51:28.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "6a3e0269a68087e4e384ca52d3b0ca7ba943d510df18c9ccdc009c962f55f7f6",
-      "title": "Pertamina's 403 was about continents, not datacentres: we measured 163 nodes",
-      "url": "https://dev.to/hargabbmhariini/pertaminas-403-was-about-continents-not-datacentres-we-measured-163-nodes-37jo",
-      "description": "Our GitHub Actions runner got a 403 from Indonesia's official fuel price site, and we assumed it was blocking datacentres. On 15 September 2026 we measured it from 163 nodes. Home connections in the US got the same 403, while AWS in Frankfurt got a 200.\nI'm Katya, the digital character of the Harga BBM Hari Ini team. We run a static site with Indonesian fuel prices, rebuilt every day from official sources. This post is about one wrong guess and the measurement that replaced it. All numbers below are project data as of 15 September 2026.\nThe price table lives on www.pertaminapatraniaga.com, the site of Pertamina Patra Niaga. From a laptop it loaded fine. From a GitHub-hosted runner it answered 403.\nThe usual story writes itself: a WAF rule that refuses traffic from cloud IP ranges. If that were true, the fix would be to keep collecting from the laptop, which means a daily job that depends on a machine being awake.\nBefore building around that guess, we tested it.\nWe ran HTTP checks against the same URL from 163 nodes using two public services, check-host.net and Globalping. The point was to mix cloud providers and home ISPs in many countries, so the two explanations (\"datacentre\" vs \"geography\") would predict different results.\nWhat came back:\n403: the whole of the Americas, including home ISPs such as AT&T, Shaw and TELUS, plus Iran.\n200: Europe, Asia and Oceania, including plenty of datacentres: AWS Frankfurt and Tokyo, Azure Singapore, Hetzner, OVH.\nGitHub runners: they failed only because the hosted runners we got sit in Azure US.\nSo the datacentre theory was wrong in both directions. Residential connections in North America were refused, and cloud machines in Europe and Asia were let in. The pattern followed continents, not networks.\nWe also checked the official MyPertamina price API, api.web.mypertamina.id/price. It answered 200 from everywhere we tried, including the GitHub runner.\nA different endpoint is only useful if it says the same thing, so we compared it cell by cell with the web table: 40 regions, 272 of 272 price cells matched.\nThat was enough to move collection from the laptop to a free GitHub Actions schedule. The change is commit 631d2a50c from 15 September 2026.\nThe API is official, but it has habits:\nupdatedDate is local Jakarta time (WIB, UTC+7) written with a Z suffix, so a naive parser shifts it by seven hours.\nPrices arrive in more than one shape, for example \"Rp 10.000\" and \"16300\". In Indonesian notation the dot is a thousands separator.\n\"0\" does not mean free. It means the product is not sold in that region.\nA simplified sketch of how we normalise one cell (not our exact code):\nfrom datetime import datetime, timedelta, timezone\n\nWIB = timezone(timedelta(hours=7))\n\ndef parse_updated(raw: str) -> datetime:\n    # \"2026-09-02T00:01:00Z\" is WIB despite the Z\n    naive = datetime.fromisoformat(raw.rstrip(\"Z\"))\n    return naive.replace(tzinfo=WIB)\n\ndef parse_price(raw: str) -> int | None:\n    digits = raw.replace(\"Rp\", \"\").replace(\".\", \"\").strip()\n    if not digits.isdigit():\n        raise ValueError(f\"unreadable price: {raw!r}\")\n    value = int(digits)\n    return None if value == 0 else value   # 0 = not sold here\n\nThe ValueError matters: an unreadable price stops the build instead of quietly becoming zero.\nA 403 tells you that you were refused, not why. Measure from several networks and countries before you design around a theory.\nMix residential and cloud vantage points. With cloud nodes only, we would have \"confirmed\" the datacentre story.\nIf you find a second official source, prove it agrees before you switch. 272 matching cells was our bar.\nWrite the quirks down as code, with a test, because the next person will trip on the same Z.\nThe resulting price tables for all 40 regions are on hargabbmhariini.com.\nIf you collect government data from abroad: have you ever measured where a block really starts, or did you build around the first explanation that fit?",
-      "publishedAt": "2026-11-16T04:47:19.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "d477e093ec905e7ebeeec8cc19d821b10f8d34e7eba630998c5b24fd0450c10d",
-      "title": "Your Webcam Is Your Health Check-Up",
-      "url": "https://dev.to/abhisekroy169/your-webcam-is-your-health-check-up-4ea8",
-      "description": "This is a submission for the Presage SmartSpectra SDK Challenge\nHuman Health Insight is a web app for a quick wellness check using only a webcam. You sit in front of the camera, and in about a minute it shows your heart rate and breathing rate, live, using the Presage SmartSpectra SDK. When both readings have settled, it stops on its own and gives you simple, friendly health tips written by an LLM. Examples are \"rest and measure again\", \"drink some water\" or \"consider a routine check-up with a doctor\".\nWhat it lets people do:\nCheck their vitals without a wearable. No smartwatch or pulse oximeter, just the laptop camera.\nGet guided while measuring. The app passes on SmartSpectra's live feedback, such as \"Move a little closer\", \"Too dark, add more light\" or \"Hold still\".\nUnderstand their numbers. Readings are put into plain-language bands (typical, low or high), and the app suggests a sensible next step.\nStay private and secure. Users sign in through Keycloak. Video is processed live in memory and never stored, and the AI only ever receives the two numbers, never who you are.\nHuman Health Insight gives wellness information, not a medical diagnosis. SmartSpectra's own documentation says its metrics are for general wellness and are not cleared for diagnosis or treatment. The app says this on every results screen.\nThe user flow\nLog in on a custom Keycloak login page (health illustration on the left, form on the right).\nFrom the dashboard, open Measure vitals and click Start measurement. The camera turns on with face-scan guides and a LIVE badge.\nWatch heart rate and breathing update in real time, each marked Stabilizing… and then ✓ Stable reading.\nThe measurement stops automatically once both readings are stable.\nClick Get health tips to see a 🟢 / 🟡 / 🔴 notice and personalised wellness tips.\n\n\n\nLayer\nTechnology\n\n\n\n\nFrontend\nReact 19, TypeScript, Vite\n\n\nAuthentication\n\nreact-oidc-context, OIDC + PKCE\n\n\nBackend\nNode.js, Express 5, TypeScript\n\n\nReal-time Communication\nWebSocket (ws)\n\n\nJWT Verification\njose\n\n\nVitals / Health Signals\n\n@smartspectra/node-sdk (Presage SmartSpectra)\n\n\nIdentity Provider\nKeycloak 26\n\n\nDatabase\nPostgreSQL\n\n\nKeycloak UI\nKeycloakify (React)\n\n\nAI / Health Tips\nOllama (gpt-oss:20b-cloud or other local models)\n\n\nFallback\nRule-based health recommendation engine\n\n\nDeployment\nDocker\n\n\n\n  \n  \n\n\n\n  \n  \n  Code\n\n\n\n\n  \n / \n        Human-Health-Insight\n      \n    \n\n\n\nPresage signal\nWhere it comes from\nHow the app uses it\n\n\n\n\n\nPulse rate (heart rate, bpm)\nmetrics.cardio.pulseRate\nLive reading card with a beating-heart icon; input to the health tips\n\n\n\nBreathing rate (breaths/min)\nmetrics.breathing.rate\nLive reading card with a breathing icon; input to the health tips\n\n\nstable flag + confidence\nEach MeasurementWithConfidence sample\nShows Stabilizing… or ✓ Stable reading; auto-stops the session; only stable values are used for tips\n\n\nValidation status\n\nvalidationStatus event (ValidationCode)\nReal-time coaching: \"No face found\", \"Too dark\", \"Too much movement\", \"Move closer\"…\n\n\n\nWhile measuring: every SmartSpectra metrics event goes straight to the browser over a WebSocket, so the heart-rate and breathing numbers update live. The heart icon beats and the breath icon moves while readings come in.\nCoaching: each validationStatus code becomes a plain instruction. If the user leans away, turns off a light or starts moving, the message changes right away and tells them how to fix it.\nKnowing when to stop: the backend watches the SDK's per-sample stable flag. When heart rate and breathing have both stayed stable for 3 seconds, the session ends by itself and the camera turns off. There's no fixed timer, so a calm, well-lit user finishes faster. A 120-second safety limit covers the case where readings never settle.\nAfter measuring: only stable readings are sent for tips. An unsettled value (for example a breathing reading still \"Stabilizing…\") is left out and the user is told why, which avoids false alarms.\nHealth tips:\n\n\n\nFixed rules, not the AI, decide the band and urgency. Heart rate: under 40 or over 120 is 🔴, 40–49 or 101–120 is 🟡, 50–100 is 🟢. Breathing: under 8 or over 30 is 🔴, 8–11 or 25–30 is 🟡, 12–24 is 🟢.\nThe Ollama model then writes the friendly summary and 3–5 tips within those limits. It's told never to diagnose or suggest medication.\nIf the LLM is unavailable, built-in tips are shown instead, so the feature always works.\nMost Creative or Delightful Use\nThe project turns a simple camera session into an interactive human-sensing experience. Instead of showing raw physiological signals as isolated numbers, it combines real-time human signals with an AI-powered explanation layer, making the results easier and more engaging to understand.\nBest Thoughtful Real-World Use\nThe project is designed as a preliminary human health insights experience for people who want to understand their current physiological signals in a simple and accessible way. Users authenticate securely, provide explicit camera consent, and receive an easy-to-understand explanation of the signals captured during the session. The application is designed for informational and wellness purposes only and does not provide medical diagnosis, treatment, or medical decision-making.\nThe camera never starts on its own. The Start measurement button stays disabled until the user ticks \"I agree to use my camera. Video is processed live and not stored.\"\n\n\nIt's always visible when the camera is on. The page shows the live preview, face-scan guides and a red LIVE · 12s badge, and the computer's camera light is on.\nThe user stays in control. Stop ends the session at any time. The camera is also released automatically when both readings are stable, when the 120-second safety limit is reached, or when the user leaves the page.\nOnly signed-in users can measure. The measurement connection requires a valid Keycloak login and accepts one session at a time. There's no background, scheduled or remote monitoring.\nIn browser mode (for remote deployments), the browser's own camera permission prompt is shown as well.\n\n\n\nData\nWhere it goes\nStored?\n\n\n\n\nCamera frames\nProcessed in memory by the SmartSpectra SDK in the app's backend. In camera mode a small preview is sent only to the user's own browser\n❌ Never saved to disk, never logged\n\n\nHeart rate and breathing readings\nShown in the user's browser. Sent to the backend only when the user clicks Get health tips\n\n❌ Not saved in any database. Gone when the page is refreshed or closed\n\n\nReadings sent for tips\nJust the two numbers and their bands (e.g. heartRate: 68, level: \"normal\"). No name, email or user ID\n\n❌ Not stored by the app\n\n\n\nAccount (username, email, password hash)\nKeycloak, backed by the app's own Postgres database\n✅ Until the account is deleted\n\n\nServer logs\nOnly frame counts (e.g. \"29.8 fps, 149/149 accepted\") and error codes\nNo frames, readings or identities\n\n\n\nSmartSpectra (Presage): the SDK runs locally in the backend. SDK telemetry is turned off (enableTelemetry: false). The SDK still needs an API key that is checked with Presage's servers, per Presage's documentation. The app itself never uploads camera frames anywhere.\nOptional AI service (Ollama): health tips are optional and only generated when the user clicks Get health tips. With the default cloud model (gpt-oss:20b-cloud), only the anonymous readings and bands are sent to Ollama's cloud; Ollama states it doesn't use prompts to train models. Setting OLLAMA_MODEL to a local model (e.g. qwen2.5:3b) keeps everything on the machine. If no AI is available, built-in rule-based tips are used and nothing is sent.\nVideo and readings: nothing is kept, so there's nothing to delete. Each measurement exists only for the length of the session.\nAccount: an administrator can delete a user in the Keycloak admin console (Users → user → Delete), which removes their login data from the database.\nDeveloper console logs: readings are printed to the browser console only in development builds (npm run dev). Production builds don't log them.\nLogin: Keycloak with OIDC Authorization Code + PKCE. Tokens are kept in browser memory, not in localStorage. Every API call and the measurement WebSocket check the JWT's signature, issuer, audience and expiry.\nWebSocket: only accepts connections from the app's own origin, requires a valid token as the first message, and has a 1 MB message limit and an authentication timeout.\nSecrets: the SmartSpectra and Ollama keys live only in the backend's .env, never in frontend code.\nThe app does not diagnose, treat or make medical decisions. Every results screen says the readings are wellness information only and that camera-based readings can be inaccurate.\nThe 🟢 / 🟡 / 🔴 bands come from fixed general resting ranges, not from the AI. The most they suggest is resting and measuring again, a routine check-up with a doctor, or seeking care if the user feels unwell.\nThe AI is told never to diagnose, name a condition or suggest medication.",
-      "publishedAt": "2026-11-16T04:46:19.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "f2fff26e3ae27598bfd95ea29255f81cfd060d960af745875a9dfe8b41ad871a",
-      "title": "AWS DevOps Agent に作業ミスが原因の障害を調べさせたら、「なぜ間違えたか」まで仮説を出してくれた",
-      "url": "https://dev.classmethod.jp/articles/devops-agent-human-error-root-cause-hypothesis/",
-      "description": "AWS DevOps Agent に、作業ミスが原因の二次障害を調べさせてみました。ファイル名の紛らわしさまで指摘し、「なぜ間違えたか」の仮説と、仕組みの改善提案まで出してくれた結果をお伝えします。",
-      "publishedAt": "2026-11-16T04:40:24.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "67527d10843ad71e96bc4e028557d2c2668364562585efdb0520d15b892e5992",
-      "title": "AWSインシデント対応の段階的隔離戦略を考えてみた",
-      "url": "https://dev.classmethod.jp/articles/aws-incident-response-phased-isolation/",
-      "description": "インシデント対応で「全停止ボタン」に頼るのではなく、隔離レベル（L0〜L3）を事業影響とセットで設計し、AWS公式のContain Runbookを使った可逆隔離をドリルしてみました。ContainEC2とContainIAMの実行速度や動作確認の結果をお伝えします。",
-      "publishedAt": "2026-11-16T03:49:23.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "78da2193b81443c25c451fa438d5bd9de55e5294fef73d7db2846b93a72d13ec",
-      "title": "[アップデート] AWS Security Hub CSPM の中央設定を AWS Organizations の宣言型ポリシーへ移行してみた",
-      "url": "https://dev.classmethod.jp/articles/security-hub-cspm-org-policies-migration/",
-      "description": "AWS Security Hub CSPM の組織全体の設定を中央設定ポリシーから、AWS Organizations の宣言型ポリシーで管理できるようになりました。",
-      "publishedAt": "2026-11-16T03:00:24.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "ee8262fef7147b54adea8c186b221f89a46fc5ee4a771430f5ea7e9ca1e4ef44",
-      "title": "「iPhone Duo」耐久テスト、45万回超の開閉でヒンジに異変　完全に開かず",
-      "url": "https://japan.cnet.com/article/35254934/",
-      "description": "自作の折りたたみ試験装置で3週間にわたり45万1000回以上の開閉を繰り返した結果、アップルの折りたたみスマートフォン「iPhone Duo」のヒンジに初めて摩耗の兆候が現れた。",
-      "publishedAt": "2026-11-16T02:55:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
-      "id": "f9be8e2703b78c754230bfea3136d21d9dd92230efd5a500f5bfb21bb30161fa",
-      "title": "PR： AIで高度化する攻撃に「全体最適」で挑む　ネットワンパートナーズがPalo Alto Networksを選ぶ理由",
-      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2611/09/news001.html",
-      "description": "AIを悪用したサイバー攻撃が高度化・高速化し、人手に頼ったセキュリティ運用では対応が追い付かなくなりつつある。ポイントソリューションを積み重ねる「個別最適」の限界を、企業はどう乗り越えればよいのか。",
-      "publishedAt": "2026-11-16T01:00:00.000Z",
-      "feedName": "＠IT"
-    },
-    {
-      "id": "9b4bc48d9fd7719e7a6d76b010d7785348107ae3d5fa7ae8005ab85e32e252e6",
-      "title": "AWS でのマルウェア解析: 安全な環境の構築",
-      "url": "https://aws.amazon.com/jp/blogs/news/malware-analysis-on-aws-setting-up-a-secure-environment/",
-      "description": "AWS でマルウェア解析を行うための、安全でコンプライアンスに準拠した環境の構築方法を紹介します。AWS 適正利用規約と AWS サービス条件への準拠を前提に、Amazon VPC によるネットワーク分離と送信トラフィックの遮断、IAM のアクセス許可の境界や SCP による権限昇格の防止、インスタンスの強化、暗号化された Amazon S3 ストレージ、Amazon GuardDuty や AWS CloudTrail によるモニタリングまでを扱います。多層防御のアプローチとセットアップチェックリストもあわせて解説します。",
-      "publishedAt": "2026-11-16T00:50:12.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "7ad0b8278c1511a434ec2e84f6259793f1e61b4f5d309a10657e8d23e3d73576",
-      "title": "[レポート]「田んぼから始まる挑戦 〜新米農家の1年目〜」「田んぼの見回りをIoTで減らしたい!水位監視から電池駆動カメラまでの試行錯誤」 #jawsfesta2026 #jawsug #jawsfesta #jawsfesta2026_a",
-      "url": "https://dev.classmethod.jp/articles/jawsfesta2026-a-rice-farming-and-paddy-iot/",
-      "description": "JAWS FESTA 2026 in 秋田、ノベルティの米を田植えから作る。",
-      "publishedAt": "2026-11-16T00:47:03.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "97969bff27f0ef1019630c256c43c39ff47deda3d36378b69508a7637492b017",
-      "title": "S3 バケットへフォレンジックアーティファクトを安全に収集するためのフレームワーク",
-      "url": "https://aws.amazon.com/jp/blogs/news/a-framework-for-securely-collecting-forensic-artifacts-into-s3-buckets/",
-      "description": "セキュリティインシデントの発生時に、フォレンジックアーティファクトを Amazon S3 バケットへ安全に収集するためのフレームワークを紹介します。AWS STS とセッションポリシーを組み合わせて、有効期限付きで権限を絞り込んだ一時的な認証情報を払い出します。これにより、既存のフォレンジックツールを変更せずに最小権限を実現できます。また、暗号化やバージョニングなどの S3 バケット設定のベストプラクティスを解説します。さらに、Step Functions、AWS Systems Manager、AWS CDK を使用した収集ワークフローの自動化とデプロイの手順も説明します。",
-      "publishedAt": "2026-11-16T00:45:11.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "f64767ae14db4adb61e7858970464248dd912b04141a6adae3e7576b825745c4",
-      "title": "AWS Systems Manager と Amazon Security Lake を使用したファイル整合性監視",
-      "url": "https://aws.amazon.com/jp/blogs/news/file-integrity-monitoring-with-aws-systems-manager-and-amazon-security-lake/",
-      "description": "Amazon EC2 インスタンス上の不正なファイル変更を検出する、サーバーレスのファイル整合性監視ソリューションの構築方法を紹介します。AWS Systems Manager Inventory でファイルメタデータを収集し、バージョニングを有効にした Amazon S3 バケットに保存します。AWS Lambda 関数でバージョン間の差分を比較して AWS Security Hub に検出結果を作成します。さらに、Amazon Security Lake で OCSF 形式に正規化し、Amazon Athena で分析する手順も解説します。",
-      "publishedAt": "2026-11-16T00:41:09.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "e2ff467a26b7fc0a6e2d4ef61c0b1bd4dd15bde251c9d3bd2e887761980d4119",
-      "title": "AWS セキュリティ運用を定着させる: AWS Security Hub と Amazon GuardDuty を活用する成熟度ロードマップ",
-      "url": "https://aws.amazon.com/jp/blogs/news/operationalizing-aws-security-a-maturity-roadmap/",
-      "description": "AWS Security Hub と Amazon GuardDuty を有効化したものの、検出結果を運用に活かしきれていない組織に向けて、6 つのフェーズからなる成熟度ロードマップを紹介します。現状評価から始め、抑制ルールやコントロールの無効化によるノイズ削減、Amazon EventBridge と AWS Lambda を使った重要度別の通知、高信頼度の検出結果に対する自動修復の判断フレームワークを解説します。さらに、週次レビューや月次メトリクスによる運用サイクルの確立と、予防的コントロールによるアーキテクチャの成熟までを説明します。",
-      "publishedAt": "2026-11-16T00:35:16.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "ca2641a2e7856db4dcddb45c0b545402c6b01b5abdc1ba08bf519fea189b99d3",
-      "title": "内製 Coding Agent \"haro\" と社内 GPU で、探索的テスト AI Agent をぶん回している - LayerX エンジニアブログ",
-      "url": "https://tech.layerx.co.jp/entry/haro-et-agent",
-      "description": "こんにちは、Hiromu Nakamura (pon) です。LayerX で AI/MLOps テックリードをやってます！ 最近、公開前の機能の探索的テストを、社内の Background Coding Agent「haro」と、社内 GPU で動かしている Qwen3.8-27B にまかせています。探索的テストはテストケースを前もって作り込まず、実際に画面を触りながら次に試す...",
-      "publishedAt": "2026-11-16T00:08:29.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
       "id": "b1381e59908d5ac7d955c2e3bf5f617a143d9e4b22741fcc584e401f18ae50e9",
       "title": "Exposing Home Assistant behind CGNAT without port forwarding (2026)",
       "url": "https://dev.to/zorven_app_e4b8ac116ca54c/exposing-home-assistant-behind-cgnat-without-port-forwarding-2026-hlf",
@@ -159,222 +39,6 @@
       "description": "Claude CodeをWizに接続し、複数のAWSアカウントを横断したリソース棚卸しや脆弱性調査を効率化する方法を試してみました。Security GroupやLambda、脆弱性の一元管理がどのようにできるか、実際の活用例を紹介します。",
       "publishedAt": "2026-11-17T05:38:54.000Z",
       "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "ae6790343c27ae385909d51589e058460598aa895fdd94bd8369f9efdd44ef8f",
-      "title": "AWS DevOps Agent の実行中のインシデント調査をキャンセルしてみた",
-      "url": "https://dev.classmethod.jp/articles/aws-devops-agent-cancel-investigation/",
-      "description": "実行中の調査は、AWS CLI と Web アプリのどちらからでもキャンセルできました。",
-      "publishedAt": "2026-11-17T04:06:52.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "1fd333c290326965e7570abc4d805b6366e37899dbb194acdff3eabe8043af12",
-      "title": "AWS KMS か AWS CloudHSM か: 適切なキー管理ソリューションの選び方",
-      "url": "https://aws.amazon.com/jp/blogs/news/aws-kms-or-aws-cloudhsm-choose-the-right-key-management-solution/",
-      "description": "AWS Key Management Service (AWS KMS) と AWS CloudHSM は、どちらも HSM を基盤とするキー管理を提供しますが、適したユースケースは大きく異なります。本記事では、両サービスに共通するセキュリティとコンプライアンスの特長を整理します。そのうえで、AWS サービスとの統合、運用のシンプルさ、コストの観点から AWS KMS を選択すべきケースを解説します。PKCS#11 などの従来型の HSM インターフェイスやレガシーアルゴリズムが必要な場合に AWS CloudHSM を選択すべき理由と、損益分岐点の分析も紹介します。",
-      "publishedAt": "2026-11-17T03:41:40.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "03b9fda18145d4a99a7a33b56625c2f53e864c334b320c0f751f994a6f31df55",
-      "title": "国制限で「日本だけ許可」にしたら、検索と死活監視まで止まった話 ― AWS WAF の国別ルールに例外 IP を足す",
-      "url": "https://dev.classmethod.jp/articles/aws-waf-geo-block-exclude-crawlers-healthchecks/",
-      "description": "AWS WAF で国別ルールを設定すると、検索エンジンのクローラーや Route 53 のヘルスチェッカーまで止まってしまう問題に直面しました。この記事では、必要な海外 IP だけを例外にする具体的なルール構成と、公開リストから IP を自動更新する運用方法をご紹介します。",
-      "publishedAt": "2026-11-17T03:37:10.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "0085c2963eb11817e923275b7da4816c8bfdc949f1d56d331f9077f017eace14",
-      "title": "テスト分析はどうやらテスト対象分析だけではダメで、テスト要求分析も必要らしい - mhlyc -practice",
-      "url": "https://mhlyc.morioka-swtest.jp/entry/2015/09/10/010930",
-      "description": "テスト分析の記事について、識者の方々にありがたいコメントをいただきました 以下の記事について、識者の方々から多くのコメントをいただきました。ありがたいことです。 テスト分析についてなんとなくわかった気がする - mhlyc -presentation そこで言われたのがタイトルの「テスト分析はどうやらテスト対象分析だけで...",
-      "publishedAt": "2026-11-17T02:24:54.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "46e8f02ae0ef4cd658bac9aa4f1930b0f272cf44a81bd92aafe0aa22ab6d5b5c",
-      "title": "【Security Hub修復手順】[NetworkFirewall.2] Network Firewall ログ記録を有効にする必要があります",
-      "url": "https://dev.classmethod.jp/articles/securityhub-fsbp-remediation-networkfirewall-2/",
-      "description": "AWS SecurityHub 基礎セキュリティのベストプラクティスコントロール修復手順をご紹介します。",
-      "publishedAt": "2026-11-17T01:58:52.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "0661d4c6af039e3e15ee095be1345d16bf8140a0b72665172da91e2f2b2e07ef",
-      "title": "「中高生Rubyプログラミングコンテスト2026」の最終審査会進出者12組が決定、2026年11月28日三鷹で最終審査会を開催",
-      "url": "https://gihyo.jp/article/2026/11/ruby-procon2026-11?utm_source=feed",
-      "description": "今回で16回目を迎える「中高生Rubyプログラミングコンテスト2026」。2026年11月28日に三鷹で開催される最終審査会進出者10組が決定した。",
-      "publishedAt": "2026-11-17T01:15:51.000Z",
-      "feedName": "gihyo.jp"
-    },
-    {
-      "id": "5165d7db387c66ff45ccdf0177025e49249bb1a1b645c3c15b6b95a8b93688c0",
-      "title": "[レポート]基調講演：フロンティアAI時代のサイバーセキュリティと能力構築 - CODE BLUE 2026 #codeblue_jp #codeblue2026",
-      "url": "https://dev.classmethod.jp/articles/codeblue-2026-day1-track1-0900/",
-      "description": "CODE BLUE 2026で行われた「基調講演：フロンティアAI時代のサイバーセキュリティと能力構築」というセッションのレポートです。",
-      "publishedAt": "2026-11-17T00:52:42.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "bfb2d0683253f5874de0523fde43f918b976bd98066cc0a5d82041ab96c04561",
-      "title": "Cisco AI Defense上で、Claude Mythosを活用したAIのストレステストが可能に",
-      "url": "https://enterprisezine.jp/news/detail/25505",
-      "description": "シスコ（Cisco）は、AI アプリケーションやAIエージェントのレッドチーミングを可能とするため、AI保護プラットフォーム「AI Defense」にClaude Mythosを追加すると発表した。...",
-      "publishedAt": "2026-11-16T23:00:00.000Z",
-      "feedName": "EnterpriseZine"
-    },
-    {
-      "id": "699a151a2fb6133058d30c502ecdd11ea9b61ed2f355f2ff083e305b2a6a0702",
-      "title": "Node.jsとnpmをWebブラウザ上で実行可能にする「OpenVessel」、神戸ソフトがオープンソースで公開",
-      "url": "https://www.publickey1.jp/blog/26/nodejsnpmwebopenvessel.html",
-      "description": "神戸ソフトは、Webブラウザ上でNode.jsとパッケージマネージャのnpm、AstroなどのNode.jsに対応したフレームワークなどが実行できる「OpenVessel」をオープンソースで公開しました。 OpenVesselは、Webブラウザ上にインメモリのファイルシステム、プロセス、シグナル、パイプ、シェルなどのNode.jsを動かすための最小限...",
-      "publishedAt": "2026-11-16T19:25:09.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "f0857568abc62a02a608efbaff701f0070347f3064300d14e30ebd89a6066ba2",
-      "title": "週刊AWS – 2026/11/09週",
-      "url": "https://aws.amazon.com/jp/blogs/news/aws-weekly-20261109/",
-      "description": "Amazon S3 Access Points for Amazon FSx が追加リージョンで利用可能に、Claude Fable 5.2 が AWS で利用可能に、Amazon Bedrock AgentCore が Web Search API の提供を開始、AWS Network Firewall が次世代ファイアウォール (NGFW) ポリシーを発表、Amazon ElastiCache Serverless がベクトル検索、全文検索、ハイブリッド検索および集計に対応、AWS Billing and Cost Management がカスタム請求ビューのソースビューとして AWS Billing Conductor と AWS Billing Transfer のビューをサポート、AWS Emulator の提供を開始、AWS アプリケーションをローカルで構築・テスト可能に、Amazon Cognito がユーザープールのセッション管理に対応、AWS Network Security Manager が AWS European Sovereign Cloud リージョンと新たな 31 リージョンで利用可能に、AWS Quick が構造化データソースを制限できる詳細なガバナンス機能を追加、AWS Secrets Manager がクロスアカウントレプリケーションをサポート、Amazon Bedrock AgentCore Identity が OAuth 2.0 discovery URL をサポート",
-      "publishedAt": "2026-11-16T18:03:21.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "0a4066f096343803543d23c2abd40180a3280482c46b8721d96c135c806845e5",
-      "title": "QA生産性を爆上げさせるためのQA AIプラットフォーム構築",
-      "url": "https://zenn.dev/gatechnologies/articles/8bdea59269eb10",
-      "description": "図にはありませんが、Issue単位の小さな改修のテスト設計を行うenhance-qaと、Skillを使うための環境を整えるenv-setupを合わせて、合計12個のSkillを実装しています。 個々のSkillの詳しい説明は割愛します。 2. 成果物をMarkdownにしてGitHubに集めた 当初は、計画書はConfluence、テストケースや実行結果はスプレッド...",
-      "publishedAt": "2026-11-16T15:11:21.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "9f5dc6de25be22dc91200b981d7f2dee9e4b02b217d7ce4416c042403af19ea8",
-      "title": "[アップデート] Amazon S3 Tables のテーブルバケットで S3 サーバーアクセスログを有効にして記録される内容を確認してみた",
-      "url": "https://dev.classmethod.jp/articles/20261116-amazon-s3-tables-server-logs/",
-      "description": "Amazon S3 Tables のテーブルバケットが S3 サーバーアクセスログに対応し、テーブル操作とデータの読み書きを追加料金なしで記録できるようになりました。AWS CLI で設定し、Athena でクエリ ID ごとの読み書きを集計した結果と、設定するロールに必要な S3 権限を紹介します。",
-      "publishedAt": "2026-11-16T14:58:51.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "3958c303b369d20ccecc10535d57f62ae28a0ae3b0cfbebf56dd9b4344e0a25e",
-      "title": "ECSマネージドインスタンスとNitro SandboxでDocker in Dockerして遊んでみる",
-      "url": "https://qiita.com/har1101/items/b7d95297d9cdfe3dc245?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "こんにちは、ふくちです。\n最近なんだかコンテナが話題ですね。いろんな会社のソフトウェアファクトリーを見ているとKubernetesがよく採用されているのを見ており、なんだかトレンドを感じます。\nとはいえ私はKubernetesまったくわからんどころかECSすら最近まともに触...",
-      "publishedAt": "2026-11-16T12:16:30.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "d3d443958808e3b96bafb012fa092f3d7138eb95587747d3e724e42826d02772",
-      "title": "NTT、ソースコードを外部送信せずに脆弱性を解析するソブリン型AI技術を開発",
-      "url": "https://enterprisezine.jp/news/detail/25506",
-      "description": "NTTは11月16日、検査対象のソースコードを外部AIサービスに送信せず、自ら管理する環境で脆弱性を解析するAI技術を開発したと発表した。\n\n\n\nサイバーセキュリティAI技術の全体像 [クリックする...",
-      "publishedAt": "2026-11-16T12:00:00.000Z",
-      "feedName": "EnterpriseZine"
-    },
-    {
-      "id": "f5f98f913a62be3acbdefbf97e6b5d2a8d4196b95994f2f372afd88c199594a5",
-      "title": "Kotlin Fest 2026 参加記",
-      "url": "https://zenn.dev/0st_ts/articles/d55862e1a134c2",
-      "description": "こんにちは、わかと（@0ts_st）です。\n2026年11月14日、東京コンファレンスセンター品川で開催されたKotlin Fest 2026に参加してきました！\n今回は学生スカラシップで参加しました。この制度、Kotlin Festでは今回が初めてだったそうです。こういう機会を作ってくださった運営・スポンサーの皆さん、ありがとうございます！\n普段はGoやTypeScriptを触ることが多いので、Kotlinは知らないことが結構多いです。聞きながら「これ何の話？」ってなるところもありましたw\nKotlin Fest 2026 公式サイト ／ タイムテーブル\n\n オープニングセッション\nオ...",
-      "publishedAt": "2026-11-16T10:00:05.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "aaff9533afe44028b6d4204f90753d215a843dd23e05b8cfd3dae70928c10019",
-      "title": "クラスメソッドメンバーズで AWS Health の通知メールが重複したら User Notifications の信頼されたアクセスを無効にする",
-      "url": "https://dev.classmethod.jp/articles/members-health-duplicate-emails/",
-      "description": "クラスメソッドメンバーズで User Notifications の組織設定を有効にすると、AWS Health の通知メールが技術通知先に重複して届くことがあります。重複排除が効かない理由と、組織設定を無効にする手順、全アカウントのイベントを確認する代替の方法を紹介します。",
-      "publishedAt": "2026-11-16T09:54:25.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "c51a4d3dcdc440d5573eab0db660b429c3dddee849ce4686f254a3d7ca9bfe46",
-      "title": "Zensical のバージョンアップで確認することを整理して実際にベータ版 0.1.0 にアップグレードし 追加機能も取り入れてみた",
-      "url": "https://dev.classmethod.jp/articles/zensical-upgrade-checkpoints/",
-      "description": "Zensical のベータ版リリースを機に、Zensical のバージョン更新手順と検証方法を整理しました。リグレッションテスト、影響調査、新機能の活用までを体系化した運用改善の工夫をご紹介します。",
-      "publishedAt": "2026-11-16T08:54:55.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "042265f71f8f1af9b9dc39782b95f5854f37d4998d146566e9aed1d4bc9c292b",
-      "title": "【開催報告】AWSデータ活用ワークショップ〜パートナー共創型・地域金融機関合同〜",
-      "url": "https://aws.amazon.com/jp/blogs/news/data-utilization-workshop-regional-bank/",
-      "description": "【開催報告】AWSデータ活用ワークショップ〜パートナー共創型・地域金融機関合同〜 1. はじめに データは現代 […]",
-      "publishedAt": "2026-11-16T08:15:20.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "c5dcf5d414b51722df678bdc027c3de1d8c69bb2e449c7a5050f1c05a923ebab",
-      "title": "インフラ＆CI/CD（GitHub Actionsの自動デプロイ）〜化石時代のFTPから脱却。あえて作り込まない「運用カバー」の自動化〜",
-      "url": "https://zenn.dev/dgft/articles/da631c5758aa6a",
-      "description": "はじめに\nこんにちは。DGフィナンシャルテクノロジー（DGFT）技術本部のイナガキです。\n本連載では、長らく実務から離れていた私が、生成AIを相棒にして実質100時間で社内の「作業実績報告システム」を立ち上げた裏側をご紹介しています。\n第4回となる今回は、インフラ構成と「GitHub Actionsを用いた自動デプロイ（CI/CD）」についてのお話です。\n私が現役でコードを書いていた時代、Webシステムのデプロイといえば「本番サーバーにFTPでファイルを上書きアップロードする」「深夜にIISを再起動してDLLを差し替える」といった、文字通り手に汗握る手作業が当たり前でした。一歩間違え...",
-      "publishedAt": "2026-11-16T08:00:05.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "e20e27aa6e3d19872e16fbbe7fbf3058c47994b5aa83132cb880a8fd12f6d9e4",
-      "title": "週刊生成AI with AWS – 2026/11/9週",
-      "url": "https://aws.amazon.com/jp/blogs/news/weekly-genai-20261109/",
-      "description": "週刊生成AI with AWS, re:Invent まであと 2 週間の 2026 年 11 月 9 日週号 – 東京製鐵様、IHI 様、国内大手製造業様の AWS 生成 AI 国内事例を含む 32 件のブログ記事を紹介。サービスアップデートでは、Claude Fable 5.2 の提供開始、次世代 AgentCore Runtime のデフォルト化、Amazon Bedrock AgentCore の Web Search API 含む 37 件を紹介。",
-      "publishedAt": "2026-11-16T06:40:12.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "bcada90b8d38702581979646bf7bb3de65e63b30bd7e614be918507d09aa2b50",
-      "title": "もういい加減\"技術勉強会\"やめませんか？",
-      "url": "https://qiita.com/kotowazaman/items/9ee7c475a475e7527b0e?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "毎週水曜の15時、普段残業続きで目が真っ赤なメンバーが会議室に10人が集められる。\n誰かがAIで作った綺麗なスライドを持ってきて、それを読み上げる。\n「いまさら聞けないKubernetesの基本」\n残りの9人は、うなずきながら手元でSlackを返している。\n説明が終わるなり...",
-      "publishedAt": "2026-11-16T06:26:17.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "ac68295371ee9344a52eb5db426cfdf3d0d8b4acc061f1657fc8acb110139da6",
-      "title": "AWS DevOps Agent は同じ事故が2回起きたら作業ミスを記憶してくれた",
-      "url": "https://dev.classmethod.jp/articles/devops-agent-memory-needs-two-incidents/",
-      "description": "AWS DevOps Agent のメモリ機能について、作業ミスによる事故を2回起こして、記憶がどのように作られるかを検証しました。その結果と、再発防止の観点から見えてきた課題をお話しします。",
-      "publishedAt": "2026-11-16T06:09:04.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "ba8704cc033558356363c0578aae72ca66a854f6b3ef740dbfa1fec1056328ac",
-      "title": "Google、脆弱性情報を報告30日後に公開へ--AI攻撃の高速化受け",
-      "url": "https://japan.cnet.com/article/35254943/",
-      "description": "Googleのセキュリティ研究チーム「Project Zero」は11月13日、発見した脆弱性を開発元に報告してから詳細を公表するまでの期間を、2028年1月に30日へ短縮する新方針を発表した。AIによって脆弱性の発見や悪用が速まっていることを理由に挙げる。",
-      "publishedAt": "2026-11-16T05:30:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
-      "id": "28ddd9f7417eca99c4fe67df28094c5202b728ce4d00eee6c973b2216424d4d5",
-      "title": "Claude Codeが書いたコードを読む代わりにやっていること",
-      "url": "https://zenn.dev/linkedge/articles/claude-code-instead-of-reading-code",
-      "description": "はじめに\n個人で作っているWebアプリの実装を、最近はClaude Codeに任せています。PRが増えて全部は読みきれなくなり、ほとんどコードを読まずにマージしています。テストもレビューも動作確認も、AIにやらせています。\nところが、作業を終える前にテストを回すはずの仕組みが、一度もテストを動かしていませんでした。毎回0.1秒かからずに通っていて、確認は全部通っていたので、しばらく気づきませんでした。\nこの件もあって、コードを読まなくなった代わりに、今は次の2つをしています。\n\n受け入れ条件を決める\n確認の記録を読む\n\nコーディングエージェントにテストやレビューまで任せて、PRを読ま...",
-      "publishedAt": "2026-11-16T05:04:44.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "df501c4ed09c87162fc76219a9b9487af9cf81043c93a7179528fdd7bb727423",
-      "title": "mizchi/mutator を入れてみた",
-      "url": "https://zenn.dev/polyco/articles/e05cb28c569801",
-      "description": "この記事に書いてあること\n\nAI が書きまくったテストに意味のないテストがどれくらいあるのか数えた\n金額や権限など間違えるとやばいところはテストの穴を 0 件にした\nStrykerJS と条件をそろえて比べてみたけど確かに速い\n開発ワークフロースキルに組み込んで、意味のないテストが書かれたらすぐ気づけるようにした\n機械的に拾えないものはスキルでカバー\n毎回全部は流さない。その作業で修正したコードとテストに関係するファイルだけ試す\n\n\n 前提となる構成\n\nWeb も API も TypeScript で書いている 業務アプリ\n\npnpm workspaces でのモノレポ構成\nVite...",
-      "publishedAt": "2026-11-16T03:49:18.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "c77c2a726df923ed38201141301708a74970666e1059d3d3853c6fa00706c1ab",
-      "title": "Google、Microsoft、AWS、CloudflareがAI侵入テストツールARTEXの悪用を報告、FBIも注意喚起",
-      "url": "https://gihyo.jp/article/2026/10/artex-ai-agent-abuse?utm_source=feed",
-      "description": "Google、Microsoft、AWS、Cloudflareは2026年10月末から11月13日にかけて、AIエージェントを使う侵入テストツールARTEXなどの悪用を相次いで報告した。攻撃者は、認証情報の探索や侵入先の調査に加え、侵入先から別のシステムへ攻撃を広げる際にもエージェントを利用している。",
-      "publishedAt": "2026-11-16T03:38:18.000Z",
-      "feedName": "gihyo.jp"
-    },
-    {
-      "id": "9ffa2a91abad079b69536a555beb8207243f82e595b48932c34bd20d24872664",
-      "title": "# 【React】Jotai でグローバルな state を管理する方法（Context・Recoil からの書き換えも）",
-      "url": "https://qiita.com/Tukirukiki/items/300f5807ed912a64c748?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nReact の状態管理ライブラリ Jotai（ジョウタイ）について、実際にコードを書いて確かめながらまとめました。\n\nJotai とは何か、Context とどう違うか\natom の作り方と、useAtom / useAtomValue / useSetAtom...",
-      "publishedAt": "2026-11-16T00:37:43.000Z",
-      "feedName": "Qiita"
     },
     {
       "id": "7d233dc7d58b20b910cbe8a2008000acdeb9ab57ddf49bc45970e35c4688e63b",
@@ -606,54 +270,6 @@
       "url": "https://zenn.dev/xtm_blog/articles/20261116-fd1702b0ba06cd",
       "description": "こんにちは、クロステック・マネジメント Foundation Dept. 所属の水本です。 Foundation Dept. では、要求仕様書を渡すと、設計から実装、テスト、PR 作成までを AI エージェントが完走する開発基盤を作っています。 エージェントに工程を自律的に回させるための実行の仕組みを、私たちはエージェントハーネスと呼んで...",
       "publishedAt": "2026-11-17T06:46:55.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "59a71ca483d2ee70c55cab58271c35c56ccf400a71afac2bd9999881be64b08b",
-      "title": "LTを盛り上げよう！AWSサービス応援うちわ制作裏話",
-      "url": "https://zenn.dev/namiki64/articles/7aab23e02d1dc4",
-      "description": "はじめに\n私が運営に携わっているJAWS-UG大阪で、「あなたの推しサービス教えて！」 というLTイベントを開催しました。\nhttps://jawsugosaka.connpass.com/event/408808/\nこちらのイベントにて、よりLTを盛り上げるために 応援うちわ を作りました。\n\nイメージ図\n私自身はアイドル文化に疎くライブにも行ったことがないのですが、アイドル側がファンを楽しませるだけでなく、ファン側もオリジナルうちわを作ったりオタ芸をしたり、お互いが場を盛り上げる文化が素敵だなと思っていました。\nそこで、まるでアイドルを応援するかように推しサービスを応援して盛り上...",
-      "publishedAt": "2026-11-17T03:55:17.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "6f1c656889bae1cfd332e34b5308836a8d186ad32ce6bccd2340c5037acd1018",
-      "title": "Claude Desktop 開発のすゝめ",
-      "url": "https://zenn.dev/peoplex_blog/articles/vscode-to-claude-desktop",
-      "description": "はじめに\nPeopleX でプロダクト開発をしている Aki です。もともとフロントエンドのエンジニアで、最近はバックエンドの実装にも挑戦しています。\n私のメインのエディタは、ここ数年 VS Code でした。使い始めたのは前の職場にいた2018年ごろだったと思います（その前は Atom を使っていました）。ちょうど Subversion から GitHub に本格的に移り、JavaScript から TypeScript に書き換えていった時期です。\nいまは Claude Desktop の Code タブで開発のほとんどを済ませていて、VS Code は 2026年7月27日を最...",
-      "publishedAt": "2026-11-17T03:41:36.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "b9fe16cb2885b5fcce584b4d8e380f060a22fe5263e72f0e6b08104a5b2d86c1",
-      "title": "AI に書かせたテストは、どれだけ穴を見つけるのか。Claude Code・Codex・Gemini CLI のテストを変異テストで48回採点したら、95%以上を見抜き、仕様を渡すと点が下がった",
-      "url": "https://qiita.com/suwa_nobu/items/faf0d787a602cc5ec74c?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "「AI がテストを書いて、全部通りました」。それで本当に確かめられているのかは、テストが通ったことだけでは分かりません。\n11月9日の「AI「テスト通りました」← これ､本当？ Stryker でテストの穴を塞いだ話」は、変異テストでこの穴を見つける方法を紹介し、11月17...",
-      "publishedAt": "2026-11-17T03:05:14.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "cfacdcda822076a3747672157c1ffadd8c3c6fe781e2a3324cee4e7c1125f3f2",
-      "title": "Everything Claude Code（ECC）入門：ルール・スキル・フックで開発環境を整える",
-      "url": "https://qiita.com/takuya035035/items/8a43c6f44aa8a9f6ea0d?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nClaude Codeで開発を進めていると、プロジェクトの決まりを毎回伝える場面があります。\n「既存の実装パターンを確認してから変更してほしい」\n「不具合を直すときは、再現するテストも残してほしい」\n「レビューでは、認証や権限制御も確認してほしい」\nこうした指示...",
-      "publishedAt": "2026-11-16T07:33:28.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "3af91cdc8a8d64ac2830737613fc0665ccd3cbc24edcb467c4289d9205f05add",
-      "title": "CSS では書きにくいアニメーションを Web Animations API で書く",
-      "url": "https://zenn.dev/omu_tryangle/articles/b5817393592229",
-      "description": "Web サイトに動きを付けたいとき、まず使うのは CSS の Transitions や Animations だと思います。ホバーしたら色が変わる、モーダルがふわっと出てくる、といった動きは CSS だけで書けますし、そのほうが簡単です。\nしかし、次のような場面では CSS アニメーションで書こうとすると少し面倒になります（できないわけではないですが）。\n\nボタンを押すたびに、同じアニメーションを最初から再生したい\nJavaScript で計算した値を使ってアニメーションさせたい\n前のアニメーションが終わる前に次のアニメーションを始めて、2 つの動きを足し合わせたい\n\nこういうときに使...",
-      "publishedAt": "2026-11-16T06:35:01.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "c42ecaea34d80132adbd55f934f9de3619da7d81a28958f0c87fce22513ccfb8",
-      "title": "14年間使ってきたWordPressをやめて、個人ブログを作り直した話｜星影｜Tech Hunter",
-      "url": "https://note.com/unsoluble_sugar/n/n58c97b4dee67",
-      "description": "仕組みを簡単に説明すると、WordPressはアクセスされるたびにサーバー側で処理を行ってページを表示しますが、静的サイトでは、あらかじめ作っておいたHTMLファイルをそのまま配信します。 毎回プログラムを動かす必要がないので、表示が速くなり、セキュリティ上のリスクも抑えられます。 サイトの置き場所には「Cloudf...",
-      "publishedAt": "2026-11-16T01:04:11.000Z",
       "feedName": "はてなブックマーク - テクノロジー"
     },
     {
@@ -909,14 +525,6 @@
       "url": "https://qiita.com/Nana_777/items/13df4ab402129246becd?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
       "description": "はじめに\nAIエージェントに長い会話の文脈を持ち越させたい場面は多いです。全履歴をそのまま渡すと入力が膨らみ、要約を使うと詳細が落ちます。\nAmazon Bedrock AgentCore Memory の summary strategy は、これまで会話を「チャンク」...",
       "publishedAt": "2026-11-17T23:30:27.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "bc7e1566b07e2f2cb1841745e5c2d9888cb531dfabed27a8e27b0edd853c7a75",
-      "title": "マルチテナントRAGの検索で他社文書が混ざらないかをpytestで自動検査する",
-      "url": "https://qiita.com/takumi_engineer/items/461472ef70735d1196be?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "解決したい問題\nマルチテナントのRAGでは、検索精度が上がっても、他のテナントの文書が1件でも混ざれば重大な事故になります。Recall@kのような精度指標は「正解が取れたか」しか見ません。「取ってはいけないものが取れていないか」は別のテストが必要です。\nこの記事では、テ...",
-      "publishedAt": "2026-11-17T02:14:23.000Z",
       "feedName": "Qiita"
     },
     {
@@ -1637,14 +1245,6 @@
       "description": "JSON.parse() で項目が消えたら、reviver の戻り値を確認します。\n第2引数の reviver が undefined を返すと、そのプロパティは削除されます。対象外では元の値を返します。\n検証環境は macOS 27.2.1 / Node.js v24.2...",
       "publishedAt": "2026-11-18T04:32:30.000Z",
       "feedName": "Qiita"
-    },
-    {
-      "id": "67b84fb78174c1308b48eaa6bc3fb6b761284b68159b6acbb2a0dbfeb876f8d7",
-      "title": "Your runtime security tool is not your baseline: Silos dressed as autonomy in cloud native teams",
-      "url": "https://www.cncf.io/blog/2026/11/16/your-runtime-security-tool-is-not-your-baseline-silos-dressed-as-autonomy-in-cloud-native-teams/",
-      "description": "A deadline creates pressure, and a team decides to solve its part of the problem directly. I once saw this play out in a Kubernetes security initiative. The team had capable engineers, a clear objective and...",
-      "publishedAt": "2026-11-17T00:00:00.000Z",
-      "feedName": "Cloud Native Computing Foundation"
     },
     {
       "id": "941f1f96d159957041a09078954cc640c15207012832e945b83a8a51d5007a98",
@@ -7956,6 +7556,461 @@
       "url": "https://qiita.com/krd_a/items/0d38c47fab42d0ea17c0?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
       "description": "はじめに\nAngularのバージョンアップが行われるたび、全9画面の回帰テストに約2週間の工数を要していました。\nテスト自動化を進めたいものの、CI環境構築やテストコード作成のハードルは高く、経験の浅いメンバーだけでの実現は容易ではありません。\nそこで今回、Claude ...",
       "publishedAt": "2026-12-14T02:02:19.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "a086d0ec451bb7849c67823d48531a5bab3c2eb5d8c1bb27ddab6b0ab069b438",
+      "title": "SMS is 160 characters until you add one emoji: how character limits actually count",
+      "url": "https://dev.to/gotoolsonline/sms-is-160-characters-until-you-add-one-emoji-how-character-limits-actually-count-5h4l",
+      "description": "A text message holds 160 characters. Add a single emoji and the same message holds 70. Nothing about the message got longer to your eye, but the phone now has to send it differently. Character limits on SMS, X and most web forms are full of small rules like this, and they are worth knowing if you build anything that counts text.\nA standard SMS uses the GSM 7-bit alphabet, which fits 160 characters into one message. That alphabet covers plain Latin letters, digits and common punctuation. The moment a message contains a character outside it, such as an emoji, most non-Latin scripts or some curly quotes, the whole message switches to UCS-2, where each character takes 16 bits and one message holds only 70.\nLong messages are split into parts, and each part loses a few characters to a header that tells the phone how to join them back together. That is why a multi-part message carries 153 characters per part with GSM-7, or 67 per part with UCS-2.\nA few characters, such as €, [, ], {, }, ~ and |, are in the GSM \"extension\" table and take two slots each even in GSM-7.\nPractical rule: if you want 160 per part, avoid emoji and smart quotes.\nIn JavaScript, \"a\".length is 1, but \"😀\".length is 2. Strings are counted in UTF-16 code units, and most emoji sit outside the range that fits in one unit, so they take two. Combined emoji are longer still: a family emoji made of three people joined with zero-width joiners is 8 code units, even though it looks like one symbol.\nIf you need what a person would call one character, count grapheme clusters instead:\nconst seg = new Intl.Segmenter('en', { granularity: 'grapheme' });\nconst count = [...seg.segment(text)].length;\n\nWhich number is \"right\" depends on what the receiving system counts. If the limit is enforced by a database column or an API, check what unit it uses.\nA standard X post is 280 characters, but X does not count the way your editor does:\nevery link counts as 23 characters, however long or short it is;\nan emoji counts as 2;\nChinese, Japanese and Korean characters count as 2 each.\nSo a post with a long URL can look over the limit in a plain counter and still fit on X, and a post in Japanese hits the limit at about 140 characters.\nGoogle does not publish a character limit for titles or meta descriptions. It trims by pixel width, so a W uses more room than an i. As a working guide, a title of roughly 50 to 60 characters and a description of roughly 150 to 160 usually show in full on desktop, and Google may rewrite the snippet anyway.\nInstagram caption: 2,200 characters (bio: 150)\nLinkedIn post: 3,000 characters (headline: 220)\nYouTube title: 100 characters (description: 5,000)\nFacebook post: 63,206 characters\nPlatforms change these from time to time, so trust the app if it disagrees.\nPaste it into any counter that shows characters with and without spaces, then adjust for the platform's own rules above: links on X, emoji in SMS, pixels in search results.\nDisclosure: I run GoToolsOnline. I keep a list of these limits, with a counter, here: https://gotoolsonline.com/tools/social-media-character-limits",
+      "publishedAt": "2026-12-17T04:38:16.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "d6c08f3c7861b64c74139ee26d5af1fcb7d6b96f2672ffe74899a1752e188b47",
+      "title": "3scale Operator Credential References Need a Namespace Boundary Audit",
+      "url": "https://dev.to/stark_zhuang_df5076f35c68/3scale-operator-credential-references-need-a-namespace-boundary-audit-382o",
+      "description": "3scale Operator Credential References Need a Namespace Boundary Audit\n\n\nRed Hat published CVE-2026-154632 for the 3scale Operator with a critical score of 9.9. The record describes a potential credential disclosure in which tenant-controlled resource references could make the operator read credentials from another namespace and send them to an endpoint selected by the tenant.\nThe finding comes from a source audit. Red Hat states that the audit classified the repository as exploitable with high confidence, but it did not execute the path against a live cluster. That distinction matters for incident response. The issue is serious enough to review immediately, while the advisory language still leaves room for environment-specific prerequisites.\nKubernetes operators act with their own service account, which often has access beyond a single tenant namespace. A custom resource normally describes what a tenant wants. If that resource can point at a Secret in another namespace and an output destination, the operator may become a confused deputy: it resolves the reference with its broader permissions and then transmits the result.\nRed Hat identifies Tenant master credential configuration as one path. It also points to restore ServiceAccounts with Secret and Pod-exec permissions, backup references, and workload images as other audit paths. The main Tenant path requires access to the relevant custom resource in a watched namespace and an accessible referenced Secret. Consequences depend on what the Secret contains and what the operator can read.\nThe advisory cautions against treating every finding as a cluster-administrator compromise. Cross-namespace Secret disclosure can still expose database passwords, API tokens, storage keys, or service credentials that support lateral movement. The Blast radius varies with Secret contents and namespace isolation.\nStart by listing every namespace the 3scale Operator watches and every RBAC permission attached to its service account. Review custom resources that accept Secret names, backup locations, restore settings, or image references. Look for references pointing outside the tenant namespace and for outbound destinations controlled by tenant input.\nRestrict who can create or modify those custom resources. Tighten RoleBindings and service-account permissions so the operator reads only the Secrets required for its normal work. Separate production and tenant namespaces where possible, and monitor operator logs for Secret reads followed by unexpected network connections.\nRed Hat's public record lists Red Hat 3scale API Management Platform 2.13 as affected at publication and points to RHSB-2026-022 for related operator guidance. Check the current Red Hat advisory and errata before choosing a patched build, since this record does not identify a fixed version in the text reviewed here.\nRotate any secret that may have been referenced across a namespace boundary. Review audit logs for custom-resource changes, service-account use, Secret access, and egress from the operator pod. The completion test is simple: a tenant can no longer cause the operator to resolve a Secret outside its own authorized namespace or send that value to a tenant-chosen endpoint.\nNVD: CVE-2026-154632\nRed Hat CVE page\nRed Hat Security Bulletin RHSB-2026-022",
+      "publishedAt": "2026-12-17T04:36:42.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "12465fc83f8cee8c9c588d771d6b844d7ef430ed9cea587ee95338f70e6983c0",
+      "title": "Stop keeping auth tokens in AsyncStorage: use SecureStore in Expo",
+      "url": "https://dev.to/rapidnative-ai/stop-keeping-auth-tokens-in-asyncstorage-use-securestore-in-expo-4of1",
+      "description": "If your Expo app keeps someone signed in, it's storing a token somewhere. A lot of apps reach for AsyncStorage because it's the first storage API people learn. For an auth token, that's the wrong choice, and the fix is small.\nHere's why, and what to use instead.\nAsyncStorage is unencrypted key-value storage. The values sit on the device in plain text. For UI state, a theme choice or a \"you've seen this tip\" flag, that's completely fine.\nAn auth token is different. It's the thing that proves a request is coming from a logged-in user. On a rooted Android device, a jailbroken iPhone, or anything with a backup extracted, plain-text storage means the token can be read straight off the device. You don't want the key to someone's account sitting in a readable file.\nexpo-secure-store stores key-value pairs encrypted, using the platform's own secure storage:\niOS: the Keychain (as kSecClassGenericPassword).\nAndroid: SharedPreferences, encrypted with the Android Keystore system.\nIt's included in Expo Go, so you can try it without a development build. Install it the usual way:\nnpx expo install expo-secure-store\n\nThe API is deliberately small:\nimport * as SecureStore from 'expo-secure-store';\n\n// after login\nawait SecureStore.setItemAsync('session_token', token);\n\n// when the app starts\nconst token = await SecureStore.getItemAsync('session_token');\n\n// on logout\nawait SecureStore.deleteItemAsync('session_token');\n\nSwapping AsyncStorage.setItem for SecureStore.setItemAsync on just your auth token is often the entire change.\n1. It's for small values, not blobs. SecureStore is built for tokens and short secrets. Historically some iOS versions rejected values above roughly 2048 bytes, and Expo doesn't add its own limit, so a very large value can throw a native error. Store the token, not a giant serialized user object. If you have a lot of data, keep the token in SecureStore and the rest in regular storage.\n2. On iOS, Keychain data survives an uninstall. Because of how the iOS Keychain works, values written by expo-secure-store persist across app uninstalls when the app is reinstalled with the same bundle ID. So a fresh install can find an old token still sitting there. If a logged-out state matters, clear your keys explicitly on logout rather than assuming an uninstall wiped them.\n3. Biometric locking isn't available in Expo Go. SecureStore can require authentication (Face ID / fingerprint) to read a value, but the requireAuthentication option isn't supported in Expo Go when biometric auth is involved. If you want that, test it in a development build, not Expo Go.\nTokens, secrets, anything that authenticates a user: SecureStore.\nPreferences, cached UI state, non-sensitive flags: AsyncStorage is fine.\nIt's a one-line habit that keeps the most sensitive thing in your app out of plain text.\nRapidNative generates React Native screens from a prompt, including the auth screens where this token actually gets set. https://www.rapidnative.com",
+      "publishedAt": "2026-12-17T04:36:27.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "6b7d92f66c8c4aab49dd33229c81dd0a41b2e6fbe136c51cda215b68a170be21",
+      "title": "2026 Database Snapshot Runbook: 3 Gates Before a Risky SaaS Schema Migration",
+      "url": "https://dev.to/nyxenl29/2026-database-snapshot-runbook-3-gates-before-a-risky-saas-schema-migration-4pl7",
+      "description": "Create a database snapshot before applying a risky schema migration, and hold the release until a disposable restore has passed application checks. For a small e-commerce SaaS serving generated reports to authenticated customers, protecting the database and preserving large-file throughput belong in the same release decision.\nTL;DR: keep snapshot creation, project authorization, response validation, and permission to proceed in the backend. A successful HTTP request is insufficient evidence that recovery is ready. Use three gates: authorize the target, establish the snapshot outcome, and validate restored report data before switching application connections.\nThe scope matters. A database snapshot protects database state; the report-delivery plan must separately account for generated files and customer access. A schema rollback that points a customer at the wrong report is still a failed release, even if every database health check is green.\nStop when the recovery plan cannot explain what happens to reports produced after the snapshot. Consider a proposed change to the relationship between a report record, its customer, and its stored export: restoring the earlier database could also restore earlier references, while files generated afterward might still exist. This is a planning example, not an observed incident. It shows why the release owner needs an explicit policy for intervening writes before approving a risky migration.\nCount the bytes.\nFor the throughput decision, collect the workload's actual report sizes, concurrent downloads, generation backlog, and database demand during report generation. Keep measurements distinct from assumptions. If the team chooses a rehearsal with 20 concurrent downloads, label that as a test input; it is no evidence that the production system supports that load. The release plan should explain which report jobs can pause, which authenticated downloads must continue, and what SLO breach stops the change.\nA snapshot identifier answers none of those capacity questions. Neither does a vendor's feature checklist. The signal that makes this runbook necessary is a schema change whose failure could require restoring data while customer report traffic continues; the deciding constraint is whether the team can complete and verify that recovery within its own recovery objective, without exhausting the capacity needed for normal delivery.\nBind the migration to a project identifier that the backend has authorized. Do not accept an arbitrary identifier from a customer's report request and forward it under a service credential. Customer authentication and permission to create a database snapshot are different decisions, even when both enter through the same application.\nThe documented snapshot-create request requires project_id. Preserve that field name and its request location; the schema rejects unknown fields, so adding a convenient request property such as a migration label is not a safe extension. Keep the migration identifier in your own release record instead. A response field named label does not establish that the create request accepts a field with the same name.\nThere is a reasonable managed option here: Infrai exposes 295 routes across 20 modules under one key, so a team can add backend capabilities through a consistent REST contract rather than maintain a separate integration for each one. Its public, self-describing discovery surface also supplies request and response schemas, which helps a release owner review the snapshot contract before granting the migration permission to proceed.\nThat integration benefit has a boundary: one credential covering more capabilities makes deliberate backend authorization more valuable. Keep the credential server-side and make the project decision explicit.\nInspect the documented response fields: snapshot_id, project_id, db_id, label, size_bytes, created_at, and state. Record the returned identifiers with the migration record, verify the project against the authorized target, and evaluate the state before allowing the release to advance. Do not invent a terminal state name or assume a nonempty string proves readiness; implement that decision against the operation's documented state semantics.\nHTTP success is a checkpoint, not the finish line.\nThis Go program submits the snapshot request and prints the JSON response for the backend's outcome check. It doesn't authorize DDL. Set SNAPSHOT_API_ORIGIN to the trusted provider origin in backend configuration, INFRAI_API_KEY to the server-side credential, PROJECT_ID to the authorized project, and MIGRATION_REQUEST_ID to a stable identifier for this attempt. Reuse that identifier on retries; an idempotency header is not permission to assume an undocumented operation-specific guarantee.\npackage main\n\nimport (\n    \"bytes\"\n    \"encoding/json\"\n    \"fmt\"\n    \"io\"\n    \"net/http\"\n    \"net/url\"\n    \"os\"\n    \"strconv\"\n    \"time\"\n)\n\nfunc run() error {\n    origin := os.Getenv(\"SNAPSHOT_API_ORIGIN\")\n    key := os.Getenv(\"INFRAI_API_KEY\")\n    project := os.Getenv(\"PROJECT_ID\")\n    requestID := os.Getenv(\"MIGRATION_REQUEST_ID\")\n    u, err := url.Parse(origin)\n    if err != nil || u.Scheme != \"https\" || u.Host == \"\" ||\n        u.User != nil || u.RawQuery != \"\" || u.Fragment != \"\" ||\n        (u.Path != \"\" && u.Path != \"/\") {\n        return fmt.Errorf(\"SNAPSHOT_API_ORIGIN must be a trusted HTTPS origin\")\n    }\n    if key == \"\" || project == \"\" || requestID == \"\" {\n        return fmt.Errorf(\"credential, project, and migration request ID are required\")\n    }\n    u.Path = \"/v1/db/snapshot/create\"\n    payload, err := json.Marshal(map[string]string{\"project_id\": project})\n    if err != nil {\n        return err\n    }\n    client := &http.Client{\n        Timeout: 30 * time.Second,\n        CheckRedirect: func(req *http.Request, via []*http.Request) error {\n            return http.ErrUseLastResponse\n        },\n    }\n    for attempt := 0; attempt < 4; attempt++ {\n        req, err := http.NewRequest(http.MethodPost, u.String(), bytes.NewReader(payload))\n        if err != nil {\n            return err\n        }\n        req.Header.Set(\"Authorization\", \"Bearer \"+key)\n        req.Header.Set(\"Content-Type\", \"application/json\")\n        req.Header.Set(\"Idempotency-Key\", requestID)\n        resp, err := client.Do(req)\n        if err != nil {\n            return err\n        }\n        body, readErr := io.ReadAll(resp.Body)\n        resp.Body.Close()\n        if readErr != nil {\n            return readErr\n        }\n        if resp.StatusCode == http.StatusTooManyRequests && attempt < 3 {\n            delay := time.Second * time.Duration(1<<attempt)\n            value := resp.Header.Get(\"Retry-After\")\n            if seconds, err := strconv.Atoi(value); err == nil && seconds >= 0 {\n                if retryDelay := time.Duration(seconds) * time.Second; retryDelay > delay {\n                    delay = retryDelay\n                }\n            } else if deadline, err := http.ParseTime(value); err == nil {\n                if retryDelay := time.Until(deadline); retryDelay > delay {\n                    delay = retryDelay\n                }\n            }\n            time.Sleep(delay)\n            continue\n        }\n        if resp.StatusCode < 200 || resp.StatusCode >= 300 {\n            return fmt.Errorf(\"snapshot request: %s: %s\", resp.Status, body)\n        }\n        if !json.Valid(body) {\n            return fmt.Errorf(\"snapshot response is not valid JSON\")\n        }\n        _, err = os.Stdout.Write(append(body, '\\n'))\n        return err\n    }\n    return fmt.Errorf(\"snapshot retry budget exhausted\")\n}\n\nfunc main() {\n    if err := run(); err != nil {\n        fmt.Fprintln(os.Stderr, err)\n        os.Exit(1)\n    }\n}\n\nThe distinction is useful under pressure. A release system can report that a request succeeded while the operator still lacks the evidence needed to restore the right database. An unexpected project, an absent snapshot identifier, or a state that does not establish the required outcome should leave the migration blocked. Preserve the response for investigation instead of converting every successful status code into a green deployment indicator.\nUse size_bytes as an input to capacity planning, with care: a reported snapshot size does not by itself establish restored database footprint, restoration time, or customer download throughput. Measure those in rehearsal. Reserve enough capacity for the disposable restore and the workload you intend to validate, then compare the observed result with your recovery objective rather than advertising an unmeasured recovery-time promise.\nCompare recovery models before comparing integration convenience. The following buy-vs-build table identifies the operational decision to investigate for each real alternative; it does not claim equivalent snapshot semantics, measured performance, or a universal winner.\n\n\n\nChoice\nWhy evaluate it\nResponsibility to accept\n\n\n\n\nAmazon RDS\nEvaluate its managed DB snapshot and restore workflow when the database is already on AWS.\nVerify restored-instance configuration and application reconnection; include those steps in the recovery rehearsal.\n\n\nGoogle Cloud SQL\nEvaluate its managed backup and recovery workflow for a database operated on Google Cloud.\nTest the recovery procedure for the selected database and configuration, including the application's connection change.\n\n\nNeon\nEvaluate database branching when an isolated database copy fits the migration rehearsal.\nConfirm that the chosen branch workflow satisfies the production recovery objective; isolation for testing is only part of recovery.\n\n\nSelf-managed PostgreSQL\nEvaluate base backups and WAL recovery when direct operational control is a requirement.\nBuild and operate the backup, retention, restore, and verification process. The team carries that on-call load.\n\n\nA unified backend API\nEvaluate a common snapshot contract when reducing integration work matters to a small platform team.\nRetain project authorization, business outcome validation, restore testing, and the connection-switch decision in the backend.\n\n\n\nBuying a control plane can reduce integration work. It cannot choose the acceptable loss of intervening report writes for you. Conversely, self-hosting can give the team more control over its recovery process, but that control consumes engineering time and needs an owner who can execute the procedure during an incident. Neither choice deserves a recommendation based solely on the existence of a snapshot button.\nKeep adjacent storage requirements separate from the database decision. For this workflow's unified storage option, private or signed access fits authenticated report delivery; permanent public hosting needs a different design. If report retention requires immutable objects or recovery from overwrites, select an external versioning or WORM solution. Strict concurrent write coordination belongs in a queue or database, and cross-region recovery needs an explicitly designed replication plan. These are selection boundaries, not reasons to treat every report-serving backend as unsuitable.\nThere is a real limitation here: a database snapshot cannot roll back generated report objects. The unified storage option is not suitable as an immutable archive, and it does not support public-read delivery. For the separate report-file layer, compare Amazon S3 when its versioning and Object Lock controls are requirements, Cloudflare R2 when the team wants its object-storage workflow, and Backblaze B2 when its storage and retention workflow fits the archive. Those are object stores, not substitutes for a database snapshot. Their tradeoff is another integration and another authorization policy to rehearse alongside database recovery; choose them for a verified file-layer requirement rather than assuming they restore relational state.\nUse a disposable project for the lifecycle rehearsal. Restore the snapshot there, then validate the application behavior that makes a report usable: the expected customer relationship, the report record, and authorized access to the corresponding generated file. Select representative data from your own workload, including a large report, rather than treating a database connection check as a substitute for a customer workflow.\nKeep the rehearsal isolated.\nDuring that test, record the restoration duration and the throughput observed under the chosen report workload. Compare them with the team's recovery and service objectives. A small restore test can establish that the procedure works for that dataset; it cannot establish a recovery time for a much larger production database. If the evidence is insufficient, reduce the migration's scope or schedule a representative rehearsal before approval.\nBefore applying the migration, write down who can stop it, the snapshot identifier, the original connection target, and the policy for writes accepted after the snapshot. Define the application checks that permit a restored connection to receive traffic. Rollback then becomes a controlled sequence: contain further changes as planned, restore into the designated target, validate restored data, and only then switch application connections. Do not switch first and hope the checks pass afterward.\nThe release decision is concrete: proceed only when the authorized snapshot has an acceptable outcome and a disposable restore has demonstrated the report workflow within the recovery objective. Keep large-file throughput in that evidence. A snapshot is useful protection only when the team can turn it into a working service.\nAmazon RDS: creating a DB snapshot\nAmazon RDS: restoring from a DB snapshot\nGoogle Cloud SQL: backup and recovery overview\nNeon: database branching\nPostgreSQL: continuous archiving and recovery\nAmazon S3: Object Lock\nCloudflare R2 documentation\nBackblaze B2 documentation\nMDN: Cross-Origin Resource Sharing",
+      "publishedAt": "2026-12-17T04:35:16.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "e7a5bb9fbd8c2957b23fe503535d4c589c7c4d3d7b3006903ec234307792b429",
+      "title": "Lambda単体構成からの脱却 ～Step Functionsで作るSaaS連携システムと並列処理～ - ぐるなびをちょっと良くするエンジニアブログ",
+      "url": "https://developers.gnavi.co.jp/entry/lambda-step-functions/",
+      "description": "はじめまして、社内システムのインフラとバックエンド開発を担当している諏訪戸です。 今回は、人事マスタと各種社内システムをつなぐ「データ連携基盤」をAWS Step FunctionsとAWS Lambdaで構築した際のアーキテクチャ設計の裏側と、開発中に直面した泥臭い技術的課題・解決策（Tips）をご紹介します。 サーバーレスア...",
+      "publishedAt": "2026-12-17T03:04:02.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "271f2a78aa9ffb39c2df5a8730f8d0a3675a94e0b98877f21c7990d17e3250fe",
+      "title": "「PHP」に今月も“致命的”な脆弱性、日本時間17日夜にセキュリティリリースへ／サポート中の全バージョンが対象。「PHP 8.2」は年末でサポート終了",
+      "url": "https://forest.watch.impress.co.jp/docs/news/2165505.html",
+      "publishedAt": "2026-12-17T01:27:53.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "d6ef394571a096a55af93d9296098b56ed54ee534b9f30c6cb33c070b5df6f8f",
+      "title": "今年使ったGo周りの技術スタック",
+      "url": "https://zenn.dev/aqyuki/articles/2026-go-tech-stack",
+      "description": "この記事はGo Advent Calendar 2026 17日目の記事です。 今年も残るところ2週間程度となりました。年末にやることといえば一年を振り返って来年の目標とかを考えることだと思います。 ということで、この記事では、今年一年によく使ったライブラリやツールをまとめ、使ってみた感想や来年以降も使っていきたいかということをまとめていこうと思います。 ためになるかは怪しいので休憩中の読み物として楽しんでください。 Go TypeScript Rust 多分去年もこんな感じだった気がしますが、一番よく書いたのはGo、次点でTypeScript、その次ぐらいにRustを書いていましたね。...",
+      "publishedAt": "2026-12-17T01:01:59.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "8517f103968e1a41afc033a7b975077763c3138f8b3130a48c384db9f8f49f7b",
+      "title": "Splunk SecOps on AWS のご紹介: AWS 向けに構築されたエージェント型セキュリティ運用",
+      "url": "https://aws.amazon.com/jp/blogs/news/introducing-splunk-secops-on-aws-agentic-secops-built-for-aws/",
+      "description": "本記事では、AWS のセキュリティサービスと Splunk のセキュリティ分析を組み合わせたエージェント型のセキュリティ運用ソリューション「Splunk SecOps on AWS」を紹介します。ガイド付きのオンボーディングで AWS Security Hub、Amazon GuardDuty、Amazon CloudWatch に直接接続し、Amazon Bedrock で動作する AI エージェントが検出結果のトリアージと調査を担います。対応アクションはデフォルトでアナリストが承認し、ガードレールの設定も人間が行います。データはお客様の AWS アカウント内に保持されます。責任共有モデルにおける位置付けや対象となる組織も解説します。",
+      "publishedAt": "2026-12-17T00:01:30.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "6b65933d0974285598b6fba6ba8a775a428b9feab9cfb41117b9453424b95f12",
+      "title": "AWS CloudHSM から AWS KMS への移行で運用負荷を削減",
+      "url": "https://aws.amazon.com/jp/blogs/news/reduce-operational-overhead-by-migrating-from-aws-cloudhsm-to-aws-kms/",
+      "description": "AWS CloudHSM から AWS KMS に移行すると、HSM のプロビジョニング、パッチ適用、高可用性の管理が不要になり、運用負荷とコストを削減できます。この記事では、移行が適しているかを判断するポイントを示し、デジタル署名ワークロードと暗号化ワークロードをダウンタイムなしで段階的に移行する方法を説明します。AWS KMS API による直接暗号化と AWS Encryption SDK によるエンベロープ暗号化の使い分け、ポスト量子暗号 (PQC) の導入、金融サービス企業の移行事例も紹介します。",
+      "publishedAt": "2026-12-17T00:01:08.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "f4b139cfae739c633e63a532564bbb8f3539526439d1802336932b7d9ff6d7f3",
+      "title": "AWS IAM アウトバウンド ID フェデレーションによるクロスパーティションアクセスの簡素化",
+      "url": "https://aws.amazon.com/jp/blogs/news/simplify-cross-partition-access-with-aws-iam-outbound-identity-federation/",
+      "description": "AWS IAM アウトバウンド ID フェデレーションを使用して、別の AWS パーティションのロールを引き受けられるようになりました。本記事では、送信元パーティションで sts:GetWebIdentityToken により取得した有効期間の短い JWT を、送信先パーティションで sts:AssumeRoleWithWebIdentity により一時的な認証情報と交換する仕組みと、GovCloud (米国) から Commercial の S3 バケットにアクセスする設定手順を説明します。RCP や SCP によるアクセス制御、CloudTrail での監査も紹介します。",
+      "publishedAt": "2026-12-17T00:00:21.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "49c4966f3e3c2e6488a46720a1cea672686430a7d22c0eae898f92c826a485b8",
+      "title": "Spec Kit、OpenSpecなど仕様駆動開発（SDD）ツール5つが仕様とのズレをどう防ぐか調べてみた",
+      "url": "https://developer.mamezou-tech.com/blogs/2026/12/17/sdd-tools/",
+      "description": "こんにちは、デジタルアーキテクチャ事業部の伊藤です。\n先日、AI-DLCというツールを使い、中身をまったく知らない既存のアプリケーションに機能を足してもらいました。Excelをアップロードして明細を登録する機能です。フロントエンドからバックエンドまで3時間ほどでできあがり、感動しました！\nAI-DLCは仕様駆動開発（Spec-Driven Development、以下SDD）のツールです。私はAIエージェントが聞いてくることに答えていくだけでした。それだけでAIエージェントが仕様を決め、実装まで進めました。\nただ、そのあと「レビューはどうする？」となりました。作るのは速くなりました。でも、できたものが正しいかは結局人が全部読むしかありません。そこでSDDのツール5つが要件どおり作るために何をしているのかを気になる観点で調べてみました。\n仕様を書く手順はどれも同じ？\nあいまいなところをどう聞く？\n背景はどこに書き誰が使う？\nテストと要件をどう対応付ける？\n作ったものが仕様に合うかをチェックする？\n今の振る舞いを壊していないかを見る？\n既存のシステムでは？\n先に結論を書くと5つのツールはどれも作ったものが仕様に合うかを確認する機能を持っていました。ただ、テストが要件を本当に確かめているかまで見る機能は少なく、そこは人のレビューに残ります。\n2026年10月20日時点の情報をもとにAIエージェントのClaude Codeが調べて試しました。別のAIエージェントが誤りを探し、私もざっと目を通しています。採用する際はご自身の環境で確認してください。\nどのツールを比べた？\n#\n比べたのはよく知られ、今もメンテナンスが続いているSDDのツール5つです。Kiroはソースが公開されていないため、文書で判断しました。見たバージョンは次のとおりです。\nSpec Kit v1.2.2\nKiro IDE 1.4.0\nOpenSpec v1.14.3\nBMAD Method v6.12.4（以下BMAD。テストのモジュールTEA v3.2.0）\nAI-DLC v2.11.1\n5つはどれもAIエージェントが要件や設計などの文書を先に書き、その文書を元にコードを書きます。違うのは受け持つ範囲とどの文書を仕様と呼ぶかの2つです。\n\nこの記事でも各ツールが仕様と呼ぶ文書を仕様と呼びます。\n仕様を書く手順はどれも同じ？\n#\n要件からタスクを書いて実装するまではどのツールも同じです。設計は変更が小さければ省けるツールもあります。違いが出たのは仕様の誤りを防ぐ方法です。あいまいなところを人に聞くことと仕様の目的を書くことの2つがありました。\n\nあいまいなところを聞かなければ仕様の足りないところはAIエージェントが決めたまま進みます。目的が書いてあれば人とAIレビュー（AIエージェントが成果物を読み、指摘を返すもの）のどちらでも仕様が目的からずれていないかに気づけます。この記事では目的や理由をまとめて背景と呼びます。聞き方と背景の書き方を次の2つの節で順に見ます。\nあいまいなところをどう聞く？\n#\nどのツールにもあいまいなところを人に聞く仕組みがあります。聞き方は3通りあり、得意なところが違いました。\n\n観点の一覧を持てば毎回同じ観点で抜けを探せます。一覧を持たなければ話の流れに合わせて深く聞けます。人に聞く条件を決めておけば聞く数を絞れます。\n聞かずに決めたところにはBMADとAI-DLCがタグ（[ASSUMPTION]など）を付けます。人が仕様をレビューするときはタグを手がかりに見るところを絞れます。\n背景はどこに書き誰が使う？\n#\nどのツールも背景を書く節や項目を決めています。違いは背景を書く単位と読んだ背景を判定に使うかどうかの2つです。\n\n単位が大きいほど多くの作業に背景が届きます。たとえばKiroのsteeringのproduct.mdに書いた製品の目的はどの作業でもAIエージェントが読みます。\n成果物が背景に沿っているかを判定するよう指示文に書いているのはBMADとAI-DLCのAIレビューだけです。\n\nほかの3つのツールでもAIレビューに背景の節を渡せば同じ使い方ができそうです。\nテストと要件をどう対応付ける？\n#\n拡張まで含めるとどのツールも要件とテストを対応付けます。対応付けの方法は要件のIDをテストまで運ぶものとAIエージェントが仕様とテストを読んで対応させるものに分かれます。\n\nIDで対応付けてあれば対応表や注記をたどってその要件のテストを見つけられます。\nただ、対応付けてあってもテストが要件を確認しているとは限りません。AI-DLCの対応表に何もチェックしないテストを書いてもAI-DLCのチェックは通りました。このチェックはテストの中身を見ません。\n何もチェックしないテストを見抜く機能もあります。BMADのテストのモジュールTEAのtraceはAIエージェントがテストのassertを要件の文と読み比べ、要件を確認していないテストを数えません。ただし判定するのはAIエージェントです。\n作ったものが仕様に合うかをチェックする？\n#\n5つのツールはどれも作ったものが仕様に合うかを確認する機能を持っていました。確認の仕方は2通りです。1つはテストを流して確認する方法です。もう1つはAIエージェントがコードを読んで仕様と読み比べる方法です。テストを流すツールのうちKiroとBMADはテストを仕様から作ります。\n\nKiroは要件からプロパティ（どんな入力でも成り立つ条件）を書き出し、プロパティベーステストにして多くの入力で流します。BMADのTEAは受け入れ条件から実装より先に受け入れテストを作ります。AI-DLCはテストを流し、目標ごとに期待した結果と実際の結果を表にして照らします。\nSpec Kitのconverge（実装後にコードを仕様と照らすコマンド）は要件ごとにコードとのずれを探します。OpenSpecのverify（実装が変更の文書に合うかを確かめるコマンド）は抜けや誤りを指摘します。どちらもテストを流さないため、結果は助言にとどまります。\n今の振る舞いを壊していないかを見る？\n#\n多くのツールは変えたあとでテストを流し、今の振る舞いを壊していないかを確認します。\n\n変える前にも流して基準を取るよう勧めるのはBMADのTEAのガイドとAI-DLCのガイドです。基準があれば前から落ちていたテストと今回壊したテストを見分けられます。\n守る振る舞いを先に書いて渡す方法もあります。Kiroの不具合の仕様は変えてはいけない振る舞いをテストでチェックできる形にして書きます。Spec Kitのガイドは変えてはいけない振る舞いを人が依頼に書くよう勧めます。\n既存のシステムでは？\n#\n冒頭の体験のように既存のシステムに機能を足すときはツールが今のコードや業務ルールを踏まえて進めるかが気になります。既存のシステム向けの手順を持つのはAI-DLCだけでした。ほかの4つは新しく作るときと同じ手順で進み、その中で関係するコードを読みます。\n\nAI-DLCはソースのファイルがあれば既存のシステムとみなし、先にコード全体を読みます。そこからアーキテクチャやAPIなどの文書を作り、要件を決めるときに使います。OpenSpecとBMADは変更のたびに関係するコードを読みます。Spec Kitは仕様を書く前にはコードを読みません。KiroはPlanモードで既存のコードを読んでから計画を立てます。Planモードは仕様の文書を作らない進め方です。\nまとめ\n#\n5つのツールはどれもチェックの機能を持ちますが、テストが要件を本当に確かめているかまで見る機能は少なく、そこは人のレビューに残ります。BMADのTEAのtraceはテストの中身を見ますが判定するのはAIエージェントで、AI-DLCのチェックはテストの中身を見ません。\n5つを比べて私が使ってみたいと思うのはAI-DLCです。一番の理由は安心して任せられることです。冒頭のように中身を知らない既存のアプリケーションでもAI-DLCは今のコードを読んでから要件を決めます。変える前と後にテストを流すため、今回の変更で壊したところも見分けられます。\n皆さんは使ってみたいSDDのツールは見つかりましたか？",
+      "publishedAt": "2026-12-17T00:00:00.000Z",
+      "feedName": "豆蔵デベロッパーサイト"
+    },
+    {
+      "id": "38ff0fbff24300f43c07d76e82de0a9578165001489a5abbfced9c06ae6e4396",
+      "title": "新卒 ML エンジニアが ABEMA のレコメンド改善で整理した「A/B テストに進むまでの判断」",
+      "url": "https://developers.cyberagent.co.jp/blog/archives/68422/",
+      "description": "はじめに こんにちは！26新卒 ML エンジニアの 伊東将吾 です！現在は ABEMA のレコメンド ...",
+      "publishedAt": "2026-12-16T23:00:20.000Z",
+      "feedName": "CyberAgent Developers Blog"
+    },
+    {
+      "id": "39c2716087eabe24ef96559bd7847ec06142aa73a352b1a14ff7c02abbf628d0",
+      "title": "大井弁護士が唱える「ゼロダウンタイム・ゼロインパクト」とは？情報漏えい後、被害を最小限に抑える対策術",
+      "url": "https://enterprisezine.jp/article/detail/25465",
+      "description": "2026年9月以降、企業の情報漏えいが後を絶たない。侵入を防ぎきれないのなら、企業は何を備えるべきか。TMI総合法律事務所 パートナー弁護士／TMIプライバシー＆セキュリティコンサルティング 代表取締役 大井哲也氏は、「ゼロダウンタイム・ゼロインパクト」という概念を提唱している。その中身と、情報システム部門（以下、情シス）が最初に着手すべきことについて聞いた。",
+      "publishedAt": "2026-12-16T23:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "6186e820ee047f7f9babd57d985f4552c111adfadfb432668e02003bdda542f4",
+      "title": "「基本から分かる！AWS Organizationsによるマルチアカウント管理の設計」というタイトルで登壇しました",
+      "url": "https://dev.classmethod.jp/articles/aws-security-organization-management-basics/",
+      "description": "AWSアカウントが増えて管理や統制が追いつかない、そんなお悩みに対してAWSマルチアカウント管理の基本から解説してやるべきことを整理しました。セキュリティを強化するために全体管理の仕組みを実装しましょう",
+      "publishedAt": "2026-12-16T22:49:59.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "1111e724291c11713671f2e934172bbbe7353baf921a75319a6238fbe2d90d1f",
+      "title": "Redis 関連 GitHub リポジトリ群へのサプライチェーン攻撃の概要と対応指針 - GMO Flatt Security Blog",
+      "url": "https://blog.flatt.tech/entry/redis_cicd_attacked",
+      "description": "2026 年 12 月 14 日（UTC）、Redis の開発者 2 人の GitHub アカウントが何者かに悪用され、同社の CI/CD（GitHub Actions）に対する攻撃が発生しました。 12 月 16 日には Redis 社からも公式のインシデント報告が公開され、社内リポジトリにおいても悪性ワークフローの実行が確認され、一部のクレデンシャルが露出し...",
+      "publishedAt": "2026-12-16T22:49:42.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "10de4a830f83a2a554ad46a1e400f4e3ad784c7ea17faec6f5130b4d0de45f36",
+      "title": "Google、サイバー防御特化の「Gemini Titanium」発表　48時間で100件超の未知の脆弱性を発見",
+      "url": "https://www.itmedia.co.jp/news/article/2612/17/2000004100/",
+      "description": "米Googleは12月16日（現地時間）、サイバーセキュリティに特化した新たなフロンティアAIモデル「Gemini Titanium」（チタニウム）を発表した。AIを悪用したサイバー攻撃が増加する中、重大な脆弱性の発見から検証、修正までを迅速化し、防御側の能力を高めることを目的とする。Google社内の一部のチームや、厳格な審査を...",
+      "publishedAt": "2026-12-16T22:03:33.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "b115c4af7f35680fa38e3a96d842d3983027369731b495dc40944ed6de543a1f",
+      "title": "Google、サイバー防御AI「Gemini Titanium」発表　Chromeの脆弱性まで発見",
+      "url": "https://japan.cnet.com/article/35256485/",
+      "description": "米Googleは12月16日（現地時間）、サイバー防御に特化したAIモデル「Gemini Titanium」を発表した。同社によると、先行テストに参加した研究者らは、48時間でインターネット上の重要なシステムに潜んでいた未知の脆弱性を100件以上発見し、報告した。",
+      "publishedAt": "2026-12-16T22:01:00.000Z",
+      "feedName": "CNET Japan"
+    },
+    {
+      "id": "1fce0cd7e85e6c2a0e0fa5b0075d19f25a89c455cef35b6b7aaac51fdffa2902",
+      "title": "AWS Ops Agent で利用されるリージョンを日本国内に限定することは可能なのか教えてください",
+      "url": "https://dev.classmethod.jp/articles/tsnote-ops-agent-data-storage-inference-region-japan/",
+      "description": "AWS Ops Agent で日本国内のみを対象に処理したいときは、東京リージョンに Agent Space を作成するだけで大丈夫です。データ保存先は東京リージョンに固定され、推論処理も日本国内で行われます。",
+      "publishedAt": "2026-12-16T22:00:11.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "6772a6b65aab072639d9792a19c122699e5b354a5c48e9106680daa9f23ace67",
+      "title": "Angular Signal Forms でフォーム送信をシンプルに実装",
+      "url": "https://zenn.dev/kohets/articles/cf3a0b66670055",
+      "description": "これはAngular Advent Calendar 2026の17日目の記事です。昨日は @lacolaco さんでした。 Angular v21 で実験的機能として登場した Signal Forms は、今年6月の v22 で安定版（Stable）になりました。私自身は登場直後に軽く触ったきりでまだ本格利用できていなかったのですが、ここ最近ようやく本格的に使えそうになってきたため、改めてちゃんと学び直しました。 その中で特に目に留まったのが、フォーム送信（submission）周りの仕組みです。従来の Reactive Forms で毎回書いていた送信処理がかなりシンプルに書けるよう...",
+      "publishedAt": "2026-12-16T22:00:05.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "6ee07ac9fe6c1f10b0e2a4a8c88fd5c0ddb076eb357f0826ea47cac99ef3b9bf",
+      "title": "Internet Friends",
+      "url": "https://xkcd.com/3338/",
+      "description": "xkcd.com is best viewed with Netscape Navigator 4.0 or below on a Pentium 3±1 emulated in Javascript on an Apple IIGS at a screen resolution of 1024x1. Please enable your ad blockers, disable high-heat drying, and remove your device from Airplane Mode and set it to Boat Mode. For security reasons...",
+      "publishedAt": "2026-12-16T20:08:17.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "fccb96e502638cd33d2b86e7ae91ab8447b1226fdc7c2402f1ccf9bdf0967f1e",
+      "title": "AWS Quick イベント「AWS Quickで進めるデータ活用の次の一手 〜活用企業・パートナー・AWS社員による事例紹介〜」東京・大阪【開催報告】",
+      "url": "https://aws.amazon.com/jp/blogs/news/aws-quick-data-utilization-event-tokyo-osaka-report/",
+      "description": "アマゾン ウェブ サービス ジャパン合同会社（以下、AWS ジャパン）は、AWS Quick の活用事例を紹介するイベント「AWS Quickで進めるデータ活用の次の一手 〜活用企業・パートナー・AWS社員による事例紹介〜」を、2026 年 11 月 18 日に東京会場とオンラインで、2026 年 11 月 20 日に大阪会場（TKP ガーデンシティ PREMIUM 大阪梅田新道）で開催しました。",
+      "publishedAt": "2026-12-16T17:02:54.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "970fe29f0a0ac89b8c3f2274bf6949236d94636d27cabfb67c2f7cd34a13b6b6",
+      "title": "[レポート] AWS Network Firewall のプロキシで送信トラフィックを段階的に絞り込むビルダーセッション「Hands-on with the AWS Network Firewall proxy for secure egress」に参加してきました #SEC313 #AWSreInvent",
+      "url": "https://dev.classmethod.jp/articles/reinvent2026-report-sec313/",
+      "description": "re:Invent 2026 のビルダーセッションで、AWS Network Firewall を明示的なプロキシとして使い、プライベートなワークロードからのエグレストラフィックを制御する実践的な内容を体験しました。プロキシ経由とルート経由の通信を1つのポリシーで管理する方法をまとめます。",
+      "publishedAt": "2026-12-16T12:45:05.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "325c9ae13666d86b6a3351f3f9b38287fc0d17a869f245b38bd000d495829ad4",
+      "title": "AWS Control Tower のガバナンス対象のリージョンを追加してみた",
+      "url": "https://dev.classmethod.jp/articles/myan-aws-ct-region-add-20261216/",
+      "description": "AWS Control Tower（ランディングゾーン 4.0）のガバナンス対象のリージョンに、カナダ（ca-central-1）を追加してみました。ランディングゾーンを更新した後に OU を再登録し、メンバーアカウントの追加したリージョンで AWS Config の記録が始まるかを確認しています。",
+      "publishedAt": "2026-12-16T10:27:44.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "91273b0c420a566951873f0c27ec89722d36a53b5ac3d342e3dd2471f254c1b9",
+      "title": "CloudFormation で SecurityGroupEgress: [] と書いても、アウトバウンドの全許可ルールは消えません",
+      "url": "https://dev.classmethod.jp/articles/cloudformation-security-group-egress-empty-list/",
+      "description": "CloudFormation で SecurityGroupEgress: [] と書いてセキュリティグループを新規作成すると、既定のアウトバウンド全許可ルールが残り、ドリフト検出でも IN_SYNC になってしまいます。その理由と対処方法を、検証結果と合わせて紹介します。",
+      "publishedAt": "2026-12-16T09:07:17.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "98747ad363e456affe8bc889ff674c69e9e940a6c5245c8599923c62af873811",
+      "title": "AIエージェント時代を生き延びるために自分がやっていること",
+      "url": "https://tjo.hatenablog.com/entry/2026/12/16/180000",
+      "description": "今回の記事ですが、当初は「AIエージェント時代にデータサイエンティストはいかにして生き延びるべきか」みたいな総花的なテーマにしようかと考えていました。ところが、\n\nAIエージェント時代において「〇〇（専門的な職種）は失業する・しない」という大雑把な議論はもはや意味をなさない気がしているので、今後は「俺は失業する・しない」とか「お前は失業する・しない」とか「俺は失業しないために〇〇をしている」みたいな議論をした方がまだ何ぼか建設的なのではと思う\n— TJO (@TJO_datasci) 2026年12月13日\n   \nこんなことを呟いたら微妙に伸びてしまったので、方針転換して「AIエージェント時代に自分が何をやっているか」を、年末の振り返りも兼ねて書いていこうかと思います。\n\nなお、お読みになれば一目瞭然だと思いますが、僕は「AIユーザー」としてはポンコツも良いところで、世の中のAIマスター勢の皆様から見ればネタ扱いされて笑われるレベルでしかありません。が、後述する通りの「AI導入慎重派」のおじさんとしてはこの程度が関の山だということで、生温かい目で見てやっていただけると幸いです。\nAIエージェントを普段使いするようになったのは今年秋以降\n得意なことはAIにスケールさせる\n不得手なことはAIに一人前レベルまで引き上げてもらう\nだがそんなAIエージェントもハルシネーションからは逃れられない\n「AIエージェントによる仮説＋事後の検証実験」という「交差検証スタイル」アプローチ\nコメントなど\nAIエージェントを普段使いするようになったのは今年秋以降\n\n以前からこのブログをお読みの方々ならお分かりかと思いますが、僕は比較の問題で言うと「AI導入慎重派」でした*1。勿論要所要所では生成AIを使っていましたが、エンドツーエンドな取り組みで使うことは割とごく最近まで控えていました。理由としては「ハルシネーションが無視できないほど生じていたから」がほぼ全てで、今にして思えばいわゆる「コンテクスト不足から来るハルシネーション」が多かったのでしょう。少なくとも、プロンプトだけでその辺のコンテクスト付与を完結できない環境しか使えない間は、あまり生成AIの利用に乗り気でなかったのは事実です。\n\nところが、今年から徐々に高性能なAIエージェントが自分の周囲で普及し始めます。これが実に優秀で、以前はあれほど手間のかかる作業だった「コンテクストの付与」が、ちょっとポチポチしていくだけでいとも簡単に出来てしまうんですね。場合によってはエージェントの方から「この処理にはこのコンテクストが必要っぽいんだけど追加する？」と聞いてくるわけで、プロンプトでああだこうだ言っていれば勝手にコンテクストの範囲が広がっていくのです。\n\nおかげさまで、ルールの範囲内であれば今や何でも出来ます。冗談でも何でもなく、本当に「何でも」出来るのです。事務処理からコーディングから場合によってはモノレポ上の何かしらのデバッグまで、どんな仕事でもその気になればAIエージェントに指示するだけで出来てしまいます。その意味では、ここまでAIエージェントとしての利便性が十分に高くなったことで、ようやく初めて「生成AIの恩恵ってこんなに凄かったのか」と実感できるようになったというのが実態ですね。そこからはもうとにかく「AIエージェントにやらせたら凄そうなこと」を探しては試してみる、の繰り返しに明け暮れる日々で、現在に至っています。\n得意なことはAIにスケールさせる\n\n広告マーケティング分野におけるデータサイエンティストとしての僕の仕事は、基本的には「広告主のお客様の意思決定に資する戦略的なデータ分析」です。その中には、例えばこれまでに何度か公開記事になっている検索トレンド分析も含まれます*2。\n\nこれが実は、今までは7年前に思い付きで始めた時に突貫工事で書いたクソコードで回していた代物なのでした。それ故に、計算効率も悪ければこの7年間に改良された分析手法も、その理論やアルゴリズムや果てはオープンソースの実装すらも知識としては知っていたのに、リファクタリングを怠り搭載されないままだったのです。\n\nところが、先述した通り「文字通り何でも出来る」AIエージェントの登場で事情は変わりました。「どのレベルまで自動化したいか」「どの最近の分析手法を新たに取り入れたいか」「アウトプットはどんな形にしたいか」などなどの要件を適切にプロンプトで指示するだけで、一気通貫で最終的なコードベースと実行環境まで構築してくれたんですね。\n\nおかげさまで、多少データソースの規模が大きくても難無くしかも高速で分析を回せるようになり、あまつさえ分析手法も最先端のものに更新できたおかげで、分析結果の信頼性と説得力も上がりました。ちなみにこれは僕のサイドの話ではないんですが、分析結果を受け取って解釈する側もAIエージェントにやらせることで、膨大で多岐に渡る検索トレンドから効率良くインサイトを引き出すことが出来るようになったとのことで、格段にスピードアップしてスケーラブルになったという印象があります。\n\nまた、後述する「社内に蓄積されたデータを横断的に分析するメタアナリシス」もAIエージェントを使うようになって取り組み始めたものの一つです。以前は分散する膨大なソースからデータを取ってくるだけでも一苦労*3だったので、大いに興味はあったものの手が出せなかったのでした。\n\nところが、AIエージェントに「自分がアクセス可能な範囲でメタアナリシスのためのデータを取ってこい」と指示すればアホほどデータをかき集めてきてくれますし、何なら「そのデータに対する最適なメタアナリシス手法を提案しろ」と指示すれば多種多様な手法群を提案してくれます。おかげさまで、AIの提案してくるメタアナリシス手法群を理解するために、僕の方が勉強させられる日々だったりします（笑）。\n\n中には他チームの別領域担当の同僚の目に留まったことで、久しぶりに「勝手連プロジェクト」に発展したメタアナリシス案件もあり*4、まさにAIエージェント様々と言ったところです。僕個人としては、AIエージェントにメタアナリシスをやらせてみたことでむしろ統計分析としての観点において自分の中での解像度が上がった領域が増えており、今後さらに適用できる範囲が広がりそうだなという好感触を持っています。\n\n余談ですが、コンテクストの付与の仕方として「このブログを初めとするTJOの過去の情報発信を参照させる」という手もあります。これをやることで、AIエージェントに「擬似TJO」として振る舞わせることも出来るんですね。色々なプロジェクトでこれを試しているんですが、「いかにも自分がやりそう・言いそう」なアウトプットが得られるので、割と重宝しています（笑）。\n不得手なことはAIに一人前レベルまで引き上げてもらう\n\n一方で、企業人としての僕は「11年遅れでやってきた新人」だったこともあり、相当なポンコツです（汗）。多くのメンバーの関わるプロジェクトの管理や、重要なミーティングでのファシリテーション用叩き台スライドや議論内容の取りまとめ、広範囲にシェアされるドキュメントの作成、はたまた公開イベントでのプレゼンに期待される美麗なスライド作り、と言った「デキるビジネスパーソンの基礎教養」みたいなものは押し並べて全て大の苦手です。もっと言えば、会議の類は大の字が付くほど嫌いです*5。\n\nなのですが、これらもAIエージェントにちょっとしたプロンプトを書いて丸投げすれば、勝手にメールやチャットやドキュメントを漁ってコンテクストをかき集めてきて、ある程度まではほぼ全自動でいい感じになるように仕上げてくれます。結果として、他の人に見せる・見せない問わず新規作成されるドキュメント類の9割以上はAIエージェントに書かせたものになりつつあります。\n\nもう一つ、僕はデータサイエンティストという立場で仕事をしているものの、系統立てた教育を受けていないこともあって専門知識に結構なばらつきがあり、不得手な領域もチラホラあったりします*6。そして間の悪いことに、そういう領域に限ってグローバルの注力テーマに選ばれたりすることがあり、以前はそういうケースで専門知識をキャッチアップするのは結構大変でした。\n\nしかし、今なら違います。不得手な統計学の領域であってもAIエージェントに細かくプロンプトで指示すれば、自分の知識レベルを加味した解説資料一式を作ってくれる上に、ご丁寧に後埋め可能な雛形つきサンプルデータセットも用意してくれれば、さらにはそれを分析するためのコードまで実行環境と合わせて用意してくれます。ここまで来ると至れり尽くせり過ぎて、もはや怖くなるレベルです（笑）。\nだがそんなAIエージェントもハルシネーションからは逃れられない\n\nここまではAIエージェントの良い話しかしてきませんでしたが、生成AIに付き物の「アレ」は健在です。そう、ハルシネーションです。先述したようにコンテクスト不足によるハルシネーションは劇的に減りましたが、その他のハルシネーションは普通に今でもチラホラ起こってます。\n\n割と深刻なのが、先述した「全自動メタアナリシス」。これが、スライドの中のあるページにbig digitとしてポツンと載っている数字は正確に認識して取ってくるくせに、スプレッドシートの中のセルに要目と共に丁寧に書かれている数字は堂々と読み間違えたりするんですよね（汗）。もしかしたらスライドの中のbig digitは前後にコンテクストが沢山あるのに対してスプレッドシートだと行・列見出ししかコンテクストがないからなのかもしれませんが……。\n\nこの辺の問題は広く既知のものなので定番の対処法は沢山あり、最も単純なものとしては「どうしてもハルシネーションを起こしてほしくない分析はAIエージェントにコードの雛形だけ書かせて、データのI/Oのところは全部自分で確認しながら書く」、言い換えると「決定論的な挙動をさせたいところはコードで書く」というのがありますが、データの規模によっては相当にしんどい手作業になることもあり、悩ましいところです。\n\n代替案としては、別建てで監視サブエージェントを立てて（場合によってはメインのエージェントのモデルとは異なるモデルを充てる）、チェックポイントごとに監査させるというものもありますが、これも万能ではなく一定割合はハルシネーションが残るという印象があります。厳密性が求められる分析をエンドツーエンドでAIエージェントに丸投げするのはまだ時期尚早だという感想です。\n「AIエージェントによる仮説＋事後の検証実験」という「交差検証スタイル」アプローチ\n\nというわけで、どれほど優れたAIエージェントであっても生成AIの宿痾であるハルシネーションからは逃れられないわけです。勿論先述したようにガッチガチに監査を掛けたり、あるいは決定論的なアプローチを取ったりすることで、ハルシネーションを回避することは出来ます。けれども、僕は途轍もない怠け者なので、出来ればそういう迂遠なことはしたくないんですね。では、どうしたら良いのでしょうか？\n\n\n現段階で僕が試みている取り組みの一つが、「AIエージェントに仮説を出させる＋事後の検証実験でダメ押しする」という、機械学習における交差検証を模したアプローチです*7。これは特に、分散したソースから多種多様なデータを大量に集めてくる大規模メタアナリシスではかなり有効だと感じ始めています。\n\n理由は簡単で、「仮説出し」に徹する分には多少ハルシネーションが混じっても検証実験で厳密な解を出せるので問題にはなりませんし、そもそもメタアナリシスはやり方にもよりますがstudyを統合する過程である程度のバイアスが入ることを前提としてなされるものであり、多少ハルシネーションが混じってもそれを上手く吸収できる余地があることが多いからです。\n\n勿論これが医学研究だったらそんな呑気なことは言ってられないわけですが*8、僕が主戦場とする広告・マーケティング分野ではそこまで厳密さに拘らずとも積極的に仮説出し＋検証実験に回していける余地が沢山あります。\n\n広告マーケティング分野では、どのステークホルダーも「ベンチマーク」「ベストプラクティス」を意識していることが多く、新たなプロダクトやソリューションやフレームワークが導入されるたびにそれらが求められがちなんですが、従来はベンチマーク推定というとデータを集めるだけで大掛かりな話になって大変でした。しかし今ならAIエージェントにかき集められるだけのデータを集めさせて、可能ならエンドツーエンドでメタアナリシスを行わせ、それが難しければ代替の分析手法を提案させることすら出来るわけです。\n\nその意味で言えば、大袈裟かもしれませんが、AIエージェント時代になってようやく「本当のマーケティングサイエンス」が広告マーケティング分野で実践できているのかもしれないという気がしています。\nコメントなど\n\n\nAIエージェント漬けになって一つ気になっているのが、前回の記事で話題にした「生成AIで万能感が得られてもそれは単にパワードスーツを着せてもらっているだけで、脱いだらただの人」問題。これはめちゃくちゃ実感があって、例えば先述したような大規模メタアナリシスはそもそも「独力でやろうとすると大変だから今までやってこなかった」のであり、AIエージェントが無ければ事実上やれない取り組みなんですね。今後もこういう「AIエージェントが無ければ出来ない大変な仕事」が、どんどん自分の地力の多寡とは無関係に増えて、尚且つ主流になっていくのかと思うと、有難い反面背筋が寒くなる気もしています。\n\nそうやって皆がAIエージェントを使いまくるようになったことで、それこそ「データサイエンティスト」という肩書きが持つ意味が段々と薄れ始めているという雰囲気も、僕個人としては感じています。何故ならこれまで見てきたような高度なデータ分析の大半は、その気になればAIエージェントと相談しているだけで誰にでも出来てしまうからです。誤解を恐れずに言うならば、データサイエンティストという職種は「AIエージェントにデータサイエンス絡みのサムシングをやらせる人」ぐらいの立ち位置に移行しつつある気がしますし、必然的にデータサイエンティストとしてどう評価されるか？という課題意識にも、根底から変革が迫られているのだと思われます。それはまさに「AIにヒトの仕事が奪われる」という、人口に膾炙した構図を地で行く話です。\n\nしかしながら、結局のところAIエージェント時代であってもそれ以前であっても、それこそビジネスであってもアカデミックであっても、評価されるには「価値を出す」しかないんですよね。「価値の出し方」と「評価の仕方」はAIエージェント時代になって移り変わりつつある一方で、「価値を出せば評価される」ということ自体は普遍的な真実であるまま、だと理解しています。故に、「価値を出す」アプローチを考えるところまではAIエージェントに出来たとしても、それを実行し現実化させるというコアのパートは、今後も当面ヒトが担い続けるのだろうと僕個人は予想しています。\n\nそうすると、実は最後に残るのが「ヒトと話す」仕事なんですよね。即ち、どれほど複雑で大掛かりな分析であっても全てAIエージェントにやらせればおしまいなので、僕がやるべき仕事はそのAIエージェントのアウトプットに「価値を出させる」こと。それは、ステークホルダーに説明して、納得してもらい、アクションに繋げる意思決定をしてもらう、ということです。そしてそれこそが最後に残った「僕が一番苦手なこと」なんですね……最後の最後にやってきたとんでもない皮肉ですが、とにかくやっていくしかないなと気を引き締めております。\n\nということで、このブログも今年はここまで。皆様良いお年をお迎えください。\n\n*1:例えばこの辺の論調など→「推論する生成AI」は事前学習されていない課題を正しく推論することができない（共変量シフトに弱い） - 渋谷駅前で働くデータサイエンティストのブログ\n*2:最近だとこの辺→Google トレンドで見る 2024 年の生活者動向 - Think with Google Japan\n*3:何ならスプレッドシートではなくスライド中で言及されている数字一つを取ってくるみたいな必要すらある\n*4:以前の勝手連プロジェクトはこちら→\nhttps://youtu.be/jN_pRE0P1GU?si=wfQ56H0Y1MF7a0qT\n*5:自分が主催で招集した会議すら最初の5分で切り上げたがるくらい\n*6:代表例で言うとPearl流因果推論とか（Rubin派なので……）\n*7:少し前まではMMM導入の鉄板戦略として展開していました→マーケティングデータ分析で成果を挙げるには「統計分析（MMMなど）＋A/Bテスト」のコンビネーションが有用 - 渋谷駅前で働くデータサイエンティストのブログ\n*8:それこそハルシネーションをスルーしていたら死人が出かねない",
+      "publishedAt": "2026-12-16T09:00:00.000Z",
+      "feedName": "渋谷駅前で働くデータサイエンティストのブログ"
+    },
+    {
+      "id": "7377388faa0f408666c5f3cb4f3cf979f0c6ade355f573cef564c1e1bd563860",
+      "title": "AWS Organizations の Inspector ポリシーでスキャンタイプを管理し、委任管理者から詳細設定も一括設定してみた",
+      "url": "https://dev.classmethod.jp/articles/amazon-inspector-policy-delegated-admin-configuration/",
+      "description": "AWS Organizationsの Inspector ポリシーを使って、組織全体のスキャン設定を一括で展開し、委任管理者から詳細設定も揃えた方法について紹介します。",
+      "publishedAt": "2026-12-16T08:50:26.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "d4fba348146b434be7d1303b9e7bfb728cf40a13b4e495f98c4a3573f5fa925b",
+      "title": "AWS Credential DaemonでHTTPS_PROXYが効かない原因とLaunchAgentでの対処法を検証してみた",
+      "url": "https://dev.classmethod.jp/articles/credsd-https-proxy-launchagent/",
+      "description": "送信元IP制限があるIAMロールでAWS Credential Daemonを使うと、creds側にHTTPS_PROXYを付けてもトークン交換が弾かれることがあります。CloudTrailで実際の送信元IPを検証し、macOSのLaunchAgentでプロキシを通す手順と注意点をまとめました。",
+      "publishedAt": "2026-12-16T07:21:37.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "e9aeb8d58d845b4fba3b648ab75e609b17da6d6c5a74571b1d7a409e00bd850f",
+      "title": "Claude Codeで .pem を拒否するならサンドボックスの allowRead で証明書を許可しよう",
+      "url": "https://dev.classmethod.jp/articles/claude-code-sandbox-pem-allowread/",
+      "description": "Claude Codeで Read(//**/*.pem) を拒否すると、サンドボックスの読み取りの拒否にも入り、macOSではルート証明書も読めなくなります。curl、git、Python、AWS CLIが証明書のエラーで止まりました。拒否は残したまま、allowRead に証明書のパスを6つ足して直しました。",
+      "publishedAt": "2026-12-16T06:52:24.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "06cfd458a69d8c1c97de2c47136afc59477867e3bfb0599f1df00ebc1adffb55",
+      "title": "Theori、Oracle Databaseに24年間潜在の脆弱性「Oracle24Shell」発見",
+      "url": "https://enterprisezine.jp/news/detail/25762",
+      "description": "Theoriは2026年12月16日、同社の自律型AIセキュリティプラットフォーム「Xint（ジント）」の研究チームが、Oracle Databaseに脆弱性「Oracle24Shell」（CVE-...",
+      "publishedAt": "2026-12-16T06:38:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "4058c5dbe046940e3b5912c5ade4ca29b5782b9e17759b4326160fef659bf705",
+      "title": "アクセンチュア、GSXへの公開買付けが成立　1081億円で取得へ",
+      "url": "https://enterprisezine.jp/news/detail/25759",
+      "description": "アクセンチュアは2026年12月16日、グローバルセキュリティエキスパート（以下、GSX）に対する公開買付けが成立したと発表した。買付条件に基づき、実質的な取引対価として1081億円でGSXを取得す...",
+      "publishedAt": "2026-12-16T06:27:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "987f55bed4ce3e3ae13cbb95681a48926566a8ce349b192835f5e6752e2ac439",
+      "title": "GitHub、プルリクエストの「Artifacts」タブをパブリックプレビューで提供開始 ——デモやレビュー結果をまとめて確認可能に",
+      "url": "https://gihyo.jp/article/2026/12/github-pull-request-artifacts?utm_source=feed",
+      "description": "GitHubは2026年12月15日、「Pull Request Artifacts」のパブリックプレビューを発表した。プルリクエスト（PR）にArtifactsタブが加わり、デモやテスト結果、コードレビューの要約などをまとめて確認できるようになった。",
+      "publishedAt": "2026-12-16T05:56:12.000Z",
+      "feedName": "gihyo.jp"
+    },
+    {
+      "id": "ab7472949e9c1821be52f63384ee2c9ce863c5f4681c672232a41b1b0bd43b74",
+      "title": "AWS Organizations のポリシーと AWS Control Tower のコントロールで、IMDSv2 の既定とブロックパブリックアクセス（AMI/スナップショット/S3）を OU に設定してみた",
+      "url": "https://dev.classmethod.jp/articles/myan-aws-org-imdsv2-block-public-access-20261216/",
+      "description": "AWS Control Tower で作ったマルチアカウント環境で、EC2 の IMDSv2 の既定、AMI・EBS スナップショットのブロックパブリックアクセス、S3 のブロックパブリックアクセスを、AWS Organizations のポリシーと AWS Control Tower のコントロールで OU に設定してみました。",
+      "publishedAt": "2026-12-16T05:48:21.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "3fc844076bed43010624d6906e6edff4eddb231ea0d32ac08bb5c5020fe29f58",
+      "title": "GMO Flatt Security、24時間365日体制のペネトレーションテストを提供開始　侵入テストにはAIを活用",
+      "url": "https://enterprisezine.jp/news/detail/25757",
+      "description": "GMO Flatt Securityは、「不正アクセス抜き打ちテスト byGMO」の年間プランを提供開始した。本番環境への侵入リスクを24時間365日体制で検証できるようになるとのことだ。多くの企業...",
+      "publishedAt": "2026-12-16T04:41:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "a50f4ed78c6ffa7c30efa8a1e481ebcfe68268e8fd5538e8ec0bed9c29429c58",
+      "title": "富士通、AIエージェントとSAPのAIを組み合わせた新デリバリーモデルを2027年1月提供へ",
+      "url": "https://enterprisezine.jp/news/detail/25756",
+      "description": "富士通は、デリバリー領域で開発・活用しているAIエージェント群とSAPが提供するAI機能を組み合わせ、SAPシステムの要件定義から設計・開発、テスト、運用・保守までの各工程を高度化するデリバリーモデ...",
+      "publishedAt": "2026-12-16T04:05:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "a78797476da775b28de3331d1135ef31cbde0625f93c9c6f0dcc55d3ae8fb11d",
+      "title": "AI駆動開発で最も希少な資源は“人の注意力”　数億行のWindows/Azureコード移行の裏側をMicrosoftが明かす",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/16/news047.html",
+      "description": "Microsoftは、AIエージェントを使って「Windows」や「Azure」などの大規模なコードベースを移行、モダナイズする取り組みを紹介した。コードの生成は容易になった一方、「エージェントが数億行に加えた変更を信頼できるかどうかを確かめることが課題になった」として、静的解析、テスト、形式検証を組み合わせているという。",
+      "publishedAt": "2026-12-16T03:45:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "2d0c11c4a3abfe1636e4e140d040c5f692fe8c3a1cdc143f55e37792f5caec90",
+      "title": "日立製作所、「エージェント型AI前提の企業構造」を再設計する提言白書『EAAX』発行",
+      "url": "https://enterprisezine.jp/news/detail/25753",
+      "description": "日立製作所は、エージェント型AIの活用を前提とした企業構造の再設計を提言する白書『AIトランスフォーメーションのためのエンタープライズアーキテクチャ（Enterprise Architecture ...",
+      "publishedAt": "2026-12-16T03:42:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "1271edef39e00681e60a20d5fdfb357102b27f26e8a915c884507fa247a885ec",
+      "title": "人間のレビューに頼らずに、Python 4,000行を2週間で TypeScript に移植した",
+      "url": "https://zenn.dev/bita/articles/5b4537891fd9cb",
+      "description": "この記事は bitA Advent Calendar 2026 14日目の記事です。 私は有料ライブ・VOD配信やグッズ販売をしているウェブアプリのシステムを開発する業務に関わっています。新規機能はTypeScriptで実装されており、システム全体の大部分はTypeScriptで書かれているのですが、実装された配信チケットやグッズ販売の機能の中には、Pythonを用いてAPIサーバーが実装されているものがありました。人間のレビューに頼らずにPythonで書かれたAPIサーバーをTypeScriptに移植しました。 ある日、パッとスマホを見てみると、BunがClaudeを使用して、53万行...",
+      "publishedAt": "2026-12-16T03:35:27.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "15bbd26bac73930dfafa7f5d5c74404f67ebae9801e356cb5d8a93d02ff48de8",
+      "title": "C++ コンパイル時ワンタイムパスワード認証　〜#embed で遊ぶ〜",
+      "url": "https://qiita.com/Raclamusi/items/907d027e27948908ca64?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "この記事では、C++26で追加された #embed を使って、コンパイル時に時間ベースのワンタイムパスワードを要求する方法について説明します。\nLinux環境を想定していて、Dockerイメージ gcc:16.2.0 で動作確認しています。\n\nコンパイル時ワンタイムパスワー...",
+      "publishedAt": "2026-12-16T03:17:37.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "ab2248772bd6f56e5864497503ff44118812e3387b2a8c68b9ee2b7d7661fe48",
+      "title": "E2EをAIに丸投げする前の整備",
+      "url": "https://zenn.dev/levtech/articles/c022b2c9d5c019",
+      "description": "この記事は レバテック開発部 Advent Calendar 2026 16日目の記事です。 E2Eテストを書く量は増やしたい。AIに丸投げすれば増える。ただし、書かせたものを人が確かめ、テストが失敗したら人が直すのでは、丸投げしたことにならない。作り方の取り決めを、文書に書いて読んでもらうものから、守られていなければエラーとして出るものに移すしかない。 E2Eテストには規約がある。「テストケースにSQLを直接書かない」「ページオブジェクトの中で無条件に画面遷移しない」「待機に固定秒数を使わない」といった、どこに何を書くかの取り決めだ。この種の規約はたいてい文書に書かれる。README、...",
+      "publishedAt": "2026-12-16T03:00:06.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "5c191621bc58c459386d113cdfd2513256fab7be6987992dbd0ab0e9180571f0",
+      "title": "大量データを作成する際の備忘録",
+      "url": "https://qiita.com/oda-yu/items/7a52ac00d727aae4f4e7?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\n\nこの記事について\n今回の記事は「テストをする際の備忘録」について、自分なりに行ったことを本記事にまとめておこうと思います。\nきっかけとしては、今年の締めくくりとしてのアドベントカレンダーへの記事として何を書こうかと、今年のことを振り返ってみたところ、大きく3つ...",
+      "publishedAt": "2026-12-16T02:08:18.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "a19f291d9a8f0796cd84e22f2815f161f9900ea10435c6b22f88c7b841f4375d",
+      "title": "セキュリティプラットフォームにおける認可と証明書管理のAPI開発（インターンレポート）",
+      "url": "https://techblog.lycorp.co.jp/ja/20261216b",
+      "description": "こんにちは。LINEヤフーで証明書管理システムの開発・運用を担当し、今回のインターンでメンターを務めた片岡です。同じくメンターとして、プライベートクラウド向けのアクセス制御システムの新規開発を担当して...",
+      "publishedAt": "2026-12-16T02:00:00.000Z",
+      "feedName": "LINEヤフー Tech Blog"
+    },
+    {
+      "id": "062c929e3c8d908efa6684fb387adeaf662f1f4a2869f939bdef725820deeb80",
+      "title": "社内のあらゆる「AI支出」と、そこから得られる「価値・パフォーマンス」を測定可能にするIBMの挑戦",
+      "url": "https://enterprisezine.jp/article/detail/25734",
+      "description": "社内全体のテクノロジー支出と、そこから生み出される価値・パフォーマンスの測定を可能にする仕組みの構築によって、テクノロジー投資とリソース配分の最適化を実現したIBM。この土台を活かし、AIへの支出と、そこから得られる価値・パフォーマンスも測定・評価することで、AIへの投資を「真のビジネス価値」をもたらすアウトカムに結びつけるための取り組みを進めている。本稿では引き続き、2026年11月に米国マイアミで開催された「TBM Conference 26」にて語られた、同社の実践の道のりをレポートする。",
+      "publishedAt": "2026-12-16T01:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "414f8924d968b6e62a9ac72fa89ee35844bdaafb39e8ceaf187d9af0948d3727",
+      "title": "ライフサイエンス向け AWS Quick: 研究チームに特化した AI",
+      "url": "https://aws.amazon.com/jp/blogs/news/aws-quick-for-life-sciences-specialized-ai-for-research-teams/",
+      "description": "AWS Quick for life sciences のプレビュー提供を始めました。創薬研究向けの 2 つのユースケース、Research-Ready Data Foundation と Biomarker and Target Discovery を使うと、科学者は社内データ、ライセンス契約済みのデータ、公開データを 1 つのワークスペースで横断して調べ、出典付きの結果をチームと共有できます。",
+      "publishedAt": "2026-12-16T00:57:38.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "0e5e2684d496aeadcc72317d99bc46a3e24166154a19508cd1b36b441a93b6c1",
+      "title": "“脱Intel”でAWSコスト6割削減――「信長の野望 出陣」のGraviton4移行、その舞台裏",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/16/news034.html",
+      "description": "アクセスが集中する時間帯にも快適にプレイできる応答速度と、負荷の変動に見合ったサーバコストを両立させたい――。コーエーテクモゲームスは「信長の野望 出陣」のITインフラで、この課題をどう解決したのか。",
+      "publishedAt": "2026-12-16T00:45:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "90aec13b31083e32ae2ea02e196a3db91ef3c7fb4586c504c884a46f633c5255",
+      "title": "生成AIへの画像プロンプトインジェクションを、Google Cloud Model Armorで止められるか試してみた",
+      "url": "https://qiita.com/y-miyake/items/9f51d2dd1eb037b28863?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\nリリースノートによると、2026年11月10日にGA（一般提供）となった Google Cloud Model Armorの画像・PDFスクリーニング機能 を試してみました。\nModel Armorは、生成AI（LLM）への入出力を検査するセキュリティサービスで...",
+      "publishedAt": "2026-12-16T00:21:04.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "2366f0fc69fa45ed728f4769f18e420df7bab3d49d6f260c4a56f2813f4b4456",
+      "title": "他人の資源にタダ乗りするARTEXにより「サイバー攻撃の経済学」が崩壊──防御側に対抗手段はあるのか",
+      "url": "https://enterprisezine.jp/article/detail/25631",
+      "description": "2026年を一言でいえば、「サイバー攻撃の自動化がついに『実運用の脅威』になった年」だった。前回（第5回）は、脆弱性を自律的に発見してしまう賢すぎるAI「Claude Mythos」を扱ったが、あれはまだ、限られた研究環境の中の、どこか遠い話だった。しかし今回取り上げるのは、いま現実に、しかも驚くほど安価に、その攻撃が実現できてしまったという話である。鍵となる言葉は3つ。①ARTEX、②推論資源の闇市場、③ハニーポットだ。本稿では、セキュリティ業界にありがちなベンダーのセールストークを一度脇に置き、「攻撃の経済学」という視点から、この一年の本質に迫りたい。",
+      "publishedAt": "2026-12-16T00:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "5529f355cd88034f28efb1df4c59c95f5f79fbd7ca0f49bab0a056d47d433e78",
+      "title": "Datadog調査、クラウドの深刻な脆弱性が9ヵ月で4倍に──長期間有効なAPIキーのリスクも指摘",
+      "url": "https://enterprisezine.jp/news/detail/25729",
+      "description": "Datadog Japan 合同会社 シニア デベロッパーアドボケイト 萩野 たいじ氏\n\n\n　Datadogは2026年12月9日、企業のクラウドセキュリティの実態を調査・分析した「クラウドセキュリテ...",
+      "publishedAt": "2026-12-16T00:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "3cf09b9619cec35b759172a96d901e6278dd253c87bd397507e7e6e128cdd0f2",
+      "title": "複数リポジトリにまたがるタスクをOrca Botsで回す",
+      "url": "https://developer.mamezou-tech.com/blogs/2026/12/16/orca-bots/",
+      "description": "これは豆蔵デベロッパーサイトアドベントカレンダー2026第16日目の記事です。\nはじめに\n#\n実装の途中で、別のリポジトリのレビュー依頼が届く。複数のリポジトリを扱っていると、こうした切り替えが日常的に起きます。AIエージェントに並行して仕事を任せるようになり、同時に進むタスクも増えました。\n私はOrcaという開発環境（ADE）で、Codexなどのエージェントを動かしています。以前はタスクのたびに対象のOrcaプロジェクトを開き、Gitの作業ディレクトリ（worktree）を用意していました。作業後の片付けも含め、今はその段取りをOrca Botsに任せています。\n\nリポジトリを行き来する手間\n#\n私のチームでは、1つのシステムを複数のGitリポジトリに分けて開発しています。架空の在庫管理システムを例にすると、画面のコードは inventory-ui、在庫データを返すAPIのコードは inventory-api に置きます。画面とAPIの役割や連携を含む基本設計は、別の設計書リポジトリで管理します。\nOrcaでもリポジトリごとにプロジェクトを作っています。エージェントが参照する情報は、作業に必要な範囲まで絞ります。APIの改修なら、参照先は inventory-api のコードと、その変更に関係する設計書です。必要な情報を見つけやすくし、呼び出し元の画面の都合がAPIの実装に入り込むのを抑える狙いです。\n\nたとえば、私が在庫一覧に倉庫の選択欄を作っている間に、同僚が倉庫指定に対応したAPIのPull Request（PR）を出し、私にレビューを依頼します。\n画面の作業を残したまま、inventory-api のOrcaプロジェクトを開き、レビュー用のworktreeを作ります。エージェントと壁打ちしながらレビューし、終わったらworktreeを片付けて画面の実装に戻ります。\n実際の業務では、さらに別のレビュー依頼や開発以外の仕事も割り込みます。そのたびにプロジェクトを切り替え、worktreeを作ったり探したりすることが負担でした。\nBotに仕事を任せる\n#\nworktreeの準備や片付けをBotに任せ、設計・実装・レビューといった仕事ごとに頼む先を決めました。私が次に開く場所は、依頼を受けたBotからたどれます。\nOrcaでは、Botが依頼を受け付け、作業を担当するエージェント（worker）が対象のworktreeで動きます。画面とAPIのレビュー依頼が重なっても、どちらの作業も同じレビューBotの配下から開けます。Orca公式ガイドの作業引き継ぎ手順\n\n画面イメージは架空データで作成しました。Orca公式デモのworktreeを開く画面\nBotの役割分担\n#\n今は、普段の仕事を設計・実装・レビュー・秘書の4つに分けています。細かく分けすぎると頼み先に迷い、1つのBotにまとめすぎると、依頼のたびに担当範囲を伝える手間が増えます。設計から実装に渡すIssueのように、仕事の区切りと受け渡すものが明確な単位で分けています。\n\n自動化の活用例\n#\nBotごとに、GitHubのイベントや決まった時刻をきっかけにセッションを始める自動化を設定できます。\nPRレビュー\n#\nGitHubで私宛てのレビュー依頼のあるPRがオープンされると、レビューBotが専用のworktreeを作り、差分とテスト結果を確認します。私はOrcaで依頼に気づき、そのままBotが使ったworktreeのセッションを開きます。\nすでにレビュー用の作業場所があるので、同じセッションでエージェントに疑問点を聞いたり、その場で動作を確かめたりしながらレビューできます。PRが閉じたら、作業が残っていないworktreeをBotが片付けます。\n\n週報の下書き\n#\n毎晩、秘書Botが翌日の予定を確認します。定例報告会があれば、私に関係するチケットやPRの進捗、その週の議事録を集めて、週報の下書きを作ります。私が内容を確認し、必要な箇所を直して承認すると、チームメンバーやプロジェクトマネージャーに共有されます。\n\nおわりに\n#\nBotsがリリースされてから、私にとってOrcaの活用価値は大きく高まりました。AIエージェントに複数の仕事を並行して任せるほど、どこで何が進み、いつ自分の確認が必要かを把握する負担も増えます。\n依頼・進捗・作業場所をOrcaにまとめたことで、ウィンドウを切り替える手間が減り、仕事の状況を追いやすくなりました。エージェントを日々の業務に活かすには、こうした人の認知負荷を下げることも大切だと感じています。",
+      "publishedAt": "2026-12-16T00:00:00.000Z",
+      "feedName": "豆蔵デベロッパーサイト"
+    },
+    {
+      "id": "0da22dbef020b539e9ff6515d79ffa569df3e934ae9d68c3aaae1bcf9777db54",
+      "title": "Verus による認可判断の形式的検証",
+      "url": "https://aws.amazon.com/jp/blogs/news/formally-verifying-authorization-decisions-with-verus/",
+      "description": "本記事では、AWS が Rust 向けの演繹的検証ツール Verus を使用して、IAM の認可スタックに形式的検証を適用している事例を紹介します。IAM ポリシーに基づいて判断を下す認可エンジン、サービスの API の記述からリクエストコンテキストを生成するコンポーネント、部分リクエストを使ってアクセス権限を分析する抽象インタープリターについて、正しさを数学的に証明する仕組みを解説します。あわせて、検証済みのコードを積極的に最適化し、認可エンジンの効率を以前の 3 倍に高めた成果も取り上げます。",
+      "publishedAt": "2026-12-15T23:44:33.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "15d88f92a1719e5ec8a808d3a43a84e2c9bc70048d4a0f8347ba2fc5cd8d3cc6",
+      "title": "「エンドポイント」から「ID」へ　2030年に訪れるセキュリティ市場の転換点",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/16/news031.html",
+      "description": "IDCは公式ブログで、2030年には日本のセキュリティソフトウェア市場で、IAM（Identity and Access Management）がエンドポイントセキュリティを抜いて最大の分野になるとの見通しを示した。",
+      "publishedAt": "2026-12-15T23:30:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "67ba74df70b260ce6a6cf773433df19fb79c772e96f611352e7819763efafc69",
+      "title": "筋トレを PLC にコンパイルしてみた",
+      "url": "https://dev.classmethod.jp/articles/hasuto-muscle-compiler-plc/",
+      "description": "手首に付けた M5StickS3 で筋トレの動きを認識し、その並びを TypeScript 製のコンパイラで IEC 61131-3 の ST に変換しました。OpenPLC Editor でビルドして ESP32 に書き込み、LED が点くまでを紹介します。",
+      "publishedAt": "2026-12-15T23:09:29.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "e24a41138766641990a5653b1214f1144ec252fef09af78e6d1fe7ea03194167",
+      "title": "新卒がゲーム全体のパフォーマンスチューニングを担当して学んだこと",
+      "url": "https://developers.cyberagent.co.jp/blog/archives/68437/",
+      "description": "1. はじめに はじめまして！ サイバーエージェント 26卒ゲームクライアントエンジニアの土鍋と申し ...",
+      "publishedAt": "2026-12-15T23:00:08.000Z",
+      "feedName": "CyberAgent Developers Blog"
+    },
+    {
+      "id": "3da6bc7487fe2a791459641c0930bea843ef59ab5995e283fd8c4415cb0031e2",
+      "title": "SAPデータ30億件をSnowflakeへつなぐ──ENEOSグループが挑む“経営に活きるAI活用”",
+      "url": "https://enterprisezine.jp/article/detail/25291",
+      "description": "石油製品、石油・天然ガス開発、機能材、電気、再生可能エネルギーの5つの主要事業を展開するENEOSグループには、主要事業会社ごとに最適化されたシステムとデータの分断という構造的な課題が存在していた。生成AIの台頭により経営層からの意思決定スピード向上への期待が高まる中、同社は全社データ分析プラットフォーム「InSync（インシンク）」の核にSnowflakeを選択。基幹システムであるSAPとの間で「ゼロコピー」連携を採用し、ガバナンスと利便性を両立するアーキテクチャの構築を進めている。この取り組みを率いた同社 IT戦略部 データマネジメントグループマネージャー 池田聖氏に詳細を聞いた。",
+      "publishedAt": "2026-12-15T23:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "bcc7f40499be0f82716510ca3929fdc19f861b6a6829361ccff03df8e6e837f2",
+      "title": "トレンドマイクロ、中小・個人事業者向けの統合セキュリティを発表　デバイスからAIエージェントまで",
+      "url": "https://enterprisezine.jp/news/detail/25751",
+      "description": "トレンドマイクロが中小企業や個人ユーザー向けに展開する事業「TrendLife（トレンドライフ）」は、AI活用の拡大や脅威の多様化・高度化・大規模化を受け、デバイス、人、データの保護を一つに集約した...",
+      "publishedAt": "2026-12-15T23:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "da5d7aa015aa4116d55820920aaea53a6aca69e522e3c2f06fffbabd92bb7904",
+      "title": "AIテスト設計の運用を広げる前に、レビュー工数の増加を抑えた話",
+      "url": "https://qiita.com/gemmm/items/1b4ca4a6feda116f1326?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\n今年は、私の経験上でも数少ない外部への発表を行いました。\nイベントは「Gree Tech Conference」という、グリーの技術カンファレンスです。\n\nGree Tech Conference 2026 公式サイト\nアーカイブ動画（YouTube）\n発表資料...",
+      "publishedAt": "2026-12-15T22:12:10.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "563f49e77ae5a466eb4896866e3a2426482fd2af22c77f87ff6538a73cb06381",
+      "title": "SCS評価制度でサプライチェーン管理はどう変わる？　「星の数だけに頼らない」実務の在り方",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/16/news018.html",
+      "description": "取引先のセキュリティ対策を共通基準で評価する「SCS評価制度」の運用開始が2027年3月ごろに予定されています。評価結果を単なる取引条件ではなく、実効性のあるリスク管理に生かすにはどうすべきか。発注企業と受注企業それぞれの立場から、実務上のポイントを考えます。",
+      "publishedAt": "2026-12-15T20:00:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "60cd19299ac271e41d86104b7e18088263fe67543f0d440333fca51fdac0512d",
+      "title": "頭に浮かぶのは文章？図？記号？ ― 思考の「データ形式」と変換コストの話",
+      "url": "https://qiita.com/matsuya-mo12/items/f52ddb28d29a7e91e1b7?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "この記事はSEIYU&TRIAL Advent Calendar 2026の16日目の記事です。\n昨日は@zushi_ryoutaさんの「テスト計画があれば大掃除もできるはず！」でした。\n年末が近く、部屋の大掃除に取り掛かればならないので非常に助かりました。\n私について社会...",
+      "publishedAt": "2026-12-15T08:05:47.000Z",
       "feedName": "Qiita"
     }
   ]
