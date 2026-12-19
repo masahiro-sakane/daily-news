@@ -1,278 +1,6 @@
 {
   "articles": [
     {
-      "id": "b1381e59908d5ac7d955c2e3bf5f617a143d9e4b22741fcc584e401f18ae50e9",
-      "title": "Exposing Home Assistant behind CGNAT without port forwarding (2026)",
-      "url": "https://dev.to/zorven_app_e4b8ac116ca54c/exposing-home-assistant-behind-cgnat-without-port-forwarding-2026-hlf",
-      "description": "Disclosure: I work on Zorven, one of the outbound tunnel options mentioned below. Every option here includes its real trade-offs, including when you should skip Zorven and use Tailscale or a plain VPS instead.\nYou set up Home Assistant at home, open http://homeassistant.local:8123, everything loads on Wi-Fi—then you turn off Wi-Fi on your phone and nothing connects. Adding a port forward for 8123 or 443 in your router doesn't change anything either.\nIn 2026, the usual culprit on residential fiber, 5G home routers, and standard Starlink plans is CGNAT (Carrier-Grade NAT). Because multiple households share one ISP-level public IPv4 address, unsolicited inbound traffic never reaches your router at all.\nHere is how to confirm CGNAT in 60 seconds, choose the right outbound path for your threat model, and configure Home Assistant's configuration.yaml so you don't hit 400: Bad Request once traffic starts flowing.\nCheck the WAN IP shown on your router's status page against your visible public IPv4 address:\ncurl -4 https://ifconfig.me\n\nYou are behind CGNAT if:\nYour router's WAN IP is in 100.64.0.0/10 (100.64.x.x through 100.127.x.x), OR\nYour router's WAN IP does not match what ifconfig.me prints.\nCheck whether your connection has routable IPv6 as well:\ncurl -6 https://ifconfig.me\n\nIf your phone network and work Wi-Fi both have IPv6 and your router exposes an IPv6 firewall rule, native IPv6 is the cleanest path—but many mobile/corporate networks still drop IPv6, which brings us to outbound tunnels.\nIf you don't need public Google Assistant / Alexa / webhook callbacks and just want the Home Assistant Companion app to work away from home:\nInstall the Tailscale Home Assistant add-on (or run tailscale up on your host).\nInstall Tailscale on your phone and reach http://<tailscale-node-name>:8123 over WireGuard.\nZero ports exposed to public internet scanners.\nWhen Tailscale isn't enough: Tailscale Funnel lets you expose port 443/8443/10000 publicly without the app, though Funnel bandwidth isn't configurable and its control plane is SaaS-only.\ncloudflared / Cloudflare Tunnel)\n\n\nFor external webhooks (Owntracks, iOS shortcuts, Google Home integration) on a domain managed in Cloudflare DNS:\ncloudflared tunnel login\ncloudflared tunnel create ha-home\ncloudflared tunnel route dns ha-home ha.yourdomain.com\n\nCreate config.yml:\ntunnel: ha-home\ncredentials-file: /root/.cloudflared/<TUNNEL-ID>.json\ningress:\n  - hostname: ha.yourdomain.com\n    service: http://127.0.0.1:8123\n  - service: http_status:404\n\nStart it with cloudflared tunnel run ha-home. Putting Cloudflare Access in front adds an email-PIN login gate before Home Assistant sees any HTTP traffic.\nTrade-off: Cloudflare terminates TLS at its edge, requires your domain DNS on Cloudflare, and the tunnel control plane cannot be self-hosted.\nfrp)\n\n\nRent a cheap VPS with a real public IPv4 address, keep a WireGuard tunnel open outbound from home (PersistentKeepalive = 25), and let Caddy on the VPS terminate HTTPS and reverse-proxy to Home Assistant over the tunnel IP. Zero vendor lock-in, zero SaaS limits—at the cost of maintaining OS updates, firewall rules, and TLS routing yourself.\nZorven)\n\n\nIf you want cloudflared-style ergonomics without vendor lock-in (either hosted at zorven.app or self-hosted via Docker Compose on your own VPS, AGPL-3.0):\n# Install client (Linux / macOS)\ncurl -fsSL https://zorven.app/install.sh | sudo bash\n\n# Save token from dashboard and publish port 8123\nzorven authtoken zrv_live_...\nzorven http 8123\n\nTypical client output:\nForwarding  https://myhome--user.zorven.app  ->  http://localhost:8123\n\nWhat fits Home Assistant specifically:\nYou can enable visitor authentication (Basic, Google, or GitHub login) or IP allow-lists at the edge before requests ever reach localhost:8123.\nHosted plans throttle rather than hard-cutting connections if a monthly allowance is reached, and self-hosting (docker compose up -d on your own VPS) removes hosted traffic caps completely.\nWhen NOT to use Zorven:\nOnly you and your family need access -> use private Tailscale/WireGuard instead.\nYou need a battle-tested multi-region CDN network right now -> Zorven's hosted relay currently runs in a single region, whereas Cloudflare has global edge POPs.\n400: Bad Request reverse proxy check\n\n\nWhichever HTTP reverse tunnel you pick (cloudflared, Caddy over WireGuard, or Zorven), Home Assistant rejects forwarded requests by default until you explicitly declare your local proxy IP trusted.\nEdit /config/configuration.yaml (or via Studio Code Server add-on):\nhttp:\n  use_x_forwarded_for: true\n  trusted_proxies:\n    - 127.0.0.1\n    - ::1\n    # If running Home Assistant inside Docker bridge networking, also add your bridge/host IP:\n    # - 172.30.33.0/24\n\nRestart Home Assistant (Developer Tools -> YAML -> Restart). If you still see 400: Bad Request, check Settings -> System -> Logs for a line like:\nERROR (MainThread) [homeassistant.components.http.forwarded] A request from a reverse proxy was received from 172.17.0.1, but your HTTP integration is not set-up for reverse proxies\n\nAdd that exact logged IP to trusted_proxies and restart once more.\nKeep configuration.yaml binding Home Assistant strictly to localhost (server_host: 127.0.0.1 if not running add-ons directly on another container bridge).\nEnable 2FA (TOTP) on every Home Assistant user account.\nPrefer putting an edge auth layer (Cloudflare Access or Zorven visitor login) in front of Home Assistant if external webhooks aren't hitting /api/webhook/....\nLeave /api/webhook/... excluded from interactive browser login only if you rely on external webhook senders.\nRepos / docs:\nHome Assistant HTTP integration: https://www.home-assistant.io/integrations/http/\n\nZorven (AGPL-3.0): https://github.com/tkodcumpeg4/zorven (https://zorven.app)",
-      "publishedAt": "2026-11-17T06:37:09.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "967930e042c0e9fa986e10630862cd66638882b031917a318ce8ad05a7d8980f",
-      "title": "PM2 Tutorial: Keep Your Node.js App Running for Good",
-      "url": "https://dev.to/practicaldevblog/pm2-tutorial-keep-your-nodejs-app-running-for-good-49ii",
-      "description": "Quick answer\n\n\nPM2 is a process manager for Node.js: it starts your app in the background, restarts it when it crashes, and keeps it running after you log out. This post runs a small order-status API under PM2 and shows what happens when the same app is started twice on the same port. It fits a small API on one server, not a platform that already manages processes.\nYou deploy a small Node API, start it, and it works. Then you close the terminal, and the API dies with it. Or the app throws an uncaught error at 3 a.m., and nobody notices until a customer reports a blank page. The first fix that comes to mind is a bigger server, but it is usually neither. What the app needs is a watcher: a process that starts it, keeps it running after you log out, and brings it back when it crashes. That watcher is what this post sets up.\nMy first check is whether the app has to survive on its own. A script I run by hand does not need a process manager. An API that customers hit does, because a crash at 3 a.m. should fix itself. If nobody depends on the app staying up, PM2 is overhead.\nMy second check is how the app runs today. If it only runs while my terminal is open, every logout kills it. PM2 fixes exactly that: it detaches the app from the terminal and restarts it on a crash. That is the whole pitch.\nMy third check is how many copies I need. One copy is simple: one process, one port. Several copies mean cluster mode, where PM2 shares the port between workers. The demo stays in fork mode with one worker.\nMy fourth check is what happens when the machine itself restarts. PM2 does not survive a reboot on its own: pm2 startup brings PM2 back at boot, and pm2 save records which apps to bring back. Skip either step and the API stays down after the first reboot.\nMy verdict, as judgement: adopt PM2 for a Node.js API on a single server you control, where the alternative is a terminal window and hope. Skip it when a platform already manages your processes. The recommendation flips when the app outgrows one machine, because then the problem is spreading load.\nThe example is a tiny order-status API for a small online shop in Karachi, built with the Node.js http module. It answers GET /orders/PK-1042 with the order as JSON, and returns a 404 for an unknown order. Three orders live in the data: Ayesha's shipped PK-1042, Bilal's delivered PK-1038, and Hina's cancelled PK-1045. It follows the Build Your First REST API With Node.js and Express post, without the framework. Here is the server:\n// Tiny order-status API for the PM2 demo. Built-in http only, no dependencies.\nconst http = require(\"http\");\n\nconst ORDERS = {\n  \"PK-1042\": { order_id: \"PK-1042\", customer: \"Ayesha\", items: [\"kurta\", \"dupatta\"], total: 12400, status: \"shipped\", expected: \"18 Nov 2026\" },\n  \"PK-1038\": { order_id: \"PK-1038\", customer: \"Bilal\", items: [\"sneakers\"], total: 7800, status: \"delivered\", expected: \"14 Nov 2026\" },\n  \"PK-1045\": { order_id: \"PK-1045\", customer: \"Hina\", items: [\"handbag\", \"wallet\"], total: 15300, status: \"cancelled\", expected: \"17 Nov 2026\" }\n};\n\nconst server = http.createServer((req, res) => {\n  const match = req.url.match(/^\\/orders\\/([A-Za-z0-9-]+)$/);\n  if (req.method === \"GET\" && match && ORDERS[match[1]]) {\n    res.writeHead(200, { \"Content-Type\": \"application/json\" });\n    res.end(JSON.stringify(ORDERS[match[1]]));\n    return;\n  }\n  res.writeHead(404, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify({ error: \"order not found\" }));\n});\n\nconst PORT = 3000;\nserver.listen(PORT, () => {\n  console.log(`Order API listening on http://localhost:${PORT}`);\n});\n\nFirst I ran it directly with node server.js to check it before handing it to PM2. It printed \"Order API listening on http://localhost:3000\", and curl returned Ayesha's order and a 404 for an unknown one. Only then did I install PM2 with npm install pm2 and start the app under it:\n$ pm2 start server.js --name order-api\n[PM2] Starting server.js in fork_mode (1 instance)\n[PM2] Done.\n$ pm2 list\nid | name      | mode | pid  | uptime | restarts | status\n0  | order-api | fork | 6488 | 0s     | 0        | online\n$ curl http://localhost:3000/orders/PK-1042\n{\"order_id\":\"PK-1042\",\"customer\":\"Ayesha\",\"items\":[\"kurta\",\"dupatta\"],\"total\":12400,\"status\":\"shipped\",\"expected\":\"18 Nov 2026\"}\n$ curl http://localhost:3000/orders/PK-1038\n{\"order_id\":\"PK-1038\",\"customer\":\"Bilal\",\"items\":[\"sneakers\"],\"total\":7800,\"status\":\"delivered\",\"expected\":\"14 Nov 2026\"}\n\nPM2 lists the app as online with 0 restarts. For a fuller framework, the Express Explained: Node's Minimal Web Framework Guide post is the usual next step, and Fastify: A Fast Node API Without the Ceremony is the faster one.\nThe thing that went wrong came next: I started the same server a second time as order-api-copy, on the same port:\n$ pm2 start server.js --name order-api-copy\n$ pm2 list\nid | name           | mode | pid  | uptime | restarts | status\n0  | order-api      | fork | 6488 | 17s    | 0        | online\n1  | order-api-copy | fork | 0    | 0      | 15       | errored\n$ pm2 logs order-api-copy --lines 12 --nostream\nError: listen EADDRINUSE: address already in use :::3000\n    code: 'EADDRINUSE', errno: -98, syscall: 'listen', port: 3000\n\nThe copy crashed on startup because port 3000 was already taken, and PM2 restarted it 15 times in about six seconds before it settled on errored. The fix is to delete the duplicate: a port conflict never fixes itself:\n$ pm2 delete order-api-copy\n[PM2] [order-api-copy](1) done\n$ curl http://localhost:3000/orders/PK-1042\n{\"order_id\":\"PK-1042\",\"customer\":\"Ayesha\",\"items\":[\"kurta\",\"dupatta\"],\"total\":12400,\"status\":\"shipped\",\"expected\":\"18 Nov 2026\"}\n$ pm2 restart order-api\n[PM2] [order-api](0) done\n$ curl http://localhost:3000/orders/PK-1045\n{\"order_id\":\"PK-1045\",\"customer\":\"Hina\",\"items\":[\"handbag\",\"wallet\"],\"total\":15300,\"status\":\"cancelled\",\"expected\":\"17 Nov 2026\"}\n\nThe original kept answering through all of it. One process per port is the rule. After the demo I stopped everything with pm2 delete order-api and pm2 kill, and curl confirmed the port was free.\nFirst, starting the same app twice on one port. The symptom is a process stuck on errored with a fast-growing restart count, and logs full of Error: listen EADDRINUSE: address already in use :::3000. The fix is pm2 delete for the duplicate, then one process per port, or cluster mode with -i 2 to share it.\nSecond, starting the app with no name. The symptom is a pm2 list full of entries called server, with no way to tell which is which. The fix is pm2 start server.js --name order-api, so every command names the app.\nThird, assuming PM2 survives a reboot. The symptom is an API that works for weeks, then stays down after a server restart. The fix is pm2 startup, then pm2 save, and a test reboot before you depend on it.\nFourth, deploying new code without restarting the process. The symptom is a fix that works on your machine and never appears on the server, because PM2 is still running the old file. The fix is pm2 restart order-api after every deploy, then curl to check the new code is live.\nIs PM2 free to use? Yes. PM2 is free and open source, and running it on your own server costs nothing. Paid features exist on the Keymetrics platform, but the process manager needs no account.\nDo I still need NGINX or Docker if I use PM2? PM2 is not a replacement for either. It keeps your Node process alive; it does not terminate TLS. That is the job of NGINX Explained: The Server in Front of Your Server. When the app outgrows one server, Docker Explained: Containers Without the Confusion is the next step.\nWhat is the difference between fork mode and cluster mode? Fork mode runs one process, as this demo used. Cluster mode starts several workers that share one port, using pm2 start server.js -i max. Cluster mode fits a busy API; fork mode fits everything else.\nWill PM2 restart my app when the server reboots? Only if you set it up: run pm2 startup once, then pm2 save. Without both, a reboot leaves the API down, so test it with a real reboot first.\nName every app with --name, so pm2 list stays readable.\nOne process per port, or use cluster mode to share it.\nRead pm2 logs first; the error is usually named there.\nRun pm2 startup and pm2 save, or a reboot leaves the API down.\nRestart after every deploy, then curl to prove the new code is live.\nPM2 answers one question: who watches the app when you are not looking? The demo answered it: the API started, stayed online, answered real orders, and survived a duplicate start that crashed on a port conflict. That is the whole job for a small Node API on one server. Start with one named process, check pm2 list and pm2 logs after every deploy, and set up pm2 startup before the first reboot. If the app grows past one machine, reach for containers, not more PM2.\nPM2 quick start, official docs, https://pm2.keymetrics.io/docs/usage/quick-start/\n\nPM2 documentation, https://pm2.keymetrics.io/docs/introduction/overview/\n\nNode.js HTTP module docs, https://nodejs.org/api/http.html\n\nBuild Your First REST API With Node.js and Express, https://practicaldevblog.blogspot.com/2026/10/build-your-first-rest-api-with-nodejs.html\n\nExpress Explained: Node's Minimal Web Framework Guide, https://practicaldevblog.blogspot.com/2026/10/express-explained-nodes-minimal-web.html\n\nFastify: A Fast Node API Without the Ceremony, https://practicaldevblog.blogspot.com/2026/11/fastify-fast-node-api-without-ceremony.html\n\nNGINX Explained: The Server in Front of Your Server, https://practicaldevblog.blogspot.com/2026/11/nginx-explained-server-in-front-of-your.html\n\nDocker Explained: Containers Without the Confusion, https://practicaldevblog.blogspot.com/2026/10/docker-explained-containers-without.html\n\n\n\nWaqas Shahid is a software engineer from Karachi with more than 12 years of experience, including 6+ years in engineering leadership. He writes The Practical Developer.",
-      "publishedAt": "2026-11-17T06:33:47.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "d24fb55c8d3bf64b3d9c2fd8706b8410c717c0fed37df8e1989f722ff2f5707c",
-      "title": "[レポート][SCSKセキュリティ株式会社]日本の事例と国際標準から学ぶ、フロンティアAIのリスクとガバナンス - CODE BLUE 2026 #codeblue_jp #codeblue2026",
-      "url": "https://dev.classmethod.jp/articles/codeblue-2026-day1-track2-1500/",
-      "description": "CODE BLUE 2026で行われた「[SCSKセキュリティ株式会社]日本の事例と国際標準から学ぶ、フロンティアAIのリスクとガバナンス」というセッションのレポートです。",
-      "publishedAt": "2026-11-17T06:26:33.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "f4fff1989f959b0fb6fdea7e7feec1ba12ea14f72524b22e89a83f8ca920c4bb",
-      "title": "不特定環境のログイン対策としてプライベートで物理キーを導入してみた",
-      "url": "https://dev.classmethod.jp/articles/20261117-introducing-security-keys-for-logins-on-untrusted-devices/",
-      "description": "プライベートでのセキュリティ対策としてSecurity Keyを導入してみました。YubiKeyとの違いや選び方について、参考になれば幸いです。",
-      "publishedAt": "2026-11-17T06:12:25.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "d6367d0cd3fa1febc2331bd578fdde8bb210fb056d6dfea957500be23aab938e",
-      "title": "Claude Code と Wiz を連携して、マルチアカウント環境のリソース棚卸しと脆弱性調査をやってみた",
-      "url": "https://dev.classmethod.jp/articles/claude-connector-wiz/",
-      "description": "Claude CodeをWizに接続し、複数のAWSアカウントを横断したリソース棚卸しや脆弱性調査を効率化する方法を試してみました。Security GroupやLambda、脆弱性の一元管理がどのようにできるか、実際の活用例を紹介します。",
-      "publishedAt": "2026-11-17T05:38:54.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "7d233dc7d58b20b910cbe8a2008000acdeb9ab57ddf49bc45970e35c4688e63b",
-      "title": "The ethics of AI-assisted development",
-      "url": "https://dev.to/icka/the-ethics-of-ai-assisted-development-4f66",
-      "description": "Lately there's been a lot of discussion about the morality of creating software using artificial intelligence. I've noticed a growing wave of anti-AI sentiment particularly directed at independent developers, even those wh odon't use generative AI to create visual or audio assets, but rely on it solely as an assistant for writing code and documentation.\nI think there's a fundamental misunderstanding here that needs to be addressed; AI-assisted coding and generative AI \"art\" are two different things.\nProgramming isn't an abstract form of creative expression in the same way visual art is. It's built on logic, mathematics, and problem solving, there are only so many ways to implement a particular funcionality. Sure, there can be countless variations in how code is written, structured and organized, but the underlying logic and possible solutions are constrained by the problem itself.\nIt's simply not reasonable to accuse a developer of stealing another developer's work just because they used AI assistance to write a piece of code that happens to resemble something someone else has written. It's inevitable that developers will independently arrive at similar solutions, whether they use AI or not. Of course, if the end result is an identical copy of someone else's software, then we're talking about plagiarism or outright theft of someone else's work, but that's an entirely different issue.\nNow, looking at this from a broader socioeconomic perspective, AI is here to stay, it's not something we can realistically fight our way out of, and while the concerns behind the anti-AI movement are often legitimate, I think a lot of that criticism is being directed at the wrong target. Big tech companies and major game studios are actively embracing AI, yet they rarely seem to face the same level of public backlash, but when an independent developer releases a game and includes a disclaimer stating that they used AI to assist with coding, the reaction can be completely different; I've come across accounts on Reddit from indie developers who experienced waves of harassment and negative Steam reviews simply because they disclosed using AI for coding assistance.\nI'm not an unconditional supporter of AI. I understand the environmental concerns, especially the impact of data centers, their energy consumption, and the strain they put on water resources and local environments, these are real issues, and I don't think they should be dismissed. But I can't help seeing a parallel with the way environmental responsibility is often discussed. We're constantly told to be more conscious as individuals, to take shorter showers, consume less, and change our habits, while massive industries are allowed to keep exploiting natural resources in pursuit of ever-increasing profits.\nIt's a contradiction and, in many ways, I think the anti-AI movement falls into a similar trap, focusing its anger on individuals and small developers instead of addressing the companies, economic structures, and business practices that are actually driving the larger problem.\nAnyway, this has been on my mind for a while, and I felt like putting my thoughts out there, so here's my take on it.",
-      "publishedAt": "2026-11-18T05:47:17.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "6c93077e85cb6e38f45167aa4c0654ad434dc654b3cdd0836e1c3eedede920b6",
-      "title": "How We Hit 100/100 Mobile PageSpeed & 90% SEO Across 332,000+ Next.js 16 Game Pages on $0/Month",
-      "url": "https://dev.to/jenishkumar/how-we-hit-100100-mobile-pagespeed-90-seo-across-332000-nextjs-16-game-pages-on-0month-164i",
-      "description": "Modern PC game releases routinely exceed 140 GB, making fast compression indexing and zero-bloat mobile web performance critical for global gamers.\nWhile building RepackDeck — indexing 7,385+ lossless PC game repacks, 597+ official FLiNG single-player trainers, and 100% campaign mission walkthroughs across 45 languages — we hit three tricky Next.js 16 + SEO engineering problems and solved all of them on a $0.00/month Cloud Run + Cloudflare + Supabase stack.\nloading.tsx Silently Hid <h1> From Non-JS HTML Crawlers\n\n\nIn Next.js App Router, adding a loading.tsx file inside a dynamic route segment wraps the page in <Suspense>. Browsers hydrate the streamed <div hidden id=\"S:0\"> payload cleanly, but non-JavaScript HTML crawlers only inspect the initial shell—causing thousands of false h1_missing and thin-content alerts.\nRemoving loading.tsx inside /[lang]/game/[slug] and setting htmlLimitedBots: /.*/ in next.config.ts jumped our live on-page SEO score from 60% → 90% across 332,000+ localized pages.\nDefer all third-party ad and analytics scripts strictly to physical user gestures (scroll, pointerdown, touchstart, keydown) with zero <45s fallback timers.\nReserve explicit CSS min-h wrappers (0 CLS) and optimize above-the-fold responsive covers (192w, 256w) with matching <link rel=\"preload\" imageSrcSet>.\nLive result on Google PageSpeed Insights API v5: 100/100 Mobile Performance, Accessibility, Best Practices & SEO on our Low-Spec PC Game Repacks Hub (1.1s LCP, 0 CLS).\nWe also shipped an edge SVG badge generator (Free SVG Verification Badges) and an open GitHub Pages PC Compression & MD5 Reference.",
-      "publishedAt": "2026-11-18T05:47:01.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "f19d249121b04e302198cba02d0dc4ed677c1678bcf5a0c17c995463886937d4",
-      "title": "[レポート]The Code IS the Law：宇宙空間のサイバーセキュリティガバナンスにおける民間企業の規範形成 - CODE BLUE 2026 #codeblue_jp #codeblue2026",
-      "url": "https://dev.classmethod.jp/articles/codeblue-2026-day2-track1-1410/",
-      "description": "CODE BLUE 2026で行われた「The Code IS the Law：宇宙空間のサイバーセキュリティガバナンスにおける民間企業の規範形成」というセッションのレポートです。",
-      "publishedAt": "2026-11-18T03:06:55.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "f2a378d487ba4fb2742e5317beac9407a36c70c11ad22783b63d958a164e7261",
-      "title": "わずか3時間で標的に侵入、AIを悪用したサイバー攻撃にFBIが警告",
-      "url": "https://japan.cnet.com/article/35255059/",
-      "description": "米連邦捜査局（FBI）によると、ハッカーはAIを活用したセキュリティテストツール「ARTEX」を使い、世界各地の組織のシステムに侵入している。",
-      "publishedAt": "2026-11-18T03:05:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
-      "id": "edd7aaaa591d90525e2ed318fd28be72a13591b2b9832db879c53ab107654d41",
-      "title": "AI エージェントをより SAP の身近に: AWS for SAP MCP Server の新機能",
-      "url": "https://aws.amazon.com/jp/blogs/news/bringing-ai-agents-closer-to-sap-whats-new-in-aws-for-sap-mcp-server/",
-      "description": "AWS for SAP MCP Server に新機能が追加されました。Custom Catalog による SAP SuccessFactors 連携、OData V4 サポート、On-Behalf-Of によるアイデンティティ伝播と Microsoft EntraID 対応、Amazon Bedrock AgentCore Runtime V2 サポートにより、AI エージェントが SAP データへ安全かつ効率的にアクセスできます。さらにサンパウロ、ミラノ、スペインの 3 リージョンが加わり、合計 17 リージョンで利用可能になりました。",
-      "publishedAt": "2026-11-18T02:43:53.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "13b4c57a40aaa99643c9afdc5840bfd6e470847a131dcb132cef280cb0c1e72b",
-      "title": "AWS Systems Manager for SAP が SAP HANA スケールアウト構成をサポート",
-      "url": "https://aws.amazon.com/jp/blogs/news/aws-systems-manager-for-sap-now-supports-sap-hana-scale-out-deployments/",
-      "description": "AWS Systems Manager for SAP（SSM for SAP）が SAP HANA スケールアウト構成をサポートしました。マルチノードの SAP HANA システムを 1 つのアプリケーションとして登録し、AWS Backup によるバックアップ、アプリケーションを認識した起動・停止、認証情報の更新をシングルノードと同様に実行できます。Amazon EventBridge Scheduler と組み合わせれば非本番環境のコスト削減も可能です。追加料金なしで、SSM for SAP 対応の全リージョンで利用できます。",
-      "publishedAt": "2026-11-18T02:41:01.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "c3811cdb4efcca04b2997879a55a49cf87e03ebe004ff1dd16b8f6cbd6856066",
-      "title": "Java4Shell（CVE-2026-114938）対策として Amazon Corretto の更新、JVM フラグ、AWS WAF の Count ルールを試してみた",
-      "url": "https://dev.classmethod.jp/articles/java4shell-corretto-jvm-flag-waf-count/",
-      "description": "Java4Shell の対策に使える Amazon Corretto の修正版、JVM フラグ、AWS WAF の Count ルールをまとめました。Docker ではフラグの反映を CLI で確認でき、WAF では不正な Base64 トークンを含むリクエストを Count できました。",
-      "publishedAt": "2026-11-18T02:25:23.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "eff544f6670dbc20f3e02ff03bbb317e951e8e508f3f598d16725a3d87f03af0",
-      "title": "[アップデート] AWS Backup の論理エアギャップボールトが Amazon RDS に対応したので、RAM で別アカウントに共有してリストアまでやってみた",
-      "url": "https://dev.classmethod.jp/articles/aws-backup-lag-vault-rds-cross-account-restore/",
-      "description": "AWS Backup の論理エアギャップボールトが RDS に対応しました。実際にバックアップを取り、RAM で別アカウントに共有してリストアするところまで試しています。aws/rds で暗号化したインスタンスの挙動も確認しました。",
-      "publishedAt": "2026-11-18T02:08:42.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "fa97ccfd9cecb0d31515c8f2d3fc53d8c1ec493f9f961faa169ca7c0e0dc6966",
-      "title": "楽天証券への不正アクセスについてまとめてみた - piyolog",
-      "url": "https://piyolog.hatenadiary.jp/entry/2026/11/18/100525",
-      "description": "2026年11月17日、楽天証券は第三者による不正アクセスに伴い、保有する顧客情報の一部が漏えいした可能性があると公表しました。ここでは関連する情報をまとめます。 テスト環境から顧客情報漏えいのおそれ 楽天証券は11月16日に一部システムへの第三者による不正アクセスの可能性を検知し、該当箇所へのアクセスを遮断...",
-      "publishedAt": "2026-11-18T01:53:39.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "ef58ffb023b3e04cf43baf516cd4a3e024efda6fdc0e600403ad2b968649b901",
-      "title": "Javaの「Java4Shell」（CVE-2026-114938）をOracleが正式公表 認証不要で悪用可能な脆弱性、Java 17・21・25・27などに影響|セキュリティニュースのセキュリティ対策Lab",
-      "url": "https://rocket-boys.co.jp/security-measures-lab/java4shell-cve-2026-114938-oracle-openjdk-base64-rce-20261118/",
-      "description": "Javaの「Java4Shell」（CVE-2026-114938）をOracleが正式公表　認証不要で悪用可能な脆弱性、Java 17・21・25・27などに影響 Oracleは2026年11月17日、Java SEのセキュリティ更新を公開し、「Java4Shell」と呼ばれる脆弱性「CVE-2026-114938」を正式にリスク評価表へ掲載しました。Oracleの評価はCVSS 3.1で8.1（High）...",
-      "publishedAt": "2026-11-18T00:59:57.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "f1560133298d24de8f10652c55e0b52a86d92896daa092f7e0e0d0da8967003d",
-      "title": "Nitro Sandboxes: すべての EKS ポッド、ECS タスク、EC2 ワークロードをハードウェアで分離",
-      "url": "https://aws.amazon.com/jp/blogs/news/nitro-sandboxes-hardware-isolation-for-every-eks-pod-ecs-task-and-ec2-workload/",
-      "description": "AWS Nitro Sandboxes は、各コンテナにハードウェアで分離された仮想マシン (VM) の境界を提供する Amazon EC2 の新しいビルディングブロックです。EKS ポッド、ECS タスク、EC2 ワークロードを分離でき、機密サンドボックスではクラスター管理者や AWS にもメモリを読み取られないよう保護します。本記事では、機密サンドボックスと分離サンドボックスの 2 つのモードの違いと、アテステーションおよび AWS KMS を活用した機密データの保護を紹介します。AI エージェントや SaaS などのユースケース、EKS、ECS、EC2 での開始方法も説明します。Nitro Sandboxes は追加料金なしで利用できます。",
-      "publishedAt": "2026-11-18T00:51:49.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "99afd283892a8ac4da10aafca5c0ef1a1a70648cc0e4ff4b9d1002956f34ad6f",
-      "title": "まだ残る「Internet Explorer」の亡霊　改修できないシステムを“IEごと”PCから切り離す方法",
-      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2611/18/news032.html",
-      "description": "「IEモード」に依存するシステムの刷新は容易ではない。業務を止めずに、セキュリティリスクを抑えながら使い続けるには、どのような方法があるのだろうか。実証実験で確認した技術と運用のポイントを紹介する。",
-      "publishedAt": "2026-11-18T00:45:00.000Z",
-      "feedName": "＠IT"
-    },
-    {
-      "id": "e9cbfec463ff87da5733603a39f1b88202499ce9137119d77b0b127d5bb2d1b0",
-      "title": "マルチスレッド環境での AWS KMS データキーのキャッシュ: 大規模なイベント駆動型システムにおけるテナントごとの暗号化",
-      "url": "https://aws.amazon.com/jp/blogs/news/caching-kms-data-keys-in-multi-thread-environments-per-tenant-encryption-for-event-driven-systems-at-scale/",
-      "description": "マルチテナントの SaaS 環境で、テナントごとのエンベロープ暗号化を行う高スループットのシステムでは、キャッシュスタンピードによって AWS KMS の冗長な呼び出しが発生します。この記事では、この問題が発生する仕組みと 2 つの解決策を説明します。1 つは DynamoDB を使用した AWS 推奨の階層キーリング、もう 1 つは Caffeine を使用した AWS KMS クライアントのカスタムキャッシュです。また、テナントごとの暗号化の分離を維持しながら AWS KMS のコストを 77% 削減した NICE Actimize の事例も紹介します。",
-      "publishedAt": "2026-11-18T00:08:52.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "d39005d231cdadbd9c41bebdcc12dbd058b556ccd774af27f8aeb07a54142134",
-      "title": "未使用の AWS KMS キーの特定と誤削除の防止",
-      "url": "https://aws.amazon.com/jp/blogs/news/identify-unused-aws-kms-keys-and-prevent-accidental-key-deletions/",
-      "description": "AWS Key Management Service (AWS KMS) の新しい GetKeyLastUsage API を使用して、KMS キーが最後に暗号化オペレーションに使用された日時を確認する方法を紹介します。CloudTrail ログを検索しなくても未使用キーを特定できるため、監査とコスト最適化に役立ちます。追跡期間の考え方や、Amazon EBS ボリュームを例にした削除前の注意点も説明します。さらに、kms:TrailingDaysWithoutKeyUsage 条件キーをキーポリシーで使用し、最近使用されたキーが誤って削除・無効化されるのを防ぐ方法も解説します。",
-      "publishedAt": "2026-11-18T00:03:24.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "00b5eb5dc037fa762466bb453f3816e4c9919e9ad8762dab364f7ce99af38389",
-      "title": "AWS Key Management Service (AWS KMS) の対称キーローテーション間隔の短縮をめぐる考察",
-      "url": "https://aws.amazon.com/jp/blogs/news/the-curious-case-of-faster-aws-kms-symmetric-key-rotation/",
-      "description": "AWS Key Management Service (AWS KMS) の対称キーで、自動キーローテーションの期間を 90～2,560 日の範囲で設定できるようになりました。オンデマンドローテーション、ListKeyRotations API によるローテーション履歴の可視化、2 回を超えるローテーションが行われたキーへの料金上限も紹介します。また、カエサル暗号から NIST SP 800-57 までのキーローテーションの歴史を振り返ります。そのうえで、HSM でキーの漏洩リスクを最小限に抑え、KDF でキーの消耗リスクを軽減する AWS KMS では、どのような場合にローテーションが必要かを解説します。",
-      "publishedAt": "2026-11-18T00:00:36.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "28f165de20d0a474807a4bbfab08dc2baf82445ead31b46227a0b4219a403ee9",
-      "title": "paizaで90万件超の個人データにアクセス可能、“13年間認証情報変更なし”　マズ過ぎる運用実態",
-      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2611/19/news012.html",
-      "description": "本番環境のセキュリティ対策には力を入れていても、開発用の環境はどうだろうか。paizaで最大90万2576件の個人データに第三者がアクセスできる状態が発覚した。背景にあったのは、13年見過ごされてきた認証情報と権限管理の不備だ。決して人ごとではないこのインシデントから得るべき教訓とは。",
-      "publishedAt": "2026-11-17T23:00:00.000Z",
-      "feedName": "＠IT"
-    },
-    {
-      "id": "1868ab0c20569a5b301870a6d8cdd55b2565c823b2568790cd199077ca601d74",
-      "title": "「JavaScriptを抜いた」　10年かけて首位になった言語は？　Java衰退・PHP半減が示す開発現場のリアル",
-      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2611/18/news031.html",
-      "description": "JetBrainsは、開発者エコシステムの現状を調査した年次レポートの最新版を発表した。プログラミング言語のシェアにおける10年間の変動や、AIの活用状況、雇用などを分析している。",
-      "publishedAt": "2026-11-17T22:45:00.000Z",
-      "feedName": "＠IT"
-    },
-    {
-      "id": "08320515bc871e888b5b45ff8b91d44f05e372d934750db4ea3a489edcf5185a",
-      "title": "AWS RAM で AWS KMS キーの Organization 共有を試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-kms-key-sharing-ram-organization/",
-      "description": "AWS KMS のキーを AWS RAM で共有できるようになりました。対称暗号化キーを Organization 宛てに共有し、default キーポリシーを変更しないまま、Organization 内の受け側アカウントから Encrypt と Decrypt ができることを確認しました。",
-      "publishedAt": "2026-11-17T18:49:26.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "1e2bf861913350a348b55b90a5587d0fa7676bc6c845a751fd9b78d47f8193ed",
-      "title": "AWS Backup の logically air-gapped (LAG) vault が RDS に対応しました",
-      "url": "https://dev.classmethod.jp/articles/aws-backup-lag-vault-rds-support/",
-      "description": "RDS の DB インスタンスのバックアップを LAG vault に保存できるようになり、設定した保持期間が満了するまで削除も変更もできない形で保管できます。東京リージョンで LAG vault とプライマリ指定・コピー先指定のバックアッププランを作成し、DB インスタンスの割り当てまで確認しました。",
-      "publishedAt": "2026-11-17T17:43:50.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "df1f2101a190df54605f689091da4f6efaa126e28ae1200ac8c019432382f97c",
-      "title": "[AWS] S3Vectorsは全文検索エンジンとしてOpenSearchの代わりになるのか？ - Qiita",
-      "url": "https://qiita.com/kikuziro/items/cd1389f6a1601494895f?utm_campaign=post_article&utm_medium=twitter&utm_source=twitter_share",
-      "description": "📝 はじめに S3Vectorsが全文検索に対応しました。 この記事では全文検索の定番であるOpenSearchとS3Vectorsを比べてみました。 👀 対象読者 OpenSearch全文検索のコストが高すぎてヒィヒィ言ってる方 小さめの全文検索機能を安く作りたい方 アップデートの中身 2026年11月17日にS3Vectorsがハイブリッド検索に対応しま...",
-      "publishedAt": "2026-11-17T14:00:55.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "9ebd1068612dbd4ccc6eb2d0c14207d644d28f5988dee6a5949df97af5c7687e",
-      "title": "[AWS] S3Vectorsは全文検索エンジンとしてOpenSearchの代わりになるのか？",
-      "url": "https://qiita.com/kikuziro/items/cd1389f6a1601494895f?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "📝 はじめに\n\nS3Vectorsが全文検索に対応しました。\nこの記事では全文検索の定番であるOpenSearchとS3Vectorsを比べてみました。\n\n👀 対象読者\n\nOpenSearch全文検索のコストが高すぎてヒィヒィ言ってる方\n小さめの全文検索機能を安く作りたい...",
-      "publishedAt": "2026-11-17T12:55:43.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "fba0feaa55882c6de62f6a5d0f45f317ac82af069307ff430da11ea8449317ab",
-      "title": "Kubernetesの構成要素にガチ入門する",
-      "url": "https://qiita.com/har1101/items/ebd90aa7ce654c9c8c97?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "こんにちは、ふくちです。\n最近Kubernetesが話題ですね。色んな企業のソフトウェアファクトリー事例で活用されているのを見ています。どちらかというと先進的な事業会社さんの取り組み例な気がしますが、そういうトレンドが若干あるのかなと。\n\nとはいえ私は...",
-      "publishedAt": "2026-11-17T11:21:35.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "65c789a21e885bdf598af302ec808ff22343297fa9303ab28a59113573265ff7",
-      "title": "【AWS】CloudWatch Omni、なんか良さそうなので触ってみた！",
-      "url": "https://qiita.com/kuracchi_enj/items/f771a426c68df7972ba4?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "どうもこんにちは。\n9月末くらいに、CloudWatch Omniという機能が提供開始されておりまして、「CloudWatch Omniと戯れたいなぁ...」と思いながら1ヶ月以上が経ってしまいまして...\nOmniさんもさぞ寂しい思いをしたことでしょう（絶対そんなことない...",
-      "publishedAt": "2026-11-17T11:16:13.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "150b1360d4e20041788437fa52bfe16919612d4d27a3b77fffeea1f8dbebf76c",
-      "title": "AWS DevOps Agent のインシデント調査に Lambda durable functions で時間の上限を設けてみた",
-      "url": "https://dev.classmethod.jp/articles/aws-devops-agent-investigation-timeout-durable-functions/",
-      "description": "Lambda durable functions の関数 1 個で、調査の開始から上限時間を過ぎた調査の取り消しまでを行えました。",
-      "publishedAt": "2026-11-17T10:11:54.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "5b727db071bb93360b56eb2f831cae939204ed51f62613b690cdc9d155c4b1e9",
-      "title": "おい、 Mutation Test をやれ。テスト品質を、測るために",
-      "url": "https://zenn.dev/mizchi/articles/mutation-test-quality",
-      "description": "AIがコードを書き散らして認知的負荷が限界に達する今日この頃、皆様いかがお過ごしでしょうか。\nAIによってテストカバレッジを上げることは容易になりました。僕も「分岐カバレッジを80%以上にしろ」みたいな雑なプロンプトを書いて昼飯に行ったりします。帰ってきたらヨシっ！ってマージするわけですね。\nところでそのヨシッは何を担保しているのでしょうか？\nこの記事は次の記事の熱い思いに応えるために書かれています。\nhttps://zenn.dev/polyco/articles/e05cb28c569801\n\nClaude が最初「mutator 良いと思うけど出してるの個人だしスターも少ないしバー...",
-      "publishedAt": "2026-11-17T09:53:47.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "3e257fa0148537ad4cb748c1237ace6232c4fca654cdccb8a2af4c0d64c64485",
-      "title": "AWS DevOps Agent のインシデント調査に Step Functions で時間の上限を設けてみた",
-      "url": "https://dev.classmethod.jp/articles/aws-devops-agent-investigation-timeout-step-functions/",
-      "description": "Step Functions から調査を開始し、上限時間を過ぎても終わっていない調査を、AWS SDK 統合の UpdateBacklogTask で取り消す仕組みを作りました。",
-      "publishedAt": "2026-11-17T09:14:35.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "3b13c535f16f4b8d9b96395038fc8da1391d7b76713f66738a8f5a672e342854",
-      "title": "AWS KMS: キーはいくつ必要か? 4 つの原則から考えるキー管理戦略",
-      "url": "https://aws.amazon.com/jp/blogs/news/aws-kms-how-many-keys-do-i-need/",
-      "description": "AWS KMS を使用する際、「実際にいくつのキーが必要か?」は多くのお客様が抱く疑問です。この記事では、データ分類、アプリケーション、AWS サービス、職務の分離という 4 つの指針となる原則に基づき、必要な KMS キーの数を判断する方法を解説します。一元的なアプローチ、分散型アプローチ、ハイブリッドモデルの比較と具体例に加え、AWS マネージドキーとカスタマーマネージドキーの選択基準、コスト、管理性といった考慮事項も紹介します。",
-      "publishedAt": "2026-11-17T07:10:28.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "96bff5b822fabe890d7e9099dd4f7632a4a0f525b4170a49791ea6abd3e14a9d",
-      "title": "Instagramのメッセージ専用アプリ「Direct」発表、アカウントなしでも使える",
-      "url": "https://japan.cnet.com/article/35255009/",
-      "description": "Metaは、「Instagram」のメッセージをやり取りする独立したアプリ「Direct」のテストを、タイとトルコで開始したと発表した。",
-      "publishedAt": "2026-11-17T06:55:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
-      "id": "7c81678b78cde28231625bcd93d770aeb8f912475034d07355fac33e7b22fe67",
-      "title": "フロントエンドの logic と UI は、エージェントの責任範囲で分けられるのか",
-      "url": "https://zenn.dev/xtm_blog/articles/20261116-fd1702b0ba06cd",
-      "description": "こんにちは、クロステック・マネジメント Foundation Dept. 所属の水本です。 Foundation Dept. では、要求仕様書を渡すと、設計から実装、テスト、PR 作成までを AI エージェントが完走する開発基盤を作っています。 エージェントに工程を自律的に回させるための実行の仕組みを、私たちはエージェントハーネスと呼んで...",
-      "publishedAt": "2026-11-17T06:46:55.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
       "id": "15473c9a586e0119fe4dc7308ce490ed47a3f353ba46834f946ebe86fb26ae19",
       "title": "2 self-hosted apps for Indian businesses: CA Vault for CA firms and Toran for weddings",
       "url": "https://dev.to/rutvik_patel_05b3a7219ebb/2-self-hosted-apps-for-indian-businesses-ca-vault-for-ca-firms-and-toran-for-weddings-1ned",
@@ -351,181 +79,6 @@
       "description": "AWS が公開した DynamoDB 互換アダプタ ExtendDB 1.0 を、dev イメージ、@extenddb/dev、PostgreSQL 構成で動かし、同じ操作を実際の DynamoDB にも流して応答を比べました。AWS CLI と SDK の基本操作は通り、違いは、テーブル作成直後の状態やエラーの扱いなどに見られました。",
       "publishedAt": "2026-11-19T04:02:38.000Z",
       "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "95a8c0aa0120290200b3a195cc4e80fdad921cb8acd3b831a079af626927e148",
-      "title": "新しい AWS エクスペリエンスにおける使いやすさと安全なデフォルト設定",
-      "url": "https://aws.amazon.com/jp/blogs/news/ease-of-use-and-secure-defaults-in-the-new-aws-experience/",
-      "description": "新しい AWS エクスペリエンスでは、すばやく使い始められる使いやすさとセキュリティを両立させるため、安全なデフォルト設定を最初から適用します。MFA を登録できる AWS ビルダー ID でのサインイン、AWS が AWS Organizations を使って管理する組織とプロジェクト、データ境界、単一の AWS リージョン、月額 20 USD から設定できる支出上限、IAM ロールを作成してアタッチする IAM Role Manager を、その狙いとともに紹介します。",
-      "publishedAt": "2026-11-19T03:52:59.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "2e4c8e6f6630e7ef172800fefd2342b6c57e329dacb9dad93f2793e0ee8ab892",
-      "title": "中国AIは、どのように賢くなったのか。MoE、リニアアテンション、強化学習……Kimi K3の中身を紐解く - レバテックLAB",
-      "url": "https://levtech.jp/media/detail_975/",
-      "description": "中国のAIスタートアップMoonshot AIが2026年7月に公開したMoEモデル「Kimi K3」は、2.78兆パラメーターを持つ、オープンウェイトの最大級のモデルとして話題を集めています。 レバテックLABの主催で、Sakana AIで研究を率いる秋葉拓哉さんとモデレーターとして岩瀬義昌さんを招き、モデルアーキテクチャの核心に迫るセッ...",
-      "publishedAt": "2026-11-19T01:38:45.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "4000ea6a6bc4b793e8b53be2a6c0dbb0cc435cc6aa5cbe5e16cc67b3042de068",
-      "title": "【アップデート】 AWS Cost Optimization Hub からアイドル状態の EC2 インスタンスを直接停止できるようになりました",
-      "url": "https://dev.classmethod.jp/articles/cost-optimization-hub-stop-idle-ec2/",
-      "description": "コスト削減が少し楽になった...！",
-      "publishedAt": "2026-11-19T01:19:59.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "de76f99d0133eaabc928fdf5aec944448e1c116d95c96f181f4944741bde2cf9",
-      "title": "ディズニー、来園者に応対する「スター・ウォーズ」のAIロボットを開発　アマゾンと協力",
-      "url": "https://japan.cnet.com/article/35255120/",
-      "description": "ディズニーとアマゾンは「スター・ウォーズ」のアンゼランを題材に、来場者の声や身ぶりに反応するロボット3体を試作した。11月30日に米ラスベガスで開幕する「AWS re:Invent」で披露する。",
-      "publishedAt": "2026-11-19T00:50:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
-      "id": "4b06d76c35148827d8d1ffec580d95bb4dbaff5c9eaa45ca4fe6fc5c2f79fb5f",
-      "title": "六花亭、カード番号全桁＋セキュリティコード約8000件流出か　決済画面のプログラム改ざん",
-      "url": "https://www.itmedia.co.jp/news/article/2611/19/2000003316/",
-      "description": "流出した可能性があるのは、10月21日午後9時から11月18日午前11時までの間に決済画面で入力された顧客のクレジットカード番号（全桁）、カード名義人、有効期限、セキュリティコード。 改ざんは11月18日に判明。ただちにサイトを停止した。その他のプログラムやサーバ内の情報に影響が及んでいないかも含めて、詳細な調...",
-      "publishedAt": "2026-11-19T00:18:40.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "8a029bd2ffc9bbb6d133ef5361278f8aa653db665ae374b3bf6931710bee9c4a",
-      "title": "「PHP」に再び“致命的”な脆弱性、日本時間19日夜にセキュリティリリースへ／サポート中の全バージョンが対象",
-      "url": "https://forest.watch.impress.co.jp/docs/news/2157690.html",
-      "publishedAt": "2026-11-18T23:15:44.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "35a2c7b8ce0cd34acb279d2c14ef3f9c15068b82edc666aca8d0f51223217a73",
-      "title": "PHPが2026年11月19日に緊急セキュリティリリースを予定――CVE-2026-115560を含む重大な脆弱性に対応",
-      "url": "https://aikido-community.jp/blog/php-security-release-19-november-2026-cve-2026-115560",
-      "description": "PHPが2026年11月19日に緊急セキュリティリリースを予定――CVE-2026-115560を含む重大な脆弱性に対応PHP schedules a critical security release for 19 November, including CVE-2026-115560 この記事のポイント【なぜ重要か】 PHPセキュリティチームは2026年11月19日 14:00〜14:30 UTC に、サポート中の全バージョン向け...",
-      "publishedAt": "2026-11-18T22:49:55.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "cc238609bcf3845b38fe2b211c56d5eb439fb8d601c06bf8c6fbad46d1811915",
-      "title": "nginx2root の HTTP/2 脆弱性2件を AWS 構成ごとに整理してみた | DevelopersIO",
-      "url": "https://dev.classmethod.jp/articles/nginx-http2-rce-aws-mitigation/",
-      "description": "NGINX の HTTP/2 の脆弱性 CVE-2026-123007・CVE-2026-123633 の仕組みと AWS 構成ごとの影響を整理し、修正版を使えない環境の緩和策として、http2 off で curl --http2 の接続が HTTP/1.1 になることを Docker で確認しました。 はじめに 2026-11-18 に nginx 1.31.9 と 1.30.7 が公開され、HTTP/2 の脆弱性 CVE-2026-...",
-      "publishedAt": "2026-11-18T21:41:35.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "a9d49e9b7401e5a3ec3831bde8b813e7ec99ffa55f61de12fb3db8d35124df22",
-      "title": "nginx2root の HTTP/2 脆弱性2件を AWS 構成ごとに整理してみた",
-      "url": "https://dev.classmethod.jp/articles/nginx-http2-rce-aws-mitigation/",
-      "description": "NGINX の HTTP/2 の脆弱性 CVE-2026-123007・CVE-2026-123633 の仕組みと AWS 構成ごとの影響を整理し、修正版を使えない環境の緩和策として、http2 off で curl --http2 の接続が HTTP/1.1 になることを Docker で確認しました。",
-      "publishedAt": "2026-11-18T19:08:09.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "d5e85ff55d8beea3626fc76e9ce430f74c270136492af857243e6b29ad2747e5",
-      "title": "AWS WAF の CloudFront 用 protection pack 設定で Targeted bot control を試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-waf-targeted-bot-control-protection-pack/",
-      "description": "CloudFront 用の protection pack で Targeted bot control を有効にしました。web ACL には Bot Control（LATEST）、信頼度ごとのアクション、自動 SDK 統合が設定され、HTML には SDK を読み込む script タグが挿入されました。",
-      "publishedAt": "2026-11-18T19:00:29.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "66017dcf087d5175bd7906eedd947afda420880f6b9147b5761c585aafe3a8f7",
-      "title": "Amazon EBS スナップショットへの追加の KMS キー関連付けを試してみた",
-      "url": "https://dev.classmethod.jp/articles/ebs-snapshot-associated-kms-keys/",
-      "description": "Amazon EBS スナップショットに追加の KMS キーを関連付けられるようになりました。AWS マネージドキーで暗号化したスナップショットも、カスタマーマネージドキーを関連付けると別アカウントへ共有できます。",
-      "publishedAt": "2026-11-18T15:07:32.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "699a1e55b67ddeb272a1eaf958d4ef5c667b6cc401561614566805d3a8032c36",
-      "title": "AWS JumpStart2026参加レポート",
-      "url": "https://qiita.com/inorin__62/items/68fcb017ab4b6bfd9c08?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nAWS JumpStartの2026年11月回に参加したので参加レポートを執筆しました。\nネタバレ防止の観点から、公開されている情報や感想を中心とした内容となります。\n\nAWS JumpStartとは\n以下、公式からの引用です。\n\nAWS JumpStar...",
-      "publishedAt": "2026-11-18T14:12:33.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "199a746e4f20c91050a5c681f6092d0d855a03433a6da1ad2e2bd3cf789f9675",
-      "title": "AWS Interconnect - multicloud が Microsoft Azure で GA したので AWS CLI と料金を確認してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-interconnect-multicloud-azure-ga/",
-      "description": "AWS Interconnect - multicloud の Microsoft Azure 対応が GA しました。AWS CLI で確認すると Azure 向けの Environment は3リージョンで、選べる帯域は 1Gbps のみから8つに増えています。AWS 側と Azure 側の料金も整理します。",
-      "publishedAt": "2026-11-18T13:45:11.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "94abf52224c903ffd8c716923e92613a3b2374d079be171d0acaadedb797b0e8",
-      "title": "Optimizing Kubernetes admission control: Where Kyverno’s CEL admission cost actually goes",
-      "url": "https://www.cncf.io/blog/2026/11/18/optimizing-kubernetes-admission-control-where-kyvernos-cel-admission-cost-actually-goes/",
-      "description": "Kyverno’s CEL (Common Expression Language)-based engines exist to evaluate policy expressions. So when we profiled the admission path, we expected to find the bulk of the cost in CEL evaluation. It was not there. About 86%...",
-      "publishedAt": "2026-11-18T12:30:00.000Z",
-      "feedName": "Cloud Native Computing Foundation"
-    },
-    {
-      "id": "37338c72d067114ab64b9156218190c160dcc0c2baa74d83849864390883a035",
-      "title": "他社 DB との同期にメダリオンアーキテクチャを取り入れた話",
-      "url": "https://tech.uzabase.com/entry/2026/11/18/191000",
-      "description": "はじめに こんにちは。株式会社ユーザベース Speeda事業の都築です。 先日、私たちは、株式会社グローバルインフォメーション（以下、GII）が取り扱う市場調査レポートを、Speeda上で閲覧できる機能を開発しました。 本記事では、その中で 他社の DB とのデータ同期に「メダリオンアーキテクチャ」の考え方を取り入れた話 を共有します。 市場調査レポート機能について GII は、世界の市場調査会社と提携し、30万点を超える市場調査レポートを取り扱っています。 このレポートを Speeda で検索可能にしました。たとえば「漫画」と検索すると、関連する市場調査レポートが表示されます。 他社の DB…",
-      "publishedAt": "2026-11-18T10:10:00.000Z",
-      "feedName": "Uzabase for Engineers"
-    },
-    {
-      "id": "b9865691e468a380f94d727039bc752af4afb4ad3c60194929aa85a56dffdc72",
-      "title": "[アップデート] AWS Quick のカスタムアクセス許可でデータソースタイプごとに作成や共有を制限できるようになりました",
-      "url": "https://dev.classmethod.jp/articles/aws-quick-structured-data-source-restrictions/",
-      "description": "これはなかなか良いかも。組織で許可してないデータソースとかもあるから",
-      "publishedAt": "2026-11-18T08:27:23.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "f778f9f2ffd2fd52f46b655fb1f1dcb6ce9dc6aef35b9129c7fe5bd3f5851b2c",
-      "title": "AWS Well-Architected Framework のアップデートを発表",
-      "url": "https://aws.amazon.com/jp/blogs/news/announcing-updates-to-the-aws-well-architected-framework-3/",
-      "description": "本日、AWS Well-Architected Framework のアップデートを発表しました。6 つの柱である運用上の優秀性、セキュリティ、信頼性、パフォーマンス効率、コスト最適化、持続可能性のすべてにわたって、新しいガイダンスを追加し、既存のガイダンスを改善しています。今回のアップデートでは、アカウントレベルおよび組織レベルのベストプラクティスを、ワークロードのベストプラクティスから切り分けました。",
-      "publishedAt": "2026-11-18T06:45:01.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "cf581f9cd8d1367625b132747dc050310c3c24c6b1f363043184e7225f8ab125",
-      "title": "人間がボトルネックになった時代のAIエージェント設計",
-      "url": "https://qiita.com/Syoitu/items/5bb47c01a8513e52d1b5?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "前書き\nこの 1 年でモデルがずいぶんと賢くなり、AI エージェントは、コードの修正やテストの実行くらいなら、1 つのタスクを人間が逐一指示しなくても進められるようになりました。\nところが、エージェントを何本も並べて使い始めると、思ったほど仕事が速くなりません。詰まってい...",
-      "publishedAt": "2026-11-18T05:37:05.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "3c3e855b3934f530af495bc717ac742652d9214ba51d01f672ee84da8c67cc7d",
-      "title": "【AWS Emulator】消し忘れの恐怖から卒業！公式エミュレータでS3とLambdaを動かしてみた",
-      "url": "https://qiita.com/N-Kyo/items/a111d174a751506790e2?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\n2026年11月11日、AWS Emulatorが一般提供（GA）になりました。AWSのAPIを自分のPCの中でまねしてくれるツールです。CLIやSDKの接続先を環境変数で切り替えるだけで、AWSへデプロイせずにサービスを試せます。エミュレータ自体の追加料金はか...",
-      "publishedAt": "2026-11-18T04:12:12.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "e1a908eaf672868a789473ee0393b6d2ca10462d3bedf100af66bd5f9c18042f",
-      "title": "生成AIで個人の生産性を高めても、なぜ会社の売上は増えないのか｜松本健太郎",
-      "url": "https://comemo.nikkei.com/n/nb6e629d1a85c",
-      "description": "生成AIへの投資が止まる？2023年を生成AI元年とするなら、今年（2026年）で４年目を終えようとしています。振り返ると、あっという間の４年間でしたね。 すくすく育った生成AIちゃん。昨今はセキュリティの脆弱性を突いて大暴れの様子。本当マジ勘弁して下さい。まだ幼稚園に通う年齢ですが、この先大きくなると、どうな...",
-      "publishedAt": "2026-11-18T02:19:14.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "a28b8ea73f7ded89388f9a22894974a78aa6144e0b4034d4ef4d53f61a96b109",
-      "title": "ESLint から oxlint へ。lint が 50 倍速くなるまでの移行の記録",
-      "url": "https://zenn.dev/rimo/articles/12d6a7b1c58fcd",
-      "description": "こんにちは。Rimo合同会社でフロントエンドエンジニアをしている栗山(koolii)です。\nRimo のフロントエンド（Next.js、TypeScript）では、2026 年 3 月から 7 月にかけて、メインの linter を ESLint から oxlint に移しました。ESLint のルールを大量に増やしている最中に、並行して oxlint へ置き換えを実施しました。今も oxlint に無いルールだけは ESLint に残して併用しています。\n移行前の同じファイル（フロントエンドの主要なライブラリ、3,091 ファイル）を lint すると、ESLint は 271.5 秒...",
-      "publishedAt": "2026-11-18T00:51:16.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "03d8a53cc50906cf0bd2f681777eb7adc119c0bb6b39957e708bbb1cb52a638e",
-      "title": "【AWS】AgentCore Memoryのセッション全体要約とチャンクの違いを検証【AgentCore】",
-      "url": "https://qiita.com/Nana_777/items/13df4ab402129246becd?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nAIエージェントに長い会話の文脈を持ち越させたい場面は多いです。全履歴をそのまま渡すと入力が膨らみ、要約を使うと詳細が落ちます。\nAmazon Bedrock AgentCore Memory の summary strategy は、これまで会話を「チャンク」...",
-      "publishedAt": "2026-11-17T23:30:27.000Z",
-      "feedName": "Qiita"
     },
     {
       "id": "67e156132b4e980bb1c50de26d25ec9c91749f0fd3f435d12b00800961b0ddda",
@@ -896,78 +449,6 @@
       "feedName": "EnterpriseZine"
     },
     {
-      "id": "723ef55b41c12203442aae68a419d044c0264cf451a7262c4b04faf0eeb2d897",
-      "title": "「npm error ERESOLVE could not resolve」の解決方法",
-      "url": "https://qiita.com/keikeigo/items/e5c62332a746b36d0733?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nGitHub Actionsでnpm ciを実行時にエラーが発生しました。\n\n問題\nRun npm ci \nnpm error code ERESOLVE \nnpm error ERESOLVE could not resolve \nnpm error \nnpm...",
-      "publishedAt": "2026-11-19T02:47:30.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "12331b8ef6e7238874352858f84debd3343d38ddd9c1441255fb3ae83e10a203",
-      "title": "TypeScript 7.1 の Content Mapper で型の生成コマンドをなくす",
-      "url": "https://zenn.dev/toiroakr/articles/typescript-content-mapper-codegen",
-      "description": "!\n2026-11-19 時点の情報です。この記事の動作は、typescript@next で入る 7.1.0-dev.20261118.1 で確かめています。公式の Iteration Plan では、Stable は 2026-11-24 の予定です。Content Mapper の API は、Stable に向けて安定化している途中で、細部が変わる可能性があります。\n\n\n はじめに\nContent Mapper は、TypeScript 7.1 で入る仕組みです。実装の PR（typescript-go#4712）では、TypeScript が本来は読めない種類のファイルを、プロ...",
-      "publishedAt": "2026-11-19T02:10:13.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "40f8a072b31619607dd5d333158b4c7911780bf1a91a11ad6c49ea4024487a83",
-      "title": "pstack 完全ガイド ─AIエージェントに雑なコード     を書かせない技術─",
-      "url": "https://zenn.dev/karamage/books/50c18e52e7d19e",
-      "description": "AIエージェントに仕事を頼むと、自信満々の報告と一緒に検証されていない大量のコードが届いて困ったことはありませんか？\n\nAIエージェントを使い始めた人はもちろん、日常的に使いこなしているエンジニアでも、「どうすれば品質を担保できるのか」「どこまで自律的に仕事を任せられるのか」という疑問は共通の課題ではないでしょうか\n\npstack は、元React コアチームのエンジニア poteto（Lauren Tan）氏が、日々の開発で使っているスキルを公開したものです\n\n本書は、pstackの思想から実践までを体系的に解説した初心者から中上級者までを対象とする実践ガイドです。\n\n単なるスキルの使い方にとどまらず、AIエージェントの仕事の進め方そのものを見直し、検証可能で信頼できる開発ワークフローをどう構築するかまで踏み込みます。\n\nこの本を読むと、明日からAIへの仕事の任せ方が変わります\n\n- 寝る前に仕事を頼み、朝には検証済みのPRが作成されている\n- AIの「直しました」を、実行結果や動作確認の証拠つきで受け取れる\n- コードレビューする必要性が減り、動画やスクショのチェックだけでマージできる\n  (機械的な検証を自動化し、人間がレビューすべき範囲を減らせる)\n- 属人的なプロンプトの工夫から脱却し、再現性のある開発手順を構築できる\n\npstackが目指しているのは、AIにたくさんコードを書かせることではありません。書く量を減らし、質を上げることです。\n\nそのために「証拠がなければ完了と認めない」「書いた本人に採点させない」「足す前に引く」といった考え方が、各スキルやプレイブックに組み込まれています。\n\n本書では、入口となる /poteto-mode の使い方とプロンプトの書き方から始め、22のプレイブック、34のスキル、24の原則を一つずつ解説します。\n\nさらに、似たスキルの使い分け、寝ている間にエージェントに仕事を任せる方法、日本語でそのまま使えるプロンプトのレシピ集、よくある失敗と対処法も収録しました。Cursor だけでなく、Claude Code で使うときの違いも説明しています。\n\n初心者にはpstackを迷わず使い始めるための入門書として、中上級者にはAIエージェントの運用や検証戦略を見直すための実践書としてオススメです",
-      "publishedAt": "2026-11-19T01:52:32.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "9dd6fb22c9dfa709938f3ff6e9e8c2f7f83657828a3f988635f8b0fd30d9f653",
-      "title": "【自動修復AI】脆弱性を自動検知・修正する「CodeMender」とAIエージェント時代のセキュリティ基盤",
-      "url": "https://qiita.com/tomokoro/items/64a762de9e5bdf3e8f00?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "1. はじめに\nAI技術の進化により、開発スピードが向上する一方で、サイバーセキュリティの攻防における「スピードの概念」も根本から塗り替えられつつあります。\n\n1.1. AI進化に伴う脆弱性の顕在化（PHPコア脆弱性の事例）\n記憶に新しい例として、2026年10月末に公表...",
-      "publishedAt": "2026-11-19T01:43:56.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "d9362e9e0b6f2e9b0bfe8ca1a22046ba329ae541e8a988d42dbd880d937249f8",
-      "title": "ソフトウェアは生き物である。",
-      "url": "https://qiita.com/ruui/items/7f5692b58c295959ab48?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "ソフトウェアは「自己生命体」である —— なぜ建築家の思想がXPを生んだのか\n\n1. 僕たちはなぜXPをやるのか？ その意外な起源\n私たちは毎日、当たり前のようにアジャイル開発やXP（エクストリーム・プログラミング）のプラクティスを実践しています。テストを書き、ペア...",
-      "publishedAt": "2026-11-18T22:03:55.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "4b828f9210c6713dc4c7b2ae6ed8b74c1ce59335218219e362b3a355678ce68f",
-      "title": "【実験】Direct Connectの片系を落とすと、実際どれくらいで切り替わり、行きと戻りはどの回線を通るのか",
-      "url": "https://qiita.com/sh_fukatsu/items/5a069f9fce99a86efb05?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "1. はじめに\n先日、NW-JAWS DAYで「AWS Direct Connect Resiliency Workshop」に参加し、オンプレミス側のルーター2台とDirect Connect 2回線による冗長構成をハンズオンで構築してきました。\n\nワークショップの...",
-      "publishedAt": "2026-11-18T13:42:33.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "2b641206dd022fef3a085cba9c34429544597fae11d8d4bca5ae334b169ebd3a",
-      "title": "Lodashへの別れ：標準JavaScriptでここまでできる置き換えチートシート",
-      "url": "https://qiita.com/figueiredoluiz/items/c47f5f20a9f4118054f1?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "TL;DR\n\nLodashのよく使う処理を、標準JavaScriptへ置き換える早見表とコード例をまとめました\n\nnull・NaN・重複・順序・元データの変更を確認し、debounceや深い比較などは必要に応じて残します\nエージェントへ移行を依頼する場合は、後半のコピー用...",
-      "publishedAt": "2026-11-18T13:16:39.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "ac8e3728670e2d8a7902352e1e51e568ec6e6eb7877fb19cb92ec75cac0e37b5",
-      "title": "Windows 11の「Snipping Toolが遅い・勝手な自動保存でSSDが埋まる」解決策と、Win+Shift+Sを0.1秒起動にするC# / Win32実装",
-      "url": "https://qiita.com/poron2356/items/74a4c608c676d5e23546?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに：Windows 11の「Win + Shift + S」で毎日感じる2つのストレス\n開発中のバグ報告やテストエビデンス、社内Slack・Teamsでの連絡、ChatGPT / Claude への画面共有など、Windowsで一番使うショートカットといえば Win...",
-      "publishedAt": "2026-11-18T08:28:42.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "167b749392fd7040bf04563e2444b316041ca0dd612a505b2a473ed1e5dcee1b",
-      "title": "【Ignite 2026速報】Azure AI Search が Foundry IQ にリブランドし、2 種類のナレッジグラフ機能を搭載！ほか",
-      "url": "https://qiita.com/nohanaga/items/21f3f3a1d2ecb14262b6?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "Microsoft Ignite 2026 にて、Azure AI Search は正式に Foundry IQ に名称変更されました。今後は、Azure ポータル、Foundry ポータル、ドキュメント、および製品ページでは、名称は Foundry IQ (Azure A...",
-      "publishedAt": "2026-11-17T23:56:16.000Z",
-      "feedName": "Qiita"
-    },
-    {
       "id": "eb7634f81bbe2d92cc7f27465c6c74a2cde717e321accf864e45ab4f4f3734f9",
       "title": "Why Direct Browser Thumbnail Uploads Fail: CORS, Private Buckets, and Presigned Limits",
       "url": "https://dev.to/adalbertcross4085/why-direct-browser-thumbnail-uploads-fail-cors-private-buckets-and-presigned-limits-1la8",
@@ -1231,22 +712,6 @@
       "feedName": "Cloud Native Computing Foundation"
     },
     {
-      "id": "8e1097018a54807dfa5184705a7bc29761742b3184ce804b3f41aaa1490fff6d",
-      "title": "Setで同じIDの行が消えない理由：オブジェクトの重複除去と残す順をNode.jsで実測",
-      "url": "https://qiita.com/ennagara128/items/77b9ad11f6b7014a4ad7?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "[...new Set(rows)] で一覧の重複を消したのに、同じ ID のデータが残る。オブジェクトの配列では、「同じ値」の意味を決める必要があります。\n参照が同じ・ID が同じ・どの行を残すかを Q&A で整理します。\n検証環境は macOS 27.2.1、Node....",
-      "publishedAt": "2026-11-19T01:35:37.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "7a34c21ab18ded45b62410d4de385b31d2d1af30c57614192a9388f888592bac",
-      "title": "JSON.parseのreviverで項目が消える理由：return忘れと配列の穴をNode.jsで実測",
-      "url": "https://qiita.com/ennagara128/items/65bb10ddfcd03293bc23?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "JSON.parse() で項目が消えたら、reviver の戻り値を確認します。\n第2引数の reviver が undefined を返すと、そのプロパティは削除されます。対象外では元の値を返します。\n検証環境は macOS 27.2.1 / Node.js v24.2...",
-      "publishedAt": "2026-11-18T04:32:30.000Z",
-      "feedName": "Qiita"
-    },
-    {
       "id": "941f1f96d159957041a09078954cc640c15207012832e945b83a8a51d5007a98",
       "title": "Why \"I'll Fix It Later\" Is the Most Permanent Lie in Software",
       "url": "https://dev.to/alexcodebytes/why-ill-fix-it-later-is-the-most-permanent-lie-in-software-2jd3",
@@ -1356,14 +821,6 @@
       "url": "https://aws.amazon.com/about-aws/whats-new/2026/11/sts-getscopedcredentials/",
       "description": "88% of agent pilots stall. Learn what the rest do differently",
       "publishedAt": "2026-11-20T09:32:05.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "a156179c21096abef47f0f6af3910d4910c788d02f202adeb3e95c3668c47043",
-      "title": "Welcome! You are invited to join a webinar: 【26/11/26開催】「脱WordPress」に取り組みたい方へ。セキュリティ懸念・運用負担を解消するSaaS型CMS移行. After registering, you will receive a confirmation email about joining the webinar.",
-      "url": "https://hatena.zoom.us/webinar/register/2217624929911/WN_UyuXGu7hRfSejKa5G_lUGg",
-      "description": "「“WordPressに重大な脆弱性”というニュースを見て、うちのサイトは大丈夫かと不安になった」「情シスからWordPressの見直しを求められているが、何から手をつければいいかわからない」「お知らせを1件直すだけなのに、制作会社に依頼して1週間待った」——WordPressのサイトを運用していて、そんな経験はありませんか？ ...",
-      "publishedAt": "2026-11-19T02:00:08.000Z",
       "feedName": "はてなブックマーク - テクノロジー"
     },
     {
@@ -1859,14 +1316,6 @@
       "description": "A workflow that turns existing source code into \"AI-friendly specifications\" for AI agents to use Version: 2.2.1 / License: MIT-0 日本語版: README_ja.md The documents under docs/ and the rules the AI agent follows are currently written in Japanese. reverse-spec-flow creates specifications for AI ...",
       "publishedAt": "2026-11-22T13:52:18.000Z",
       "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "cfb8f700c3ee998ea4ac729951741d661aa72461d5f877df7c85c27eeaaf14a7",
-      "title": "なぜ今形式検証なのか",
-      "url": "https://zenn.dev/ncdc/articles/dcec80b0c067b0",
-      "description": "形式検証、Leanといったワードを最近よくみるので、どんなものなのか知っておきたいというのが今回の動機です。\n解説、詳説というよりは私自身のキャッチアップ記録になります。\n\n 形式検証って何？\n\n形式検証とは、テストや非形式的な議論だけに頼るのではなく、論理を用いてハードウェアやソフトウェアの設計の性質を確立することです。要求の形式的な仕様、実装の形式的なモデル、正確な推論規則を使い、たとえば実装が仕様を満たすことを証明します。\nNIST「formal verification」\n\n論理を用いてソフトウェアを検証するとのことですが、単体テストや統合テスト、e2eとは何が違うのでしょうか。...",
-      "publishedAt": "2026-11-18T23:00:05.000Z",
-      "feedName": "Zenn"
     },
     {
       "id": "d77171d3895e469b1e560f9ff6743f2dad7719ffd78d1f666cee7c286628da8a",
@@ -8012,6 +7461,326 @@
       "description": "この記事はSEIYU&TRIAL Advent Calendar 2026の16日目の記事です。\n昨日は@zushi_ryoutaさんの「テスト計画があれば大掃除もできるはず！」でした。\n年末が近く、部屋の大掃除に取り掛かればならないので非常に助かりました。\n私について社会...",
       "publishedAt": "2026-12-15T08:05:47.000Z",
       "feedName": "Qiita"
+    },
+    {
+      "id": "bd5e9811fb58f04a3989c9d9e9f485a6bbdecc791ac9b350fccda4ac19e1b06b",
+      "title": "2026 Node.js OAuth Login Flow: Supported Provider Lists for Account Settings Ownership",
+      "url": "https://dev.to/pantaleonshaw8478/2026-nodejs-oauth-login-flow-supported-provider-lists-for-account-settings-ownership-2e7m",
+      "description": "Short answer: to list supported providers for an OAuth login flow in SaaS account settings, have the server authenticate the session, load the tenant from that session, and check which connections that tenant may see. Keep the list descriptive. Treat the authorization-code exchange and the phone one-time-code login path as separate state machines, with rate limits, replay protection, and an audit trail for both.\nThe page that wakes an on-call engineer is rarely “provider list failed.” It is usually a spike in OTP sends, a flood of callback errors, or a support report that a user attached an identity to the wrong health record. The useful signal appears earlier: an account-settings client is asking for a long list of connections, including connections belonging to another tenant. That request deserves the same ownership check as the callback.\nThat is the trap.\nStart with one metric that joins the request and the decision: auth_provider_catalog_denied_total, labelled by tenant class and reason, with the user identifier hashed or omitted. A second metric counts OTP sends by account, phone hash, IP range, and outcome. The point is not to build a perfect fraud score. It is to see whether a catalog read and a code send are being used as a cheap reconnaissance loop.\nIn a healthtech app, I would page on a sustained rise in failed ownership checks only after a small baseline window. A threshold that is too low turns an ordinary tenant migration into noise; a threshold that is too high lets enumeration continue. The runbook should link the sampled request IDs, the tenant policy version, and the decision reason. Never put the phone number or authorization code in those records.\nThe client needs names, display labels, and an authorization start URL. It does not need a list of every connection in the database. A route such as /settings/identity-connections should derive its tenant key from the authenticated session, then apply a server-side policy before selecting rows. A tenant identifier supplied in JSON is only a filter hint; it is not proof of ownership.\nThe same rule applies after the redirect. Bind a short-lived state value to the session, tenant, and intended connection. Validate the state before exchanging the authorization code, and use PKCE for public clients as described in RFC 7636. Do not let a successful callback overwrite an existing identity until the server has checked the account-linking policy and required a fresh authentication where the risk warrants it.\nHere is a deliberately small policy boundary. It returns generic connection metadata and keeps the database query behind an ownership function. The Provider field is an internal key, not a secret.\npackage auth\n\nimport \"context\"\n\ntype Session struct {\n    UserID  string\n    TenantID string\n}\n\ntype Connection struct {\n    Provider string\n    Label    string\n    StartURL string\n}\n\ntype Policy interface {\n    CanViewConnections(ctx context.Context, userID, tenantID string) (bool, error)\n}\n\ntype Store interface {\n    ConnectionsForTenant(ctx context.Context, tenantID string) ([]Connection, error)\n}\n\nfunc ListConnections(ctx context.Context, s Session, p Policy, db Store) ([]Connection, error) {\n    allowed, err := p.CanViewConnections(ctx, s.UserID, s.TenantID)\n    if err != nil || !allowed {\n        return nil, err\n    }\n    return db.ConnectionsForTenant(ctx, s.TenantID)\n}\n\nPhone login is an abuse surface even when the provider catalog is correct. Generate codes with a cryptographically secure random source, store only a verifier or a protected digest, expire the challenge quickly, and accept it once. Apply limits at several keys: account, phone, network, and device signal. A single per-IP limit is easy to rotate around; a single per-phone limit can punish a shared clinical desk.\nFor a concrete policy, a 60-second challenge lifetime and a five-attempt ceiling are starting points to test against clinical workflows, not universal constants. Shorter windows reduce replay exposure but increase lockouts when a carrier is slow. Longer windows help accessibility and create more time for abuse. Your incident data should decide the final values.\nI initially treated the catalog and OTP endpoints as unrelated because they have different handlers. That model failed during review: an attacker can use a catalog response to learn which tenants have a particular connection, then spend OTP attempts against the matching phone ranges. The fix was operational as much as code: one request ID crosses catalog reads, challenge creation, verification, and account-link decisions, while the alert groups by that ID's tenant and outcome.\nReturn the same outward error shape for “unknown connection” and “connection not allowed.” Internally, retain a reason code so responders can distinguish a policy denial from a missing configuration. This reduces account enumeration while preserving enough evidence for a postmortem.\nThis pattern is a poor fit for an offline-first client that must render settings without a live session. In that case, cache only non-sensitive display metadata and require a fresh server decision before any link or login action. The extra round trip is the trade-off for keeping tenant ownership authoritative.\nShip the catalog behind a server-side feature flag scoped to a test tenant. Exercise these cases in integration tests: a valid session, a stale session, a cross-tenant identifier, a replayed state value, an expired OTP, and two concurrent verification requests. The last case matters because a check-then-mark implementation can accept the same code twice unless the consume operation is atomic.\nDuring rollout, watch denial rates, callback failures, OTP send volume, verification success, and p95 latency separately. A dashboard that combines them into one “auth health” number hides the failure mode that matters. Sample structured events, redact secrets before logging, and make retention match the sensitivity of the data.\nThe long tail is where this design earns its keep: a tenant administrator opens settings in two browser tabs, a session expires between the catalog request and the redirect, a carrier retries a message, and a help-desk operator shares a workstation with another clinician. Each event can look harmless by itself. Together they create the exact sequence that produces duplicate links or a burst of challenges. I would replay that sequence in staging with a fixed clock, then inspect the decision log line by line: which session was accepted, which tenant policy version was loaded, whether the state value had already been consumed, and whether the OTP row changed from pending to used in one transaction. If any of those answers require guessing from application logs, the instrumentation is not finished. The test is deliberately boring. Boring is what you want from identity recovery at 03:00.\nKeep the runbook close to the dashboard.\nThe decision rule is straightforward: expose only connections the authenticated tenant can administer; bind every redirect and challenge to that same tenant; make each challenge single-use; and alert on the sequence, not just one endpoint. That keeps a settings screen useful without turning it into an ownership oracle.\nhttps://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html\nhttps://www.rfc-editor.org/rfc/rfc6749\nhttps://www.rfc-editor.org/rfc/rfc7636\nhttps://pages.nist.gov/800-63-4/sp800-63b.html",
+      "publishedAt": "2026-12-19T03:52:19.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "dca789ef402b13e2724a9579f2739bc12fcd84c99fa27b534eb4aaa64a5820ef",
+      "title": "Validating Indian IFSC Codes & Generating Corporate Bank Bulk Payout Files (HDFC, ICICI, SBI, Axis) in TypeScript",
+      "url": "https://dev.to/anerasai/validating-indian-ifsc-codes-generating-corporate-bank-bulk-payout-files-hdfc-icici-sbi-axis-4mki",
+      "description": "Corporate Accounts Payable teams in India routinely export vendor payout batches for HDFC ENet, ICICI Corporate Banking, SBI YONO Business, or Axis Corporate Portal. One malformed IFSC code (O instead of 0 in the 5th character), a misrouted RTGS transfer below ₹2,00,000, a duplicate invoice row, or an unescaped spreadsheet formula can cause an entire bank batch file to reject.\nHere is a zero-dependency TypeScript validator and bulk payout exporter covering IFSC syntax verification, payout rail routing (IFT / NEFT / RTGS), duplicate-row detection, and CSV formula-injection (DDE) neutralization.\nEvery Indian Financial System Code (IFSC) is strictly 11 alphanumeric characters:\nCharacters 0..3: 4-letter bank code (e.g., HDFC, ICIC, SBIN, UTIB for Axis)\nCharacter 4: Must be the digit 0 (zero, reserved for future use — never uppercase O)\nCharacters 5..10: 6-character alphanumeric branch identifier\nOnce validated, corporate bank portals route payouts based on source bank and amount:\nIFT (Internal Fund Transfer): Beneficiary bank prefix matches the sponsor debit bank (e.g., HDFC -> HDFC). Zero RBI clearing delay.\nRTGS: Inter-bank payout with amount >= ₹2,00,000 (200_000 INR).\nNEFT: Inter-bank payout with amount < ₹2,00,000.\nexport type SponsorBank = \"HDFC\" | \"ICIC\" | \"SBIN\" | \"UTIB\";\nexport type PayoutRail = \"IFT\" | \"NEFT\" | \"RTGS\";\n\nconst IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;\nconst RTGS_MIN_INR = 200_000;\n\nexport interface VendorPayoutRow {\n  beneficiaryName: string;\n  accountNumber: string;\n  ifsc: string;\n  amountInr: number;\n  invoiceRef: string;\n}\n\nexport interface ValidatedPayoutRow extends VendorPayoutRow {\n  normalizedIfsc: string;\n  rail: PayoutRail;\n}\n\nexport function validateIfsc(rawIfsc: string): { valid: boolean; normalized: string; bankPrefix: string } {\n  const normalized = rawIfsc.trim().toUpperCase();\n  return {\n    valid: IFSC_REGEX.test(normalized),\n    normalized,\n    bankPrefix: normalized.slice(0, 4),\n  };\n}\n\nexport function selectPayoutRail(\n  sponsorBank: SponsorBank,\n  beneficiaryBankPrefix: string,\n  amountInr: number\n): PayoutRail {\n  if (beneficiaryBankPrefix === sponsorBank) return \"IFT\";\n  return amountInr >= RTGS_MIN_INR ? \"RTGS\" : \"NEFT\";\n}\n\n/**\n * Neutralize spreadsheet DDE formula injection (=, +, -, @, \\t, \\r) and apply RFC-4180 quoting.\n */\nexport function sanitizeCsvCell(raw: string | number): string {\n  let str = String(raw ?? \"\").trim();\n  if (/^[=+\\-@\\t\\r]/.test(str)) {\n    str = `'${str}`;\n  }\n  if (/[\",\\n\\r]/.test(str)) {\n    return `\"${str.replace(/\"/g, '\"\"')}\"`;\n  }\n  return str;\n}\n\nexport function buildBankPayoutBatch(\n  sponsorBank: SponsorBank,\n  rows: VendorPayoutRow[]\n): { accepted: ValidatedPayoutRow[]; errors: string[]; csv: string } {\n  const accepted: ValidatedPayoutRow[] = [];\n  const errors: string[] = [];\n  const seenAccountAmount = new Set<string>();\n\n  rows.forEach((row, idx) => {\n    const lineNo = idx + 1;\n    const ifscCheck = validateIfsc(row.ifsc);\n    const acct = row.accountNumber.replace(/\\s+/g, \"\");\n    const amount = Math.round(row.amountInr * 100) / 100;\n\n    if (!ifscCheck.valid) {\n      errors.push(`Row ${lineNo}: Invalid IFSC \"${row.ifsc}\" (must match ^[A-Z]{4}0[A-Z0-9]{6}$)`);\n      return;\n    }\n    if (!/^\\d{9,18}$/.test(acct)) {\n      errors.push(`Row ${lineNo}: Account number must be 9-18 digits`);\n      return;\n    }\n    if (!(amount > 0)) {\n      errors.push(`Row ${lineNo}: Amount must be positive`);\n      return;\n    }\n\n    // Prevent accidental double-payout for same account + exact amount in one batch\n    const dedupKey = `${acct}:${amount.toFixed(2)}`;\n    if (seenAccountAmount.has(dedupKey)) {\n      errors.push(`Row ${lineNo}: Potential duplicate payout (${acct} for INR ${amount.toFixed(2)})`);\n      return;\n    }\n    seenAccountAmount.add(dedupKey);\n\n    accepted.push({\n      ...row,\n      accountNumber: acct,\n      normalizedIfsc: ifscCheck.normalized,\n      amountInr: amount,\n      rail: selectPayoutRail(sponsorBank, ifscCheck.bankPrefix, amount),\n    });\n  });\n\n  const header = [\"Rail\", \"Beneficiary Name\", \"Account Number\", \"IFSC\", \"Amount (INR)\", \"Reference\"].join(\",\");\n  const lines = accepted.map((r) =>\n    [\n      sanitizeCsvCell(r.rail),\n      sanitizeCsvCell(r.beneficiaryName),\n      sanitizeCsvCell(r.accountNumber),\n      sanitizeCsvCell(r.normalizedIfsc),\n      r.amountInr.toFixed(2),\n      sanitizeCsvCell(r.invoiceRef),\n    ].join(\",\")\n  );\n\n  return {\n    accepted,\n    errors,\n    csv: [header, ...lines].join(\"\\r\\n\"),\n  };\n}\n\nimport assert from \"node:assert/strict\";\n\n// 1) Letter 'O' instead of digit '0' in 5th character is rejected\nassert.equal(validateIfsc(\"HDFCO000123\").valid, false);\nassert.equal(validateIfsc(\"hdfc0000123\").valid, true);\n\n// 2) Rail selection + duplicate protection + DDE neutralization\nconst batch = buildBankPayoutBatch(\"HDFC\", [\n  { beneficiaryName: \"Acme Corp\", accountNumber: \"50200012345678\", ifsc: \"HDFC0000240\", amountInr: 45_000, invoiceRef: \"INV-101\" },\n  { beneficiaryName: \"=HYPERLINK(\\\"http://bad\\\")\", accountNumber: \"000905001234\", ifsc: \"ICIC0000009\", amountInr: 250_000, invoiceRef: \"INV-102\" },\n  { beneficiaryName: \"Beta Ltd\", accountNumber: \"000905001234\", ifsc: \"ICIC0000009\", amountInr: 250_000, invoiceRef: \"INV-103\" },\n]);\n\nassert.equal(batch.accepted.length, 2);\nassert.equal(batch.accepted[0].rail, \"IFT\");\nassert.equal(batch.accepted[1].rail, \"RTGS\");\nassert.equal(batch.errors.length, 1); // duplicate account + amount caught\nassert.ok(batch.csv.includes(\"'=HYPERLINK\")); // formula neutralized\n\nYou can also validate bulk IFSC/MICR codes, account lengths, and HDFC/ICICI/SBI/Axis payout rails locally in your browser with zero uploads using this IFSC & bank payout validator.",
+      "publishedAt": "2026-12-19T03:51:42.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "25e58683bacfb7545e67f45acd0bff613b7493652175f3674f722df22a522073",
+      "title": "Getting Craigslist listings and prices as JSON with Python (no login, no browser)",
+      "url": "https://dev.to/rel8ble/getting-craigslist-listings-and-prices-as-json-with-python-no-login-no-browser-2hb",
+      "description": "I built this actor; it's a paid tool on Apify with a free trial credit.\nCraigslist is still where a lot of America (and a good part of Canada and the UK) sells used cars, furniture, bikes and tools, rents out rooms and posts local jobs. If you flip things, price a car before you buy it, or want to know what a 2-bedroom actually rents for in the East Bay versus San Francisco, its listings are a live price list.\nThere's no public API for searching it. I'm an 18-year-old engineering student, and I built Craigslist Search Scraper to turn its searches into clean rows. This post covers calling it from Python and Node, what a row looks like, and a small project: a weekly median price for one car model in three cities.\ncraigslist.org's search page is a JavaScript app. It doesn't render results into the HTML; it loads them from a JSON endpoint on sapi.craigslist.org, and the actor reads that same JSON over plain HTTP, no browser.\nThe answer is compact. Each posting is a short array, and the id and date are stored as offsets from a minPostingId and minPostedDate in a decode table. Places are indexes into tables of areas, place names and neighborhoods. Everything else comes as tagged arrays: [4, ...photo ids], [6, url slug], [10, \"$2,900\"], [5, bedrooms, sqft] for housing, [9, odometer] for cars, [7, salary] and [8, company] for jobs. The tag numbers come from the site's own decoder, which I read in its JavaScript bundle.\nThe first call returns up to 360 postings with titles. If you need more, asking for the whole list returns up to 10,000 postings (ids, prices, dates, places, no titles yet) plus a cache id, and titles and photos then arrive in blocks of 1,080. So 10,000 listings take about 10 requests.\n10,000 is also the ceiling for one search. Past that, the actor splits the search: first by sub-area (the SF bay area has six), then by category (everything for sale has 45 sale categories), then by price band, and merges the slices without duplicates. Everything for sale in the East Bay came back as 82,877 of the 83,372 listings the site counted, in 74 seconds and 138 requests.\nCraigslist has no nationwide search, so you pick areas: sfbay, newyork, chicago, london, a sub-area like newyork/brk, or a country code like US for all 413 US sites. A ZIP code plus a distance in miles works as well.\nPosters are mostly private people, so the actor never collects names, e-mail addresses, phone numbers, reply addresses or street addresses, and never calls Craigslist's reply endpoints. Phone numbers and e-mails typed into titles and descriptions are masked, and map positions are rounded to about 1 km.\npip install apify-client\n\nfrom apify_client import ApifyClient\n\nclient = ApifyClient(\"<YOUR_APIFY_TOKEN>\")\n\nrun = client.actor(\"rel8ble/craigslist-scraper\").call(run_input={\n    \"searchQueries\": [\"bike\"],\n    \"areas\": [\"sfbay\"],\n    \"categories\": [\"bia\"],      # bicycles\n    \"priceMin\": 100,\n    \"priceMax\": 300,\n    \"hasImage\": True,\n    \"sellerType\": \"owner\",\n    \"sort\": \"price_asc\",\n    \"maxResults\": 100,\n})\n\nfor item in client.dataset(run.default_dataset_id).iterate_items():\n    print(item[\"title\"], \"|\", item[\"priceText\"], \"|\", item[\"location\"], item[\"subarea\"], \"|\", item[\"url\"])\n\nnpm install apify-client\n\nimport { ApifyClient } from 'apify-client';\n\nconst client = new ApifyClient({ token: '<YOUR_APIFY_TOKEN>' });\n\nconst run = await client.actor('rel8ble/craigslist-scraper').call({\n    startUrls: ['https://www.craigslist.org/search/area/newyork?cat=apa&min_bedrooms=2'],\n    maxResults: 50,\n    includeDetails: true,\n});\n\nconst { items } = await client.dataset(run.defaultDatasetId).listItems();\nconsole.log(items.length, 'apartments');\nconsole.log(items[0].title, '-', items[0].price, '-', items[0].bedrooms, 'bd', items[0].sqft, 'ft2 -', items[0].attributes?.laundry);\n\nAny search URL you copy from the browser works, filters included (make and model, odometer, bedrooms, pets, laundry ...).\n{\n    \"id\": \"7986506352\",\n    \"url\": \"https://www.craigslist.org/view/d/santa-rosa-porsche-targa-pdk/sh1z1GdmZAgesdP41tDv7e\",\n    \"title\": \"Porsche 2015 911 4S Targa PDK…\",\n    \"price\": 129000,\n    \"priceText\": \"$129,000\",\n    \"currency\": \"USD\",\n    \"categoryName\": \"cars & trucks - by owner\",\n    \"area\": \"sfbay\",\n    \"subareaName\": \"north bay / marin\",\n    \"location\": \"Santa Rosa\",\n    \"latitude\": 38.47,\n    \"longitude\": -122.64,\n    \"postedAt\": \"2026-10-20T00:21:08.000Z\",\n    \"imageCount\": 6,\n    \"odometer\": 13600,\n    \"condition\": \"excellent\",\n    \"makeModel\": \"911 4 S Targa  PDK\",\n    \"year\": 2015,\n    \"titleStatus\": \"clean\"\n}\n\n(The last four fields come with includeDetails; the full row has more, including the description, every attribute and all photo URLs.)\nIf you're shopping for a used truck, the question is \"what does this model actually go for around here, and where is it cheaper?\". This script pulls the owner-sold listings for one model in three areas once a week and stores the median asking price per area. After a month you can see whether prices drift, and whether a road trip is worth it.\nimport json, os, statistics\nfrom collections import defaultdict\nfrom datetime import date\nfrom apify_client import ApifyClient\n\nclient = ApifyClient(\"<YOUR_APIFY_TOKEN>\")\nHISTORY = \"tacoma_prices.json\"\nhistory = json.load(open(HISTORY)) if os.path.exists(HISTORY) else {}\n\nrun = client.actor(\"rel8ble/craigslist-scraper\").call(run_input={\n    \"searchQueries\": [\"toyota tacoma\"],\n    \"areas\": [\"losangeles\", \"phoenix\", \"denver\"],\n    \"categories\": [\"cta\"],     # cars & trucks\n    \"sellerType\": \"owner\",\n    \"searchTitlesOnly\": True,\n    \"priceMin\": 3000,          # drops parts and \"$1\" placeholder prices\n    \"maxResults\": 500,\n})\n\nprices = defaultdict(list)\nfor item in client.dataset(run.default_dataset_id).iterate_items():\n    if item[\"price\"]:\n        prices[item[\"searchArea\"]].append(item[\"price\"])\n\ntoday = str(date.today())\nfor area, values in sorted(prices.items()):\n    median = statistics.median(values)\n    history.setdefault(area, {})[today] = median\n    print(f\"{area}: {len(values)} listings, median ${median:,.0f}\")\n\njson.dump(history, open(HISTORY, \"w\"), indent=1)\n\nPut it on cron or an Apify schedule. In my test this exact input returned 96 listings (52 in LA, 34 in Phoenix, 10 in Denver) in under 2 seconds, so a weekly run costs about 6 cents.\nPrice: $0.60 per 1,000 listings, details included, no start fee.\nThe 10,000 limit is the site's. Deep search is on by default and only kicks in when you ask for more than 10,000 listings from one search; the run summary shows the site's count next to what was saved.\nNearby areas: when a search has few matches, Craigslist adds \"more from nearby areas\" below them. The actor leaves those out unless you set includeNearbyAreas.\nSpam prices: some dealers list cars at $1 or $302 to rank first in price sorts. A priceMin filters most of them out.\nrobots.txt: Craigslist disallows /reply, /flag, /suggest and a few similar paths; the actor never calls them.\nNo personal data: no names, phones, e-mails or street addresses.\nQuestions or broken fields: the Issues tab on the actor page comes straight to me.\nCraigslist Search Scraper on Apify\nNeed a custom scraper or a ready dataset? Hire me on Fiverr: https://www.fiverr.com/rel8ble\nThis article was drafted with AI and published by me.",
+      "publishedAt": "2026-12-19T03:50:25.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "9770ceafa8da6b006c17b3673a5cc0e3e58574358545d3bf033dda0e76d6e311",
+      "title": "AWS HealthOmics のために Seqera Cloud のアカウントを作成してアクセストークンを発行してみる",
+      "url": "https://dev.classmethod.jp/articles/aws-healthomics-seqera-cloud-access-token/",
+      "description": "HealthOmics で Seqera Containers を使う前に、Seqera Cloud のアクセストークンを用意しておきましょう。",
+      "publishedAt": "2026-12-19T01:47:41.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "7376bfbed92af299d2d4c29e9cd19e3bd4a137a7b27de5e458cd601111d8269c",
+      "title": "ServiceNow、耐量子暗号への移行支援の詳細を発表　PQC製品は2027年第1四半期に提供",
+      "url": "https://enterprisezine.jp/news/detail/25800",
+      "description": "ServiceNowは、「ServiceNow AI Platform」でITとセキュリティを統合し、耐量子基準によって時代遅れとなる暗号の検出、優先順位付け、置換、ガバナンスを支援する機能の詳細を...",
+      "publishedAt": "2026-12-19T01:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "f159c049412267d45ba5ce6fcecf8178219017fae570202db8b730c564ef65f4",
+      "title": "Node.js 26に「致命的」な脆弱性　プロジェクトが異例の即時更新を要求",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/19/news005.html",
+      "description": "The Node.js Projectは、「Node.js 26」系の「JSON.parse()」に存在する致命的な脆弱性を修正したと発表した。認証なしでリモートコード実行が可能で、例外捕捉では防げず「26.15.1」への即時更新が必須となる。",
+      "publishedAt": "2026-12-19T00:00:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "5f31a89e4f0924bfe9a909c62fbb7bf1aefad7545e765f00f20f6bec7ffa7ced",
+      "title": "ドメイン参加済みの EC2 Windows インスタンスから AMI を作成し、別のインスタンスとしてドメインに参加させる方法",
+      "url": "https://dev.classmethod.jp/articles/ec2-windows-domain-joined-ami-clone-sysprep/",
+      "description": "ドメイン参加済みの EC2 Windows インスタンスを AMI から複製すると、元のインスタンスと AD 上で競合します。\nこの記事では、隔離用のセキュリティグループでドメインから外し、Sysprep を実行してから別名でドメインに参加させることで、元のインスタンスに影響を与えずに複製する手順を紹介します。",
+      "publishedAt": "2026-12-18T22:00:06.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "dd1c6eef0f1f86485e28da7100f8ffe9dac57174e85ac82d63dbd8dbb3aabba9",
+      "title": "「絶対に押さえたい3つの確認事項」　NCOとIPAが年末年始に向けたセキュリティ注意喚起を公開",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/19/news004.html",
+      "description": "国家サイバー統括室とIPAは、年末年始の長期休暇に向けたセキュリティ対策を公開した。2026年は類を見ない規模の不正アクセス被害が発生した。この傾向はまだ終わる気配はない。年末に慌てないためにも「3つの点検項目」を押さえたい。",
+      "publishedAt": "2026-12-18T22:00:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "466b47864eb301a6895c640979359b5c72d98effbb5ec53662612b60f125e730",
+      "title": "GitHub Apps now trust Actions workflows as credentials",
+      "url": "https://blog.github.com/changelog/2026-12-18-github-apps-now-trust-actions-workflows-as-credentials/",
+      "description": "ReleaseDecember 18, 2026•2 minutes read GitHub Apps now trust Actions workflows as credentials As part of our continued efforts to strengthen GitHub Actions security, GitHub Apps introduced workload federation support for GitHub Actions workflows, now in public preview. A trusted workflow can use...",
+      "publishedAt": "2026-12-18T19:31:57.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "ecd3fd499cc7ade41c0b3268c77e52b55d9bf80d946b0d43dfcf1594ddefa71a",
+      "title": "EC2のリザーブドインスタンスを買おうとして全然買えなかった話",
+      "url": "https://dev.classmethod.jp/articles/ec2-reserved-instance-payment-pending-queued-purchase/",
+      "description": "衝動買いしたEC2のリザーブドインスタンスが、クレジットカードの期限切れで「保留中の支払い」のまま止まりました。深夜に買い直すと「現在」のまま注文してもキューに入ったため、AWS CLIで即時購入するまでの経緯とコマンドをまとめます。",
+      "publishedAt": "2026-12-18T17:12:54.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "ecd4da23b15259c3f1ea3d370e80eab993b6a3fe093bc267a54f731e1dd3e350",
+      "title": "【動画紹介】AIエージェントを支える技術基盤の進化｜AWS re:Invent 2026 Technical Innovations Keynote",
+      "url": "https://dev.classmethod.jp/articles/reinvent-2026-technical-innovations-keynote-video-recap/",
+      "description": "AWS re:Invent 2026のTechnical Innovations Keynoteで、AIエージェントを支えるAWSの技術基盤について紹介します。半導体やストレージなど、最新のインフラ技術がどのように活用されているのか、その詳細を解き明かします。",
+      "publishedAt": "2026-12-18T09:00:00.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "613882ec2455b408d0262e8e60644c5334cc6ef340d3568bca00f961d14c9d27",
+      "title": "エンジニアのLean入門ガイド ─ AIが書いたコードの正しさを、どうやって確かめる？",
+      "url": "https://zenn.dev/karamage/books/bd6fad78f81c42",
+      "description": "「Leanがすごいらしい」と聞いてLeanの公式サイトを開いたものの、数学記号や型理論の用語を見てあまりの敷居の高さにそっとタブを閉じた経験はないでしょうか。\n\n本書は、TypeScriptやRust、Goなどで普段開発しているエンジニアのためのLean 4入門書です。純粋数学や圏論の知識は前提にしません。\n\nLeanは、プログラミング言語であると同時に、書いた主張が正しいことを機械的に確かめる「定理証明支援系」でもあるツールです。\n\nエンジニア向けにLeanをひとことで言うなら\n\n「TypeScriptやRustの型チェックを、仕様の正しさまで確かめられるように強化した言語」\n\nです。\n\nこの本で扱う題材は、現場で誰もが書く認可（権限チェック）ロジックです。「許可ルールと拒否ルールが競合したら、必ず拒否を優先する」という仕様を、ブラウザで1行目のコードを動かすところから始めて、ルールが何件あっても破られないことの証明、AIと組んだ証明レビュー、CIへの組み込みまで一気通貫で体験します。\n\nこの本を読むと、次のことができるようになります。\n\n- Lean 4を動かし、仕様違反を型エラーとして捕まえる\n- テストケースを定理に書き換え、リスト全体に対する性質を証明する\n- 「すべて拒否」でも通ってしまう証明の落とし穴を見抜く\n- AIが書いた証明のどこをレビューすべきかを判断する\n- 自分のプロジェクトにLeanを取り入れ、CIで検証を回す\n\nAIが大量のコードを書く時代に、人間がすべてをレビューするのは難しくなっています。ロジックの正しさが証明されていれば、安心してマージできるようになるでしょう。",
+      "publishedAt": "2026-12-18T08:40:17.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "45e51d3d1a1653d066991696dcb603a1b15877c1092ef8a63843beb0d77fc532",
+      "title": "【動画紹介】AIを支えるデータ基盤｜AWS re:Invent 2026 Data & AI Keynote",
+      "url": "https://dev.classmethod.jp/articles/reinvent-2026-data-and-ai-keynote-video-recap/",
+      "description": "AWS re:Invent 2026のData & AI Keynoteで発表された、AIエージェントを支えるデータベースや分析基盤について、12分の振り返り動画で解説します。",
+      "publishedAt": "2026-12-18T08:00:00.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "3ada45b72084d4417cd8428de0ddb3cc6cf5612f5ee475ea9c1b41d998f16c53",
+      "title": "[レポート] AI エージェントが攻撃者に操作されても被害を広げない権限設計を学ぶ Builders' Session に参加しました #SEC344 #AWSreInvent",
+      "url": "https://dev.classmethod.jp/articles/reinvent2026-sec344-agent-zero-trust/",
+      "description": "re:Invent 2026 の SEC344 で、AgentCore で動くマルチエージェントの経費精算アプリに、認証情報の使用場所の制限、JWT の検証、トークン交換、Cedar のポリシー、高リスク操作の拒否を加え、操作されたエージェントの被害を抑える方法を学びました。",
+      "publishedAt": "2026-12-18T07:51:28.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "5e45e268b41aa5a728d5aab5a305806b9db3cb1597097340f2510fbcd3af5c87",
+      "title": "1Passwordの自動入力機能に情報漏えいのおそれ　設定確認を",
+      "url": "https://ascii.jp/elem/000/004/462/4462158/",
+      "description": "パスワード管理サービス「1Password」のブラウザー拡張機能に、保存している個人情報が漏えいする恐れがあることがわかった。セキュリティー企業のTerra Securityが12月17日、「1Leak」と名付けた問題の詳細を公表した。 問題が見つかったのは、Webサイトのログイン画面や決済画面などで、保存している情報を自動入力す...",
+      "publishedAt": "2026-12-18T07:42:34.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "5b437bd9c214bcbdb2ea401450ab31104f7929d80b0a5e023f0bd42cdc0848b0",
+      "title": "IPA、NCOと連名で年末年始のセキュリティ対策を公開　相次ぐ情報漏えい受け対策を呼びかけ",
+      "url": "https://enterprisezine.jp/news/detail/25798",
+      "description": "情報処理推進機構（IPA）は12月17日、国内の企業や組織向けに「2026年度 年末年始におけるセキュリティ対策について」を、国家サイバー統括室（NCO）と連名で公開した。長期休暇前に確認すべき対策...",
+      "publishedAt": "2026-12-18T07:36:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "3cb8f4dec2a1cef4e61bc5f42fc02848eb55cc828e409d4ad34a52ab08a0ad5b",
+      "title": "【動画紹介】AIに何を任せる？ AWS re:Invent 2026 Developer Keynote",
+      "url": "https://dev.classmethod.jp/articles/reinvent-2026-developer-keynote-video-recap/",
+      "description": "AWS re:Invent 2026のDeveloper Keynoteを現地から振り返ります。AWS Amplify Gen 3やKiroの発表、AIに開発をどこまで任せるかといったテーマについて、7分の動画でお届けします。",
+      "publishedAt": "2026-12-18T07:09:19.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "5eec2b4ed2536c37a9bb6799f697cc1e21f4e093b611fcb2fe73dd49c5e18bf1",
+      "title": "【動画紹介】AIに何を任せ、開発者は何を判断する？ AWS re:Invent 2026 Developer Keynote",
+      "url": "https://dev.classmethod.jp/articles/reinvent-2026-ceo-keynote-video-recap/",
+      "description": "AWS re:Invent 2026のCEO Keynoteから、AIエージェントに関する注目ポイントを菊池さんが解説します。\n約17分の動画でマット・ガーマン氏の発表内容をお伝えします！",
+      "publishedAt": "2026-12-18T07:06:18.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "b0e2be65cf8449f36e799645c85c0a867f72cdb2108c1be40329c4bfd96c18a5",
+      "title": "[2026年12月版]Snowflake のアカウント保護に関するセキュリティポリシーについてまとめてみる",
+      "url": "https://dev.classmethod.jp/articles/snowflake-account-protect-policies-2026-12/",
+      "description": "Snowflake のセキュリティポリシーについて、2026年のアップデートを含めて改めてまとめ直しました。",
+      "publishedAt": "2026-12-18T06:35:52.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "e574f248ea12c0e9f22d950fff39046f8f13a23f02fd2cc214890c86fc48d315",
+      "title": "シスコ、AWSと共にエージェンティック・セキュリティ運用を可能にする「Splunk SecOps on AWS」発表",
+      "url": "https://enterprisezine.jp/news/detail/25794",
+      "description": "Cisco（シスコ）は、Amazon Web Services（AWS）との協業により、「Splunk SecOps on AWS」を発表した。\n\n　Splunk SecOps on AWSは、AI...",
+      "publishedAt": "2026-12-18T05:31:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "773a7a87669d37327d9330b4e9ff95ef365b574e4718015efbe33eda5998c34a",
+      "title": "AWS WAF マネージドルールのバージョン 2.7 で追加された、PHP の脆弱性に対応するルールを試してみた",
+      "url": "https://dev.classmethod.jp/articles/aws-waf-php-managed-rules-2-7/",
+      "description": "固定応答の ALB と Web ACL を作り、CVE の説明に沿った入力を curl で送ると、PHP application 2.7 の9ルールと SQL database 2.7 の4ルールが Count で一致しました。ルールのアクションを Block に上書きすると、同じリクエストが 403 になりました。",
+      "publishedAt": "2026-12-18T05:30:18.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "70503c6cc33e884c469280aaa014f4e043cfdec8a33b2558f1a1a56dbd18229d",
+      "title": "伊藤忠商事と体験したSAP ABAPのAI駆動開発 ― コーディング工数9割減の体感と宿題",
+      "url": "https://aws.amazon.com/jp/blogs/news/itochu-sap-abap-ai-dlc-workshop/",
+      "description": "こんにちは。AWS ソリューションアーキテクトの崔 祐碩（Woosuk Choi）です。2025年7月31日に AWS のブログで AI-DLC（AI-Driven Development Lifecycle）が紹介されてから、さまざまな実績が報告されてきました。その中で SAP 開発はあまり取り上げられていませんでした。",
+      "publishedAt": "2026-12-18T04:10:52.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "8bdbe7f5748d3fd094e9255abb94e20b43b11abdd07d7ddbef8cb4c89dbe9433",
+      "title": "Microsoft、TypeScript 7.1を正式公開 ―独自形式のファイルを扱うcontent mapperと新APIを搭載",
+      "url": "https://gihyo.jp/article/2026/12/typescript-7-1?utm_source=feed",
+      "description": "Microsoftは2026年12月17日、TypeScriptバージョン7.1を正式にリリースした。",
+      "publishedAt": "2026-12-18T03:13:00.000Z",
+      "feedName": "gihyo.jp"
+    },
+    {
+      "id": "62a782a2adcdb98a2407a6a0e1d6093e7e17d6b1ba8d217854076a740cd3a3b2",
+      "title": "IBMとAWS、新協業体制「IATG」を発表　AIエージェント展開やPQC対応などを支援",
+      "url": "https://enterprisezine.jp/news/detail/25787",
+      "description": "IBMとAmazon Web Services（AWS）は、新たな協業体制「IBM AWS Transformation Group（IATG）」を発表した。IBM Consultingの業界専門知...",
+      "publishedAt": "2026-12-18T02:51:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "d77fbceb679a1caa897d697beec68c89a23e3400bd8a0583314cafadd4cef3b8",
+      "title": "AWS Backup で論理エアギャップボールトと大阪リージョンにバックアップをコピーして、別アカウントと大阪で復元してみた",
+      "url": "https://dev.classmethod.jp/articles/myan-aws-backup-lag-restore-20261218/",
+      "description": "AWS Backup の論理エアギャップボールトを使って、アカウント侵害・DR・ランサムウェアに対策したバックアップ構成を検討し、実際に復元できるか確認してみました。EC2・RDS・Aurora を別アカウントと大阪リージョンで復元するまでの手順と、つまずいた点をまとめています。",
+      "publishedAt": "2026-12-18T02:33:04.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "b4f0f4589973f6e56eb778c799274c64296a7a69b31bd981053692a1f3fec6c0",
+      "title": "ポスト量子暗号（PQC）への移行・24.04のテストと22.04の計画，Ubuntu 27.04（tenacious）の開発：初期セットアップUIの変更，Ubuntu StudioとEdubuntuの方向性 | gihyo.jp",
+      "url": "https://gihyo.jp/admin/clip/01/ubuntu-topics/202612/18",
+      "description": "Ubuntu Weekly Topics ポスト量子暗号（PQC）への移行⁠⁠・24.04のテストと22.04の計画⁠⁠，Ubuntu 27.04（tenacious）の開発⁠⁠：初期セットアップUIの変更⁠⁠，Ubuntu StudioとEdubuntuの方向性 ポスト量子暗号（PQC）への移行⁠・24.04のテストと22.04の計画 24.04 LTSにおける，「⁠PQCのためのソフトウェアスタックの更新...",
+      "publishedAt": "2026-12-18T02:05:10.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "a75579c7ef81ef4eb3c409dcd5a4bf784c38add2bf5bed19ce697da12f7d6c9f",
+      "title": "大規模言語モデル(Noetra-110B)の開発：事前学習と長いコンテキストへの対応",
+      "url": "https://zenn.dev/noetra_techblog/articles/8636c4606ff271",
+      "description": "こんにちは、Noetraの大規模言語モデル開発部です。 Noetraでは、日本語に強く、実社会の課題解決に使える大規模言語モデル（LLM）の開発に取り組んでいます。Noetra-226Bの記事では、総パラメータ数226BのMoEモデルであるNoetra-226Bについて、事後学習と生成の高速化を紹介しました。本記事では、もう1つのモデルである総パラメータ数110BのDenseモデル（以下、Noetra-110B）について報告します。 Noetra-110Bは、Gemma 3をベースとしたアーキテクチャを採用し、既存のモデルの重みを使わずにフルスクラッチで学習したモデルです。日本語・英語・...",
+      "publishedAt": "2026-12-18T01:54:32.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "a4b3002762f393c27a8b719737eee18317a1894dad756beb6b3a4ab95521573f",
+      "title": "Kiro の validation agent のご紹介",
+      "url": "https://aws.amazon.com/jp/blogs/news/validation-agent/",
+      "description": "コーディングエージェントは動くコードを書くのは得意ですが、依頼に要件がいくつもあると、どれかを落としたり中途半端に終えたりすることがあります。Kiro に加わった validation agent は、依頼を要件ごとの主張に分け、検索、シェルコマンド、テストという具体的な根拠で 1 つずつ確かめ、不合格のものは結果をお見せする前に 1 回だけ直します。この記事では、そのしくみと、追加の確認を素早く済ませる工夫を紹介します。",
+      "publishedAt": "2026-12-18T01:20:26.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "11253dff7eff85a2eaacc55ce7c58d9ccecde6d31a84010cada9e6542f8653fa",
+      "title": "ポスト量子暗号（PQC）への移行・24.04のテストと22.04の計画，Ubuntu 27.04（tenacious）の開発：初期セットアップUIの変更，Ubuntu StudioとEdubuntuの方向性",
+      "url": "https://gihyo.jp/admin/clip/01/ubuntu-topics/202612/18?utm_source=feed",
+      "description": "24.04 LTSにおける，「PQCのためのソフトウェアスタックの更新」に大きな動きがありました。FoundationチームがPQCに対応できる形でパッケージ群を準備し，ppa:canonical-foundations/noble-pqというPPAでのテストが開始されています。",
+      "publishedAt": "2026-12-18T00:58:27.000Z",
+      "feedName": "gihyo.jp"
+    },
+    {
+      "id": "5a6931beca0d7b65bd4ebcbac5c74a22e4cf2a26c7c73cf7d7d860c5ce8754d7",
+      "title": "AWS CloudTrail に「AWS Internal」と記録されていても、IAM ユーザーのパスワード変更では実際の送信元 IP が評価されます",
+      "url": "https://dev.classmethod.jp/articles/cloudtrail-aws-internal-iam-password-change-source-ip/",
+      "description": "AWS マネジメントコンソールのサインイン時にパスワード変更が送信元 IP 制限で拒否される理由について、CloudTrail のログと IAM ポリシーの評価の違いを踏まえながら解説します。",
+      "publishedAt": "2026-12-18T00:55:09.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "a44fbcbd47998432fe59b75d9711e922a81ccae844f96fa4fc1e41c1c2163930",
+      "title": "AWS と OpenAI が実現した、フロンティアモデル向けのより安全なトレーニング環境",
+      "url": "https://aws.amazon.com/jp/blogs/news/how-aws-and-openai-created-a-more-secure-training-environment-for-frontier-models/",
+      "description": "本記事では、AWS と OpenAI が共同で実施した、フロンティアモデルのトレーニング環境のストレステストを紹介します。OpenAI は AI エージェントに通常より高いアクセス権限を与え、約 2.5 週間にわたってサンドボックスからの脱出と実際のインターネットへの到達を試みさせました。その間、AWS は外部からモニタリングと防御を行いました。演習では、接続先のサードパーティのサービスがインターネットへの間接的な経路になり得ることも分かりました。両チームが協力して環境を強化したことは、OpenAI がトレーニングを再開する後押しとなりました。また、専用の AWS アカウントの使用、インターネットへの直接のアウトバウンド通信の排除、IAM ロールへの最小権限の適用など、エージェント型ワークロードの環境を強化する手順も解説します。",
+      "publishedAt": "2026-12-17T23:48:33.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "bab48495f6ea10c0c9475382f45a58ffd2ed1f20baa264c838bcfebfe346c87d",
+      "title": "Vercel AI SDK を参考に ― 既存の Java + Vue 3 チャット基盤に Generative UI を自作で入れてみた",
+      "url": "https://qiita.com/emiko_morita/items/c1e8051bc330e7408162?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "コラムをご覧いただきありがとうございます。ニッセイ情報テクノロジー株式会社 事業企画開発部の森田と申します。\n普段は生成 AI チャットアプリの開発で PL（プロジェクトリーダー）をしています。バックエンド・フロントエンドともに最終確認者という立場で開発に携わっていますが、...",
+      "publishedAt": "2026-12-17T22:06:27.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "14c3821a6a3f2e8662f40db2a571eaaa1400e1ed12ffc139b97309e2418e2fc5",
+      "title": "CISOがエージェンティックコマースを保護し、悪用を防ぐには",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/18/news010.html",
+      "description": "AIが商品検索や比較、購入までを担う「エージェンティックコマース」が、デジタルコマースの新たな潮流となりつつある。Gartnerは、2030年までにデジタルコマース取引の20％がAIプラットフォームを介して実行されると予測している。一方で、エージェンティックコマースの発展は企業を新たなサイバーセキュリティリスクにさらすことになる。",
+      "publishedAt": "2026-12-17T20:00:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "e1c0d1e3ba0c40794aae6b5cf30de661dcf6499bd58646fb9760ed5b6f07d750",
+      "title": "Cloudflare Workers の OIDC Bindings を試してみる",
+      "url": "https://zenn.dev/mierune/articles/cloudflare-workers-oidc-bindings",
+      "description": "Cloudflare から Workers 向けの OIDC Bindings（federated_credentials / oidc_tokens）が発表されました。 公式ブログのタイトルが「You can't leak an OIDC token your Worker never sees: OIDC bindings for Workers」で、そのままなんですが「Worker 自身が見ないトークンなら漏洩させようがないよね」という話です。 Workers から AWS や GCP、Anthropic、OpenAI などの外部サービスを叩くとき、これまでは API キーやシーク...",
+      "publishedAt": "2026-12-17T16:26:54.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "f293465ec0fd539c40f19508e8186eeba5060b6909b5556c494bf8d2d4332dd6",
+      "title": "Cloudflare 公式 MCP サーバーを Claude につないで、不正アクセスの調査を一度の質問で済ませる",
+      "url": "https://zenn.dev/nanasess/articles/cloudflare-mcp-claude",
+      "description": "この記事は Claude Code で執筆しています。 Cloudflare が公式に提供している MCP サーバー(https://mcp.cloudflare.com/mcp)を、Claude(claude.ai / Claude Desktop)につないでみました。 「example.net にはどんな不正アクセスが来ていますか?」と聞くだけで、Claude がセキュリティイベントを集計して分析してくれます。ダッシュボードの画面を何枚も行き来していた調査が、一度の質問で済むようになりました。 この記事では、Cloudflare の MCP サーバーの種類を整理したうえで、Claud...",
+      "publishedAt": "2026-12-17T14:04:30.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "2323b9f88137fdf977c2dbeb168803b4fdd914dc086a2cd251d45fa05249fc8a",
+      "title": "2026年度 年末年始におけるセキュリティ対策について | 情報セキュリティ | IPA 独立行政法人 情報処理推進機構",
+      "url": "https://www.ipa.go.jp/security/anshin/heads-up/alert20261217.html",
+      "description": "1.はじめに 国内の企業等の組織の皆様が年末年始の長期休暇を迎えるに当たり、長期休暇期間中に必要となるセキュリティ対策についてご案内します。長期休暇期間中は、システム管理者をはじめとする関係者が長期間不在となるなど、通常とは異なる体制となることが想定されます。その間にセキュリティインシデントが発生し...",
+      "publishedAt": "2026-12-17T14:01:23.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "fa51e98258afa15b506c91ecc1a62e2d5be57a36dc7ef28d4fbbc7de5c654d85",
+      "title": "PHPに再び「CRITICAL」の脆弱性　12月17日にセキュリティ更新、10月のPHP2Shellに続く警戒",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/17/news078.html",
+      "description": "PHPのセキュリティチームは2026年12月16日、セキュリティアップデートを17日に公開すると予告した。サポート対象の全バージョンが対象で、修正する脆弱性の最高深刻度は「CRITICAL」だ。10月にもPHPの重大な脆弱性が相次いで修正されており、PHPを利用する企業には、公開後の速やかなアップデートと、システム全体の利用状況の再点検が求められる。",
+      "publishedAt": "2026-12-17T10:28:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "358e05817f461efab4230938c92fe3ce688dfe45668e7a7aa7ec4dfd81cf8429",
+      "title": "KPMGコンサルティング、AI活用を前提としたエンタープライズアーキテクチャ変革支援サービス提供",
+      "url": "https://enterprisezine.jp/news/detail/25784",
+      "description": "KPMGコンサルティングは、AI活用を基点としたエンタープライズアーキテクチャ（EA）変革支援サービスの提供を開始した。\n\n\n\n　同サービスは、AI活用を前提に企業のビジネス・IT構造を再構築するも...",
+      "publishedAt": "2026-12-17T09:02:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "518cca1c4dc76bc5b66e145f149639dd89b734ecfbe7eebb4d4e8008a23ca164",
+      "title": "NEC、国産CNAPP「Cloudbase」販売開始　導入支援と一次保守窓口も担う",
+      "url": "https://enterprisezine.jp/news/detail/25783",
+      "description": "NECとNECセキュリティは、Cloudbaseと協業し、国産クラウドセキュリティプラットフォーム「Cloudbase」の販売を開始した。\n\n\n\n　Cloudbaseは、AWS、Microsoft ...",
+      "publishedAt": "2026-12-17T08:56:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "87dce984fa0733fd367df5fafe4827d9b3059c27f349e37d111a29e7e8f4108e",
+      "title": "日本企業はAIの予測不能な挙動やセキュリティ脅威を課題視──Dynatrace調査",
+      "url": "https://enterprisezine.jp/news/detail/25782",
+      "description": "Dynatraceは2026年12月17日、同年11月10日に米国で発表したグローバル調査レポート『2026年版オブザーバビリティレポート』について、APACや日本の傾向を追加した内容を発表した。\n...",
+      "publishedAt": "2026-12-17T08:24:00.000Z",
+      "feedName": "EnterpriseZine"
     }
   ]
 }
