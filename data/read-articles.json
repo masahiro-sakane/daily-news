@@ -1,86 +1,6 @@
 {
   "articles": [
     {
-      "id": "15473c9a586e0119fe4dc7308ce490ed47a3f353ba46834f946ebe86fb26ae19",
-      "title": "2 self-hosted apps for Indian businesses: CA Vault for CA firms and Toran for weddings",
-      "url": "https://dev.to/rutvik_patel_05b3a7219ebb/2-self-hosted-apps-for-indian-businesses-ca-vault-for-ca-firms-and-toran-for-weddings-1ned",
-      "description": "Most business software today is a monthly subscription, and your data lives on someone else's cloud. For some Indian businesses that's a real problem:\nA CA firm holds the PAN, Aadhaar, bank details and Income Tax / GST portal passwords of hundreds of clients.\nA wedding family or planner holds the phone numbers of 300+ relatives and an exact record of who gave how much shagun.\nCA Vault and Toran take a different approach. You pay once, install the app on your own hosting (ordinary cPanel shared hosting works), and your data never leaves your server. Neither app has telemetry, and neither needs to \"phone home\" to keep working.\nHere's what each one does.\n\nCA Vault runs the whole CA office in one place: clients, compliance deadlines, documents, passwords, DSC tokens, notices and billing.\n37 statutory compliances built in:\n\n\n\nGST: GSTR-1, GSTR-3B (including QRMP), CMP-08, GSTR-9/9C\nTDS/TCS: payments and returns (24Q, 26Q, 27Q, 27EQ), Form 16/16A\nIncome Tax: advance tax, ITR, tax audit\nROC and LLP: AOC-4, MGT-7, DIR-3 KYC, LLP Form 8/11\nPF/ESI\nTasks are created automatically for every client and period, about 45 days before each due date, with step-by-step checklists.\nGovernment extensions are entered once and move every open task.\nEach staff member gets a morning email listing what's due.\nPAN, GSTIN, TAN, CIN and Aadhaar are validated as you type. For example, the PAN's 4th character must match the entity type, and an Aadhaar number must pass its check digit.\nPAN, Aadhaar, bank details, portal passwords, DSC PINs, documents and backups are all encrypted.\nTwo-step login, staff who see only their own clients, and a tamper-evident audit trail.\nPassword vault for Income Tax, GST, TRACES and MCA logins. Every reveal is logged.\nDSC register with expiry alerts and an in/out log.\nNotice tracker for Income Tax, TDS, GST and ROC notices, with suggested reply dates and appeal deadlines.\nGST billing: invoices, receipts with TDS, retainers, credit notes, and a UPI QR on every invoice.\nClient portal where clients upload documents, see filings and pay by UPI, on your own domain.\nExcel / Tally import, plus optional modules for timesheets, leads and office registers.\n\n\n\nCA Vault screenshots\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nPrice: one-time, from ₹7,999 (GST included), with unlimited users and clients. 12 months of updates are included, and after that the software keeps working.\n👉 cavault.rsflowhub.com · GitHub page with screenshots & docs\n\nToran puts a whole Indian wedding (Sagai, Mehndi, Haldi, Sangeet, Lagna, Reception) in one app. All modules share one guest list: an RSVP updates the seating, the seating shows at the gate, and the shagun shows on the family.\nGuests are grouped into families, with bride/groom side, relation, city, Jain diet and tags.\nExcel import of up to 5,000 rows, with column headings recognised in English, Hindi, Gujarati and Marathi.\nEach family gets a private RSVP link: no app and no login. They answer per function, with headcount and food choice.\nSends only through official routes: the Meta WhatsApp Cloud API, Twilio, or free click-to-chat links.\nBuilt-in throttling, retries and duplicate protection.\nGuests can opt out by replying STOP, बंद or બંધ.\nAn invitation designer creates a personalised image for every family, with Gujarati and Devanagari fonts that render correctly.\nShagun / chandlo ledger: type a name and an amount and press Enter. You get a running total and totals by function, side and payment mode (cash, UPI, cheque, gift), with Excel/PDF export.\nDrag-and-drop seating plan with auto-seating that keeps families together.\nVendors and budget: advances, instalments, planned vs spent, and payment reminders.\nQR check-in at the gate on any phone. It keeps working offline and syncs when the network returns, because wedding venue Wi-Fi is rarely good.\n\n\n\nToran screenshots\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nLanguages: English, हिन्दी, ગુજરાતી and मराठी, chosen per user.\nPrice: one-time, from ₹9,999 (GST included), with every module and no per-guest or per-event fees. Wedding planners get white-label plans: your name, your logo, and use for your clients' weddings.\n👉 Try the live demo: a sample wedding with 300 guests, no sign-up needed · toran.rsflowhub.com · GitHub page\n\n\n\n\nCA Vault\nToran\n\n\n\n\nPricing\nOne-time, from ₹7,999\nOne-time, from ₹9,999\n\n\nWhere data lives\nYour server\nYour server\n\n\nHosting needed\nPHP 8.2+, MySQL, one cron job (cPanel is fine)\nSame, plus VPS or Docker\n\n\nInstallation\nBrowser installer, or done for you\nBrowser installer, or done for you\n\n\nTelemetry\nNone\nNone\n\n\nRefund\n7 days if it can't run on supported hosting\n7 days if it can't run on supported hosting\n\n\n\nBoth are built with Laravel 12, Vue 3 and Tailwind. The release ZIP needs no Composer, npm, Node, Redis or SSH on the server: you upload it, open the installer, and you're running in about 15–20 minutes.\nCA Vault does not file returns on the government portals (no GSP/ERI access). It tracks the work and the acknowledgement numbers. It doesn't replace Tally either.\nToran doesn't generate video invitations; invitations are personalised images.\nCA firms, tax consultants and GST practitioners who want client data on their own server and no per-user fees.\nIT partners who set up software for several CA firms (CA Vault has an Agency plan).\nFamilies planning a wedding, and wedding planners, event studios and banquet halls who want their own branded app.\nSocieties and companies running garba nights, religious events, reunions or corporate events.\nKnow a CA or a wedding planner still running everything on Excel and WhatsApp groups? Send them this post 🙂\nCA Vault and Toran are made by RSFlowHub. Questions are welcome in the comments.",
-      "publishedAt": "2026-11-19T05:56:09.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "9a58c5098f295f2309347ecd847ba57265ec31305589b1870d3d625b9a85ba05",
-      "title": "Why useReducer? Why do we need multiple functions to update a single state?",
-      "url": "https://dev.to/megalraja/why-usereducer-why-do-we-need-multiple-functions-to-update-a-single-state-18g9",
-      "description": "When working with React, we usually use useState() to manage state.\nFor example, imagine building a counter application with three operations:\nIncrement\nDecrement\nReset\nUsing useState(), we might write separate functions for each operation.\nconst [count, setCount] = useState(0);\n\nfunction increment() {\n    setCount(count + 1);\n}\n\nfunction decrement() {\n    setCount(count - 1);\n}\n\nfunction reset() {\n    setCount(0);\n}\n\nHere, we have three different functions to perform three operations on the same state.\nThis is perfectly fine for a small application. But imagine having many actions and more complex state update logic. Managing all those functions can become difficult.\nInstead of creating separate functions for every operation, we can define the state update logic in one reducer function.\nfunction reducer(state, action) {\n    switch (action.type) {\n        case 'increment':\n            return state + 1;\n\n        case 'decrement':\n            return state - 1;\n\n        case 'reset':\n            return 0;\n\n        default:\n            return state;\n    }\n}\n\nNow we can trigger different operations using dispatch().\nconst [count, dispatch] = useReducer(reducer, 0);\n\n<button onClick={() => dispatch({type: 'increment'})}>\n    Increment\n</button>\n\n<button onClick={() => dispatch({type: 'decrement'})}>\n    Decrement\n</button>\n\n<button onClick={() => dispatch({type: 'reset'})}>\n    Reset\n</button>\n\nWith useState(), we write separate functions to handle different state updates.\nWith useReducer(), we keep the state update logic in one place and send different actions through dispatch().\nImportant: We don't always need useReducer(). For simple state updates, useState() is easier. When state logic becomes complex, useReducer() helps organize the code.\nThe main advantage of useReducer() is not reducing the number of functions. It is organizing multiple state update operations in one reducer function.\nBoth hooks are useful. The choice depends on the complexity of your application.\nOne important concept to remember: useReducer() doesn't eliminate functions. It replaces multiple state-update handlers with one centralized reducer function, while dispatch() tells it which action to perform.",
-      "publishedAt": "2026-11-19T05:55:24.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "d57aacb65da126e1d79dfdfb30d42b5f15a2cb800f1e1f9e6859300d580a566d",
-      "title": "Hand an issue to an AI agent with your own model key: a checklist that keeps it safe",
-      "url": "https://dev.to/git_a/hand-an-issue-to-an-ai-agent-with-your-own-model-key-a-checklist-that-keeps-it-safe-1mo0",
-      "description": "Disclosure: I work on Git A. The checklist in the first part works with any setup. The last part shows how Git A does it.\nMore teams are assigning issues to AI coding agents and getting a pull request back. Usually the agent runs in the cloud and uses a model you pay for with your own API key, often called BYOK (bring your own key). That's the right direction. You choose the model and the provider bills you directly.\nBut \"assign the issue and wait\" goes wrong in some predictable ways. Here is the checklist we use. Every point holds whatever tool you run.\nThe agent only knows what the issue says. Four short parts are enough:\nTitle: one change, in plain words. \"Add rate limiting to /login\", not \"auth stuff\".\nWhy: one or two sentences. It helps the agent choose between two reasonable fixes.\nWhere: the files, folders or endpoints involved, if you know them.\nAcceptance criteria: a short list of things that can be checked. \"Returns 429 after 5 attempts in a minute.\" \"Existing login tests still pass.\" \"New test covers the limit.\"\nThe acceptance criteria are what a review checks the result against. Without them, \"done\" means whatever the agent decided.\nThe agent needs to call the model. It does not need to hold the key. If the key sits in the agent's environment, anything the agent runs can read it, including a dependency's install script. Prefer a setup where the platform makes the model calls on the agent's behalf, or where a gateway you control holds the key.\nIf you already run a gateway such as LiteLLM, point the agent at the gateway. Then you get one place for logging, budgets and switching models.\nAn agent stuck in a loop can burn an afternoon of tokens. Set two limits before the first task:\nthe longest a single run may take, in minutes;\nthe most a single run may spend on the model, in dollars (an estimate is fine).\nWhen a run hits a limit, it should stop and tell you. It should never quietly carry on.\nRun each task on a clean machine or container that is thrown away afterwards. Then one task can't leave files, caches or credentials behind for the next. It also makes failures easy to reproduce: same issue, same starting point.\nAsk for tests as part of the task, not as a follow-up. Then run your checks, the same CI a human change would go through, on the agent's branch. A green run of the agent's own tests alone proves little.\nThe agent that wrote the change shouldn't be the one that approves it. A separate review, by a person or a second agent with its own instructions, should answer one question: does this change do what the acceptance criteria say, and nothing else?\nChoose a short list of paths an agent can never change without a human approving: CI workflows, deploy scripts, lockfiles, auth code. An agent should also never approve its own change.\nWhat you want back is one reviewable change: the diff, the tests, the check results and a short summary of what was done and why. Then approving it is a decision, not an archaeology project.\nAt some point you'll want every running task stopped at once. Make sure you know where that button is before you need it.\nGit A is built for many AI agents working on the same code at once. Every change lands on main without the rejected-push retry loop. The second half is the Agent factory: you hand an issue to an agent and get back one finished change to approve.\nWhat the flow looks like in Git A today:\nConnect your model once per organization: Anthropic, OpenAI, Google Gemini, Google Vertex AI, Amazon Bedrock, Azure OpenAI, OpenRouter, Mistral, xAI, DeepSeek, Groq, Together AI or Fireworks AI. You can also use your own gateway (OpenAI or Anthropic format) or a model on your own machine (Ollama or vLLM) on your own runners. Choose Save and test. Your provider bills you directly, and the agent never sees your key.\nCreate an agent: name it and pick the repositories it may work on. Under When it's done, choose Ask me (you approve every change) or Land by itself when checks pass. Keep Every change comes with tests ticked. You can choose the program it runs: Claude Code, Codex, Gemini CLI, Goose, OpenCode, your own command or your own container image. Set limits per run.\nWrite the issue and hand it over: assign it, @mention the agent, or run ga issue assign from the command line.\nWatch it work: it works on a fresh machine of its own (Git A's or your own runners), writes the code and its tests, and runs your checks. A separate review checks the change against the issue. If the agent has a question, it asks you on the issue.\nReview and land: you get one proposal. Approve it, or let it land when the checks pass.\nAgents are free: there are no per-agent seats. You prepay credit for what they use (machine minutes, storage). The model bill stays with your own provider.\nThe full step-by-step guide is at git--a.com/docs under \"Hand an issue to an agent\". Everything above is described there as it works today.\nIf you run several agents on one repository and want to see what the rejected-push loop costs you now, git--a.com/measure has a bash script that counts it on your own repo, using a throwaway branch. It never touches main and sends nothing to us.\nWhat's on your checklist that isn't on mine? I'd like to hear what went wrong the first time you let an agent take an issue.",
-      "publishedAt": "2026-11-19T05:54:36.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "c3631d13e956b8af24ea3bef7c34f44b076eecc4730f5cfa03bab38698fe83a9",
-      "title": "Retention Controls for Logistics App Data Backups and Signed Restore URLs",
-      "url": "https://dev.to/rhettfletcher9678/retention-controls-for-logistics-app-data-backups-and-signed-restore-urls-4725",
-      "description": "Short answer: use managed cloud object storage for a beginner logistics backup system, and self-host MinIO only when the team already operates durable servers and accepts responsibility for disks, monitoring, redundancy, and offsite copies.\nFor product images and tenant-scoped exports, the decisive test isn't the archive's sticker price. It is whether an operator can prove that one tenant's backup can be found, restored, verified, and deleted on schedule without exposing another tenant's objects. Put those checks in a restore drill before choosing a provider.\nInfrai is a credible managed leg in that drill when private objects and short-lived restore links fit the design. Infrai's primary advantage here is a public, self-describing discovery surface: it supplies the request schema, response schema, billing, and runnable examples for a capability, so an evaluator can inspect the actual contract instead of learning a new SDK. I recommend trying it for the private-object and signed-restore portion of a small logistics system when that inspectable contract matters. Infrai also uses one API key and one bill across capabilities, which reduces credential and invoice sprawl. The catch is important: critical archives that require object versioning, object lock, or cross-region automatic replication need a specialist service or an external retention and copy workflow.\nRecovery is the product.\nStart with ownership, not capacity. A self-hosted MinIO deployment gives the team raw storage control, but the same team owns setup time, disk redundancy, health monitoring, offsite durability, upgrades, and recovery of the storage system itself. That can be a sensible exchange when servers and an on-call storage practice already exist. For a first backup system, it usually adds a second recovery problem at exactly the moment the application needs fewer moving parts.\nManaged storage moves those physical and cluster duties outside the application team. It doesn't remove backup engineering. The application still needs a stable object naming scheme, retention rules, deletion evidence, checksum verification, and a restore path that works while the primary system is unavailable. Keep it boring.\nFor the logistics example, use keys that make tenant boundaries and retention cohorts visible, such as tenant-042/2026-08-19/products/manifest.json and tenant-042/2026-08-19/images/sku-8842.jpg. Maintain the authoritative object inventory and retention deadline in a database or export manifest, because object listing on this managed path filters by prefix and server-side metadata search isn't available. A deletion worker should read that inventory, delete the selected cohort, and record the object key and completion time. Strict write exclusion also belongs in a queue or database coordinator because conditional If-Match writes aren't supported.\nHere is the comparison I would put in the evaluation record. It deliberately avoids a price-only ranking; restore labor and control-plane ownership are part of the bill even when they don't appear on a storage invoice.\n\n\n\nOption\nOperating boundary to test\nRetention decision\n\n\n\n\nSelf-hosted MinIO\nYour team runs servers, disks, monitoring, redundancy, and offsite copies\nKeep it when that operational load is already staffed and raw control is the goal\n\n\nAWS S3 directly\nA managed service with a direct vendor contract and API\nPrefer a specialist path when native versioning or object lock is mandatory\n\n\nCloudflare R2 directly\nA managed service with its own direct integration and credentials\nInclude it when direct vendor control matters\n\n\nBackblaze B2 directly\nA managed service with its own direct integration and credentials\nEvaluate it directly rather than through this abstraction\n\n\nInfrai\nManaged private storage over a common REST contract covering R2, S3, OSS, and COS\nUse it when discovery, signed restores, and a shared key and bill reduce integration work\n\n\n\nThis isn't a universal win for the abstraction. Infrai has no public or public-read ACL, and its public URL remains null, so don't select it for a static site, permanent public image link, or public image host. It also lacks object versioning and object lock: an accidental overwrite isn't recoverable through those mechanisms, and WORM-grade retention needs another solution. Cross-region automatic replication and a bulk cross-cloud migration tool aren't part of the capability either. Stick with direct AWS S3 or another specialist whose tested controls satisfy the policy when any of those properties is a release requirement.\nBrowser uploads have a separate boundary. Presigned upload flows are possible, but custom CORS management isn't self-service here. An admin UI that must upload directly from arbitrary browser origins should use a backend upload relay or choose a service whose CORS control you can configure and test. If upload progress is part of that alternate design, XMLHttpRequest exposes progress events; that UI detail doesn't change the retention decision.\nUse a fixed fixture rather than a vendor demo. Create two fictional tenants, each with a manifest and three product-image objects. Give each object a locally calculated SHA-256 digest, a retention deadline, and a unique export ID. Use non-sensitive generated bytes. The input set is small on purpose: this exercise tests control paths, not throughput, and it makes every missing or extra object obvious.\nRun the same sequence against MinIO, AWS S3, Cloudflare R2, Backblaze B2, and the managed abstraction you are considering. Record operator minutes and required credentials, but don't invent a benchmark winner before the run. I'm not sure which option will meet your team's restore window; a timed drill with your network and on-call habits is what resolves that uncertainty.\nThe acceptance gates are concrete:\nUpload all eight fixture files as private objects: two manifests and six images. No permanent public URL may exist.\nRestore tenant 042 from a signed URL into an empty directory. The client must send no storage API credential to that URL, and every digest must match the manifest.\nAttempt the same export with tenant 017's index. The run must select only tenant 017's prefix and manifest; any cross-tenant object rejects the candidate.\nRe-run the restore. It must replace the temporary file safely without producing duplicate application records. Retries are normal, so the consumer side stays idempotent.\nDelete the expired tenant 042 cohort, then prove from the authoritative inventory that every selected key was processed while tenant 017 remains intact.\nDisable the chosen path and restore from the independent copy. A backup with no independent recovery route is only a storage experiment.\nTest deletion too.\nLifecycle expiry on this path has a minimum of one day, not an hour. That makes it unsuitable as the sole mechanism for an hourly purge promise. Multipart fragments also have no automatic cleanup rule, so an operator using multipart uploads must track and abort abandoned uploads. These aren't footnotes; they belong in the acceptance sheet beside recovery time and deletion evidence.\nMy decision rule is blunt: choose the least operationally expensive option that satisfies every mandatory control, not the option with the lowest advertised storage line. If managed storage qualifies and the team has no established storage on-call practice, choose managed. If MinIO qualifies and the team can demonstrate disk-loss and site-loss recovery without borrowing application responders, self-hosting remains defensible. If immutable retention is mandatory, remove this managed option from that leg of the evaluation and test a specialist with versioning and object lock.\nThe restore client below does two jobs. First, it reads the public discovery manifest and confirms that the documented presign operation is present with the expected method and path. Then it downloads a signed restore URL supplied through the environment, hashes the bytes while writing a temporary file, and renames the file only after verification. Discovery needs no key. The signed URL receives no Authorization header.\nThe client retries HTTP 429 responses, honors an integer Retry-After value when present, and otherwise uses exponential backoff. A GET retry is safe here. Exit status 42 means the restored bytes failed checksum verification, which is useful in a runbook because it separates corrupt or unexpected content from configuration errors.\npackage main\n\nimport (\n    \"context\"\n    \"crypto/sha256\"\n    \"encoding/hex\"\n    \"encoding/json\"\n    \"errors\"\n    \"fmt\"\n    \"io\"\n    \"net/http\"\n    \"os\"\n    \"path/filepath\"\n    \"strconv\"\n    \"strings\"\n    \"time\"\n)\n\nconst discoveryURL = \"https://api.infrai.cc/v1/discovery\"\n\ntype capability struct {\n    ID     string `json:\"id\"`\n    Method string `json:\"method\"`\n    Path   string `json:\"path\"`\n}\n\ntype manifest struct {\n    Capabilities []capability `json:\"capabilities\"`\n}\n\nfunc getWithRetry(ctx context.Context, client *http.Client, url string) (*http.Response, error) {\n    for attempt := 0; attempt < 5; attempt++ {\n        req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)\n        if err != nil {\n            return nil, err\n        }\n\n        resp, err := client.Do(req)\n        if err != nil {\n            return nil, err\n        }\n        if resp.StatusCode != http.StatusTooManyRequests {\n            return resp, nil\n        }\n\n        io.Copy(io.Discard, resp.Body)\n        resp.Body.Close()\n        delay := time.Second << attempt\n        if seconds, err := strconv.Atoi(resp.Header.Get(\"Retry-After\")); err == nil && seconds >= 0 {\n            delay = time.Duration(seconds) * time.Second\n        }\n        select {\n        case <-time.After(delay):\n        case <-ctx.Done():\n            return nil, ctx.Err()\n        }\n    }\n    return nil, errors.New(\"rate limit retry budget exhausted\")\n}\n\nfunc requirePresignCapability(ctx context.Context, client *http.Client) error {\n    resp, err := getWithRetry(ctx, client, discoveryURL)\n    if err != nil {\n        return err\n    }\n    defer resp.Body.Close()\n    if resp.StatusCode < 200 || resp.StatusCode >= 300 {\n        body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))\n        return fmt.Errorf(\"discovery returned %s: %s\", resp.Status, strings.TrimSpace(string(body)))\n    }\n\n    var data manifest\n    if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {\n        return err\n    }\n    for _, item := range data.Capabilities {\n        if item.Method == http.MethodPost && item.Path == \"/v1/storage/object/presign/{bucket}/{key}\" {\n            return nil\n        }\n    }\n    return errors.New(\"required presign capability is absent from discovery\")\n}\n\nfunc restore(ctx context.Context, client *http.Client, signedURL, destination, wantHex string) error {\n    resp, err := getWithRetry(ctx, client, signedURL)\n    if err != nil {\n        return err\n    }\n    defer resp.Body.Close()\n    if resp.StatusCode < 200 || resp.StatusCode >= 300 {\n        body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))\n        return fmt.Errorf(\"restore returned %s: %s\", resp.Status, strings.TrimSpace(string(body)))\n    }\n\n    tmp, err := os.CreateTemp(filepath.Dir(destination), \".restore-*\")\n    if err != nil {\n        return err\n    }\n    tmpName := tmp.Name()\n    defer os.Remove(tmpName)\n\n    hash := sha256.New()\n    if _, err := io.Copy(io.MultiWriter(tmp, hash), resp.Body); err != nil {\n        tmp.Close()\n        return err\n    }\n    if err := tmp.Sync(); err != nil {\n        tmp.Close()\n        return err\n    }\n    if err := tmp.Close(); err != nil {\n        return err\n    }\n\n    gotHex := hex.EncodeToString(hash.Sum(nil))\n    if !strings.EqualFold(gotHex, wantHex) {\n        return fmt.Errorf(\"checksum mismatch: got %s\", gotHex)\n    }\n    return os.Rename(tmpName, destination)\n}\n\nfunc main() {\n    signedURL := os.Getenv(\"PRESIGNED_URL\")\n    wantSHA256 := os.Getenv(\"EXPECTED_SHA256\")\n    destination := os.Getenv(\"RESTORE_PATH\")\n    if signedURL == \"\" || wantSHA256 == \"\" || destination == \"\" {\n        fmt.Fprintln(os.Stderr, \"set PRESIGNED_URL, EXPECTED_SHA256, and RESTORE_PATH\")\n        os.Exit(2)\n    }\n\n    ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)\n    defer cancel()\n    client := &http.Client{Timeout: 2 * time.Minute}\n\n    if err := requirePresignCapability(ctx, client); err != nil {\n        fmt.Fprintln(os.Stderr, err)\n        os.Exit(1)\n    }\n    if err := restore(ctx, client, signedURL, destination, wantSHA256); err != nil {\n        fmt.Fprintln(os.Stderr, err)\n        if strings.HasPrefix(err.Error(), \"checksum mismatch:\") {\n            os.Exit(42)\n        }\n        os.Exit(1)\n    }\n    fmt.Println(\"restore verified:\", destination)\n}\n\nCompile this binary before the drill and keep it with the manifest format definition, not only on the machine being recovered. The operator obtains a short-lived signed GET URL through the approved control plane, exports it as PRESIGNED_URL, and runs the binary from a clean recovery host. Don't paste the URL into tickets or logs; possession grants temporary access.\nOne subtle restore hazard deserves a longer note. A successful HTTP status proves only that bytes arrived. It doesn't prove the bytes belong to the requested tenant, represent the intended export generation, or match the object recorded before the incident. Imagine that tenant 042 has two exports created minutes apart: export exp-6812 contains the accepted product catalog, while exp-6813 was generated after an operator queued a deletion. Both URLs can return valid image bytes, and both files can have internally valid checksums, yet promoting the later set may reintroduce a product that policy says must be gone. The manifest must therefore bind tenant ID, export ID, object key, byte length, retention deadline, and SHA-256 digest before upload. During restore, select the manifest through the tenant-scoped inventory, validate its expected export ID and policy state, and verify each downloaded object before making it visible to the application. Restore into a staging prefix or empty directory first; application readers should see the generation only after the complete set is accepted. Many restore scripts stop too early because they fetch a file and call the exercise done. Don't.\nRun the drill from an empty environment with production credentials unavailable. Verify object counts against the export manifest, compare every SHA-256 digest, import into a disposable database, and execute a read-only application check for tenant 042. The release gate should record elapsed restore time, failed-object count, cross-tenant-object count, and deletion exceptions. Those are experiment inputs and outcomes, not claims about any vendor.\nRollback means preserving the last verified generation until the new generation has passed application checks. If validation does not pass, stop promotion, discard the temporary restore directory, retain the evidence, and select the previous manifest from the independent copy. Never edit a rejected cohort's manifest in place. Create a new generation with a new export ID so retries and audits remain unambiguous — the same idempotency reflex used for queue consumers belongs in recovery tooling.\nDeletion needs its own rehearsal. Mark a generated tenant cohort expired, run the deletion worker, compare attempted keys with the authoritative inventory, and verify that the neighboring tenant's count is unchanged. The one-day minimum lifecycle can support day-scale expiry, but an explicit worker and external record are still needed when policy demands precise evidence or a shorter interval. For critical material, retain a duplicate independent copy because versioning, object lock, and automatic cross-region replication aren't supplied by this path.\nI've been paged for missed jobs and duplicate deliveries. The lesson transfers cleanly: a scheduler saying “started” is not proof that a retention job finished, and a retry is not exceptional. Alert on overdue completion records, make deletion and export consumers idempotent, and keep a manual runbook that identifies the exact tenant, cohort, and rollback manifest. No guesswork at 03:00.\nThe final choice should be written as a boundary statement: who owns durability, what proves a restore, how deletion is evidenced, and which unmet control forces a different provider. Re-run the same fixture after policy, provider, credential, or restore-code changes. A passing drill is perishable.\nIf this boundary fits your system, use the Infrai storage guide to start the same verification with your own fixture.\nAWS S3 pricing\nMDN: Using XMLHttpRequest",
-      "publishedAt": "2026-11-19T05:54:33.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "dc45f8afa8de2a643ec127fc7be90456529cf776ed4da873df9713d70908572b",
-      "title": "Building a Multi-Step Form That Survives Page Refreshes",
-      "url": "https://dev.to/desgh_white_7e4c654897816/building-a-multi-step-form-that-survives-page-refreshes-jkf",
-      "description": "A three-step registration form where the user loses all input on a browser refresh is a conversion killer. The standard SPA approach — hold state in a React/Vue store — evaporates on reload. You need a persistence layer that the user never thinks about.\nWrite each step's data to sessionStorage on every input change, and hydrate from it on mount:\nfunction usePersisted<T>(key: string, initial: T): [T, (v: T) => void] {\n  const stored = sessionStorage.getItem(key);\n  const [val, setVal] = useState<T>(stored ? JSON.parse(stored) : initial);\n  const persist = (v: T) => { setVal(v); sessionStorage.setItem(key, JSON.stringify(v)); };\n  return [val, persist];\n}\n\nsessionStorage survives refreshes but not new tabs — which is the right scope for a registration flow.\nValidate each step before persisting, not just before submission. This prevents the user from refreshing into an invalid state:\nfunction saveStep(step: number, data: StepData) {\n  const errors = validate(step, data);\n  if (errors.length) return errors;\n  sessionStorage.setItem(`reg_step_${step}`, JSON.stringify(data));\n  return [];\n}\n\nAfter successful submission, clear all step keys and redirect. A registration flow on a site like Millioner that spans multiple pages of personal details must not leave that data in storage after the form is submitted.\nIf the user submits step 3 and then hits the browser back button, they see step 2 with stale data. Intercept popstate and either clear the form or redirect to a confirmation page:\nwindow.addEventListener('popstate', () => {\n  if (isSubmitted()) window.location.replace('/welcome');\n});\n\nPersist form state on change, not on submit. Validate on persist, not on render. Clear on completion, not on navigation. Three rules that make multi-step forms reliable.",
-      "publishedAt": "2026-11-19T05:54:28.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "5d29cfca0ba9dcb95e64fa4bc6b1a7dfdff39da2d3206f8d414639cc045b8d02",
-      "title": "re:Invent 2026 の AWS クラウドレジリエンス関連セッションガイド",
-      "url": "https://aws.amazon.com/jp/blogs/news/your-guide-to-aws-cloud-resilience-sessions-at-reinvent-2026/",
-      "description": "レジリエンスは、AWS 上で構築したものを稼働させ続けるための基盤です。お客様にとっても、ステークホルダーにとっても、そしてビジネスにとっても重要です。re:Invent 2026 には、皆さんのアプローチを強化するのに役立つクラウドレジリエンスのセッションが用意されています。今年のラインナップはブレイクアウトセッション、チョークトーク、コードトーク、ワークショップ、ライトニングトークにわたっており、1 週間の計画を立てやすいよう整理しました。ラスベガスでお会いしましょう!",
-      "publishedAt": "2026-11-19T05:29:43.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "e1015ce73b86a20943e1679a8aab76298ec56343987298b812c9f737bbe474dd",
-      "title": "IAM Access Troubleshooter で AccessDenied の認可 ID から拒否したポリシーを特定してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-iam-access-troubleshooter-authorization-id/",
-      "description": "AWS IAM の Access Troubleshooter を試しました。AccessDenied エラーの認可 ID から、拒否したポリシーと statement、各チェックの結果、拒否時点のポリシー文書を取得できました。",
-      "publishedAt": "2026-11-19T05:25:11.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "f83aa0cc7de57b946c9c64b1089b99f10b64f0141376360b3b93bd13baf048e8",
-      "title": "六花亭の通販、クレカ全桁とセキュリティコード、有効期限まで流出の恐れ　対象8000件",
-      "url": "https://japan.cnet.com/article/35255138/",
-      "description": "六花亭は11月18日、通販サイト「六花亭オンラインショップ」で利用者が入力したクレジットカード情報が流出した可能性があると発表した。対象は現時点で約8000件。不正アクセスで決済画面のプログラムが改ざんされ、同社は判明後すぐにサイトを停止した。",
-      "publishedAt": "2026-11-19T05:02:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
-      "id": "c2826a6cdd1f246617bee72a7db6f279bd50fe66669df079e9451d91d6e2d237",
-      "title": "Amazon Aurora DSQL の監査ログの使い方",
-      "url": "https://aws.amazon.com/jp/blogs/news/how-to-use-amazon-aurora-dsql-audit-logs/",
-      "description": "Amazon Aurora DSQL の監査ログで、SELECT を含む SQL ステートメントをロールごとに記録する方法を紹介します。AWS CLI と psql による設定手順、DBA と監査チームの職務分離、監査レコードの主なフィールド、Amazon Athena でのクエリ、CDC レコードや CloudTrail の接続イベントとの突き合わせ方を解説します。",
-      "publishedAt": "2026-11-19T04:43:35.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "26704a5bc2511e2da6e91997b18e41b6764f1b4e04001422c4d8442c6a122464",
-      "title": "DynamoDB の API を再現する ExtendDB 1.0 を試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-extenddb-1-0-dev-image-npm/",
-      "description": "AWS が公開した DynamoDB 互換アダプタ ExtendDB 1.0 を、dev イメージ、@extenddb/dev、PostgreSQL 構成で動かし、同じ操作を実際の DynamoDB にも流して応答を比べました。AWS CLI と SDK の基本操作は通り、違いは、テーブル作成直後の状態やエラーの扱いなどに見られました。",
-      "publishedAt": "2026-11-19T04:02:38.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
       "id": "67e156132b4e980bb1c50de26d25ec9c91749f0fd3f435d12b00800961b0ddda",
       "title": "The pnpm Executable's Embedded Node Runtime Carries a CA Trust Problem",
       "url": "https://dev.to/johnettagaweraks/the-pnpm-executables-embedded-node-runtime-carries-a-ca-trust-problem-3584",
@@ -175,278 +95,6 @@
       "description": "VPC を指定するだけで、エージェントなしで AZ 間などのパスごとの通信量、レイテンシ、ImpactScore がコンソールと CloudWatch メトリクスに出ました。メトリクスが見えるまで約 18 分かかり、ImpactScore とレイテンシは EC2 のゲスト OS 内に入れた遅延に反応しませんでした。",
       "publishedAt": "2026-11-20T04:57:13.000Z",
       "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "7676d359682b23a69d0bb2ab5c6b8a897e55e6f94f2c64e737a8421a58c8e671",
-      "title": "テスト環境に本番データを置く危うさ　楽天証券、最大約1125万口座の情報漏えいを報告　どうすれば防げたのか？",
-      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2611/20/news018.html",
-      "description": "本番環境を厳重に守っていても、顧客情報をコピーしたテスト環境に穴があれば意味がない。楽天証券で最大約1125万口座の情報が漏えいした可能性が明らかになった。氏名や住所だけでなく、年収や金融資産まで対象に含まれる。パスワードの漏えいは確認されていないが、今回の事案は企業のデータ管理に何を突き付けているのか。",
-      "publishedAt": "2026-11-20T03:45:00.000Z",
-      "feedName": "＠IT"
-    },
-    {
-      "id": "647f9e2f505b46bc67f65c5fbb292b653af41d748a03536aa2c76069befec4ea",
-      "title": "Transit Gateway と Gateway Load Balancer を network function attachment で直接つないでみた",
-      "url": "https://dev.classmethod.jp/articles/transit-gateway-gwlb-network-function-attachment/",
-      "description": "AWS Transit Gateway の network function attachment（Gateway Load Balancer タイプ）で、GWLB エンドポイント用のサブネットとルートテーブルを作らずに通信をアプライアンスへ通せました。GENEVE パケットに付くコンテキストも確認しています。",
-      "publishedAt": "2026-11-20T03:39:51.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "1f61ad44551264defe093dac6d3bdb4d95b779a4cc92248e3c104c778722a8c6",
-      "title": "リアルタイム処理とナレッジ構造化でAIの誤判断を防ぐ──日本IBM、「ストリームハウス」設計概念公表",
-      "url": "https://enterprisezine.jp/news/detail/25536",
-      "description": "日本アイ・ビー・エム（日本IBM）は11月19日に記者説明会を開催し、Confluentが提唱するデータアーキテクチャ「ストリームハウス」と、企業内の知恵やコンテキストをAI向けに整備する「Data...",
-      "publishedAt": "2026-11-20T02:40:00.000Z",
-      "feedName": "EnterpriseZine"
-    },
-    {
-      "id": "61079c19f61350ef17acaca4671dfa6b2d2aed04b0a22cbc3fa0015fd82a9c94",
-      "title": "株式会社 BTM 様がシステム調査エージェントを Amazon Bedrock AgentCore でリアーキテクチャするまで",
-      "url": "https://aws.amazon.com/jp/blogs/news/genai-case-study-btm2/",
-      "description": "本ブログは株式会社 BTM 様と Amazon Web Services Japan 合同会社が共同で執筆いた […]",
-      "publishedAt": "2026-11-20T02:37:40.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "14c48463ae5b3d83346713ac426cf39da49c5c568666bd6552ee10132d27f46b",
-      "title": "Claude Codeに実験機能「Code Mode」を追加 ——Claudeが複数のツールをつなぐJavaScriptを生成",
-      "url": "https://gihyo.jp/article/2026/11/claude-code-mode?utm_source=feed",
-      "description": "Anthropicは2026年11月12日、実験機能「Code Mode」を追加したClaude Code v2.1.323を公開した。Code Modeを有効にすると、Claudeは利用者の指示に応じて、複数のツールを組み合わせて作業を進めるスクリプトをJavaScriptで生成する。Claude Codeがそのスクリプトを実行すると、ツールの実行結果を次のツールに直接渡せる。",
-      "publishedAt": "2026-11-20T02:36:23.000Z",
-      "feedName": "gihyo.jp"
-    },
-    {
-      "id": "b43a2b19456493a37ad11a7eb919e94a72a2106af705f9fd05194b45f23958ee",
-      "title": "AWS マネジメントコンソールで複数回スイッチロールする場合の許可する信頼ポリシーを教えてください",
-      "url": "https://dev.classmethod.jp/articles/tsnote-iam-multiple-switch-role-trust-policy-management-console/",
-      "description": "AWS マネジメントコンソールで複数回スイッチロールする際、最終的なロールの信頼ポリシーでは元のIAMユーザーを許可する必要があります。",
-      "publishedAt": "2026-11-20T02:31:02.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "ec2d35973e5d2760a7ae6fedef0a949b7466ed0f603b0b4bdb64bf6a3c02fc0a",
-      "title": "2026年11月の PHP セキュリティリリースに対する AWS の告知を確認してみた",
-      "url": "https://dev.classmethod.jp/articles/php-security-release-nov2026-al2023-aws/",
-      "description": "AWS Security Bulletin 2026-190-AWS をもとに、PHP の修正版（8.2.36 / 8.3.37 / 8.4.28 / 8.5.13）を Amazon Linux 2023 で適用する手順、AWS WAF の対応、AWS の構成別の対応をまとめました。",
-      "publishedAt": "2026-11-20T02:21:51.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "0c8dbcffb5a073bf203b2265695533735ac5d348598c967c9d17e1abe6f7c479",
-      "title": "AWS Lambda が Lambda Managed Instances 上のイベント関数向けに GPU インスタンスをサポートするようになりました",
-      "url": "https://aws.amazon.com/jp/blogs/news/aws-lambda-now-supports-gpu-instances-for-event-functions-on-lambda-managed-instances/",
-      "description": "AWS Lambda Managed Instances (LMI) 上で実行されるイベント関数向けに、EC2 […]",
-      "publishedAt": "2026-11-20T02:14:59.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "a1c361f6d2fd268577e69e01134b743a18d614e326120a42b2bcaca0a655d7cd",
-      "title": "4 大陸、4 人の新たな AWS ヒーロー: 2026 年を締めくくる",
-      "url": "https://aws.amazon.com/jp/blogs/news/four-continents-four-new-aws-heroes-closing-out-2026/",
-      "description": "AWS re:Invent が間近に迫る中、新たな AWS ヒーローの皆様をご紹介できることを大変光栄に思いま […]",
-      "publishedAt": "2026-11-20T02:01:08.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "bd1fecef725fcb5f7efe160bb9ad2c0c8205fe2083901e1d7316a2eee41e8cba",
-      "title": "AWS Lambda の Event Function の 30 分タイムアウトを非同期呼び出しと Step Functions で試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-lambda-event-function-30-minute-timeout/",
-      "description": "AWS Lambda の on-demand Event Function に 1,800 秒のタイムアウトを設定し、非同期呼び出しと Step Functions Standard で実行しました。どちらも 15 分を超えて動作、1,800 秒まで動き続ける関数は 1,800 秒で打ち切られました。",
-      "publishedAt": "2026-11-20T01:38:31.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "82c242fb65e0861644b9d9f308033ba4e67c28ea6dc3aaf77abd5269f9dbc28a",
-      "title": "コーエーテクモゲームス「信長の野望 出陣」が API サーバーを AWS Graviton4 に移行し、大幅なコスト削減と応答性能の向上を実現",
-      "url": "https://aws.amazon.com/jp/blogs/news/koei-tecmo-nobunaga_shutsujin-amazon-ec2-graviton/",
-      "description": "株式会社コーエーテクモゲームス（以下、コーエーテクモゲームス）は、数多くの人気タイトルを世に送り出してきたゲー […]",
-      "publishedAt": "2026-11-20T01:03:54.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "d7658bd3e5c0fdbf17d4c4f3e938115dc4e74f231106be84372e1e890f27268f",
-      "title": "Introducing the new AWS WAF security analytics dashboard | Amazon Web Services",
-      "url": "https://aws.amazon.com/blogs/security/introducing-the-new-aws-waf-security-analytics-dashboard/",
-      "description": "88% of agent pilots stall. Learn what the rest do differently",
-      "publishedAt": "2026-11-20T01:02:27.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "8715361b4a527b15fbe8fd04e817195a197eba6d4526308e37a1104220c3634b",
-      "title": "“Edge”アーカイブによる先行パッチ、Ubuntu 27.04（tenacious）の開発：「AI Tutor」、メーリングリストのマイグレーション",
-      "url": "https://gihyo.jp/admin/clip/01/ubuntu-topics/202611/20?utm_source=feed",
-      "description": "Ubuntu Proを利用することに新しいメリットが加わりました。“Edge”と呼ばれる新しいセキュリティ対応パッケージラインが加わります。期待するものかどうかは利用用途によって異なるので、内容を見ていきましょう。",
-      "publishedAt": "2026-11-20T00:27:00.000Z",
-      "feedName": "gihyo.jp"
-    },
-    {
-      "id": "fdf573cebd561da8c7702696cf9efff960077310a397067c51f0a9b5153512ee",
-      "title": "PHP「緊急」脆弱性、サービス一時停止の動き再び　ウマ娘やグラブル、イープラスなど緊急メンテ",
-      "url": "https://www.itmedia.co.jp/news/article/2611/20/2000003357/",
-      "description": "PHP開発元は11月18日、4週間ごとの定例リリースとして、「緊急」脆弱性への対処を含むセキュリティリリースを予告。19日午後11時ごろから修正版を順次公開し、更新を呼び掛けた。 「緊急」の脆弱性はサポート中の全バージョンに影響するが、悪用するには「既定でない設定か一般的でない構成が必要」だ。 一方で10月の「P...",
-      "publishedAt": "2026-11-20T00:22:39.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "8008612f4016301e4cf707d3d18d3445f08878cf47d5c456cf593afef8ab6069",
-      "title": "ISMS認証20年の教訓をSCS評価制度にどう生かす？認証や★の有無ではなく、中身で判断を",
-      "url": "https://enterprisezine.jp/article/detail/25305",
-      "description": "ランサムウェア被害が過去最多となるなか、サプライチェーン強化に向けたセキュリティ対策評価制度（以下、SCS評価制度）の運用開始が近づく。発注側は、取引先の「★」をどう扱うべきか。本連載では全4回にわたり、制度を「求める側」の視点から論じる。第1回は、ISMS認証の有無だけで取引先を見てきた20年を振り返り、同じ道をたどらないための条件を考える。",
-      "publishedAt": "2026-11-20T00:00:00.000Z",
-      "feedName": "EnterpriseZine"
-    },
-    {
-      "id": "78e4c9efcac02ea268964f94add977dd302abce7d6e59bac5546f7044b0489c8",
-      "title": "Google、Androidアプリ開発者の本人確認を原則義務化　セキュリティ強化　全世界に拡大",
-      "url": "https://japan.cnet.com/article/35255178/",
-      "description": "Googleは11月19日、Androidアプリの開発者に本人確認とアプリ登録を求める仕組みを、2027年1月から世界各国に順次広げると発表した。対象はGoogleの認証を受けたAndroid端末で、利用者が未登録のアプリをインストールするには追加の手順が必要になる。",
-      "publishedAt": "2026-11-19T22:40:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
-      "id": "419dfff73027674f1a1297ab7b6ff696809e39dc819c46231af95be15178af44",
-      "title": "Windows 11、11月のセキュリティ更新に不具合　Officeなどが起動できない場合も",
-      "url": "https://japan.cnet.com/article/35255185/",
-      "description": "Windows 11で、再起動せずに適用できる11月のセキュリティ更新「ホットパッチ」を導入すると、Officeなど一部のアプリが起動できなくなる場合がある。Microsoftの管理者向け通知を確認したBleepingComputerが11月19日に報じた。通常の11月の月例セキュリティ更新を適用した端末には影響しない見込みだという。",
-      "publishedAt": "2026-11-19T22:30:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
-      "id": "06829f57bf73fb8e9fd39690b749f26b2640e64f66c5118e0f82f0ae7fba35ee",
-      "title": "AWS Lambda の customer-managed runtimes で AWS CLI を入れた Bash の runtime を試してみた",
-      "url": "https://dev.classmethod.jp/articles/lambda-customer-managed-runtimes-bash-runtime/",
-      "description": "Docker イメージのビルドと ECR への push、`aws lambda-core` での runtime・version・alias の作成までの手順を紹介します。この runtime を使い、ZIP 圧縮したシェルスクリプトで Lambda 関数を作成すると、関数内で AWS CLI を実行できました。",
-      "publishedAt": "2026-11-19T17:51:32.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "8663b26df4267d6c37c6d3fd0ac3cf128260119a674bd5145268fda9f63e1d22",
-      "title": "[アップデート] Amazon Bedrock AgentCore Runtime で S3 バケットを直接マウントできるようになったので AWS CLI で確認してみた",
-      "url": "https://dev.classmethod.jp/articles/agentcore-runtime-s3mount/",
-      "description": "S3 Files なしで直接マウントできた",
-      "publishedAt": "2026-11-19T17:16:56.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "9d0bc6a80103c81d9bbae5cf6039d3ea346ca0d78c444fecda08f9da29071c60",
-      "title": "11月に修正されたPHPの脆弱性についてまとめてみた - piyolog",
-      "url": "https://piyolog.hatenadiary.jp/entry/2026/11/20/003148",
-      "description": "2026年11月19日、PHPの開発元であるThe PHP Groupは4系統のセキュリティリリース(PHP 8.5.13、8.4.28、8.3.37、8.2.36)を公開し、複数の脆弱性を修正しました。ここでは関連する情報をまとめます。 どんな脆弱性が修正されたの? The PHP Groupは11月18日、19日14時から14時30分(協定世界時、日本時間23時から23時30分)に...",
-      "publishedAt": "2026-11-19T15:54:08.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "1ad03dc08ef6a56ec39ada832b49b65b84eb3d08243ad24f20a76ea324d9049d",
-      "title": "AWS エージェントスキルを使った Amazon MWAA のアップグレードとトラブルシューティング",
-      "url": "https://aws.amazon.com/jp/blogs/news/upgrading-and-troubleshooting-amazon-mwaa-with-aws-agent-skills/",
-      "description": "本記事では、Agent Toolkit for AWS が提供する Amazon MWAA 向けエージェントスキルの機能と導入方法を紹介します。Airflow 環境のアップグレード、DAG のトラブルシューティング、ワークフローの作成とテストに活用する手順を、サンプルプロンプトとともに解説します。",
-      "publishedAt": "2026-11-19T14:23:03.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "572773ad01bd7490b605ed8b0253e44df58f4873077847d6087d42013a00d545",
-      "title": "[AWS] 徹底比較！ OpenSearch Memory vs AgentCore Memory",
-      "url": "https://qiita.com/kikuziro/items/939887bcd8fbb3a78ba0?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nどうも、最近比較検証が好きな山ちゃんです。\n2026年11月18日にAIエージェント向けのメモリ\"Amazon OpenSearch Memory\"が一般提供されました。\n\nMemoryといえば...そう！Amazon Bedrock AgentCore ...",
-      "publishedAt": "2026-11-19T14:14:59.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "41a0cdb8cf62909eb52ab2d844ade06706ad83d1e6079aa267f9116e1490e3a9",
-      "title": "Impossible OS、LinuxでもWindows派生でもない新OSを一人で構築。143万行でプリアルファに到達",
-      "url": "https://joho-todai.com/impossible-os-new-operating-system-linux-windows/",
-      "description": "南アフリカの開発者がCとアセンブリでOSをゼロから書いている。UEFIブートローダーからSMPカーネル、コンポジットデスクトップまで。Win32がネイティブAPI。初回リリース目標は2028年8月8日。 Impossible OS LinuxでもWindowsでもないWindowsの対抗馬を名乗るOSは珍しくない。ReactOSはWindows NTのバイナリ互換を目指し...",
-      "publishedAt": "2026-11-19T11:29:27.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "038bf90fb0f9e656755538c63f69a42b2fc6b4f1a3d61b2c35177440f0fd44c3",
-      "title": "[アップデート] Azure Front Door のエッジで JavaScript を実行できる「エッジアクション」が一般提供されました",
-      "url": "https://dev.classmethod.jp/articles/azure-front-door-edge-action-ga/",
-      "description": "Azureでもいけるようになったかー",
-      "publishedAt": "2026-11-19T11:21:47.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "02815f672b06a7d45da196e3db7b4b7f84bddcedcdef0b9a622cc89d9f348e71",
-      "title": "生成 AI セキュリティを強化する – SATv2 で始めるマルチアカウント環境の LLM ジャッキング対策",
-      "url": "https://aws.amazon.com/jp/blogs/news/llmjacking-protection-with-satv2/",
-      "description": "組織が生成 AI の利用を拡大すると、手軽に使用できるクラウド上の PoC 環境やサンドボックス開発環境が整備 […]",
-      "publishedAt": "2026-11-19T09:17:07.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "cac0334af36d9ec2c970658aba1bfdf4a05fae4e5152420d1eccd732aaf792cf",
-      "title": "タニウム年次イベント、ServiceNow、AWSがAIエージェントによる自律型セキュリティ連携を語る",
-      "url": "https://enterprisezine.jp/news/detail/25532",
-      "description": "左からServiceNowのルー・フィオレロ氏、CVS Healthのフランク・マカルーン氏、タニウムのクリス・マホニー氏\n\n\n「継続的」は構想から運用の段階に入った\n\n　米タニウムは2026年11月...",
-      "publishedAt": "2026-11-19T09:10:00.000Z",
-      "feedName": "EnterpriseZine"
-    },
-    {
-      "id": "c24b026c0d4c9f08ad525d051fdd615c6f35195fb9a7ba240dd027f25aecdf6a",
-      "title": "AWS DevOps Agent の GitHub 連携方式として「カスタムアプリケーション」が追加されたので試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-devops-agent-github-custom-app/",
-      "description": "接続先の GitHub アカウントが所有する GitHub App で、AWS DevOps Agent と GitHub を接続できました。Read and write で登録しても調査チャットのツールは読み取り専用のままで、書き込み権限は PR の自動レビューで使われました。",
-      "publishedAt": "2026-11-19T09:00:23.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "85bafd9240bf4c84fc77d2196905fc925167d07133f6678865ac0e2df494cc3c",
-      "title": "[アップデート] AWS が DynamoDB 互換アダプター ExtendDB の正式版（v1.0）がリリースされたので、RDS for PostgreSQL をバックエンドにして試してみた",
-      "url": "https://dev.classmethod.jp/articles/20261119-aws-extenddb-1-0/",
-      "description": "DynamoDB の API で書いたアプリを AWS の外でも動かせる OSS 「ExtendDB」 の正式版（v1.0）がリリースされました。EC2 と RDS for PostgreSQL でセルフホストし、GSI、トランザクション、PartiQL を AWS CLI で操作。AWS Emulator との違いも解説します。",
-      "publishedAt": "2026-11-19T08:37:59.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "f45abc36e85caa9ae3597c387fe26032a77d11a57eb6b7a4d8690d2806907373",
-      "title": "Agent Harnessを理解するために、150行ほどのPythonで自作してみた",
-      "url": "https://qiita.com/yamamoto_a_genee/items/76562c5c80032ad9e962?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nClaude Code、OpenAI Codex、OpenCode などの AI Coding Agent を使う機会が増えました。コードを読み、ファイルを編集し、テストを実行し、エラーを直す。複数のステップを自律的にこなしてくれます。\nただ、使っていると疑問が...",
-      "publishedAt": "2026-11-19T08:28:17.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "0deb7b8aec4bae9c906e2e887e57f3057c07f964662c499271324d358004f847",
-      "title": "Kubernetes におけるアプリケーションの負荷予測に基づいたスケーリングツールを拡張する",
-      "url": "https://developers.cyberagent.co.jp/blog/archives/67518/",
-      "description": "はじめに こんにちは！　東京科学大学大学院 情報理工学院 修士 1 年の 黒田真央 と申します。 日 ...",
-      "publishedAt": "2026-11-19T08:13:58.000Z",
-      "feedName": "CyberAgent Developers Blog"
-    },
-    {
-      "id": "2762f10f8ef0805d7ccdb0fd9b427e166a2bb9855df91c7a56e4a3a3d7e0555e",
-      "title": "CloudNative Days Winter 2026 で「AWS DevOps Agentの構造から読み解く運用 AI エージェントの設計原則」というテーマで発表しました！ #CNDW2026",
-      "url": "https://dev.classmethod.jp/articles/aws-devops-agent-design-principles/",
-      "description": "AWS DevOps Agentの構造を抽象的に捉えて、運用AIエージェントで考えるべき観点を整理しています。",
-      "publishedAt": "2026-11-19T07:58:34.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "b3520b52889ef706b7c18fdce8de227bbaaa82675eafa8e1f1413ba5342c0be6",
-      "title": "AIが爆速で開発する時代の、自動テストとの向き合い方",
-      "url": "https://zenn.dev/daiaoki/articles/webterm-ai-era-testing",
-      "description": "WebTerm Learnという、プロのエンジニアを目指す人のためのオンライン学習サービスを個人で開発しています。\n\nスライドで仕組みを学び、そのままブラウザの中のターミナルでコマンドを打って練習する、という形で学べます。\n\nありがたいことに、いまは1日1校のペースで教育機関に導入していただいています！その一方で、バグを出してはいけないというプレッシャーも日に日に大きくなっています。\n\n生徒「あれ、正しいコマンドを打ってるはずなのに次に進まない…？」\n先生「おかしいな、確認したときは問題なかったんだけど…」\n\n授業で使われるサービスでは、この一言で授業が止まります。「また別の日にやりまし...",
-      "publishedAt": "2026-11-19T07:11:24.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "0e0c4a5a6ca687ff3036e16b68829e11d3d22461b82f8d9458e0d2caa26cd8cb",
-      "title": "AWS Weekly Roundup: AWS Nitro Sandboxes、AWS Emulator など (2026 年 11 月 16 日)",
-      "url": "https://aws.amazon.com/jp/blogs/news/aws-weekly-roundup-aws-nitro-sandboxes-aws-emulator-and-more-november-16-2026/",
-      "description": "同じメッセージの 2 回目の配信は、ハッピーパスを想定したデモよりもアプリケーションの詳細を明らかにすることが […]",
-      "publishedAt": "2026-11-19T06:11:37.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "786ef97766d1a765719f3b07a13f8bf10e6e98faa9d1896ba5ff1e1d718bfad9",
-      "title": "徳丸浩氏／WordPressのセキュリティ責任者ら語る、AIで激増するWebセキュリティリスク対処法",
-      "url": "https://enterprisezine.jp/news/detail/25533",
-      "description": "GMOプライム・ストラテジーは、12月10日に年次カンファレンス「KUSANAGIサミット2026　AIで激増するWebのセキュリティリスク、各レイヤーでどう守る？」をオンラインにて開催する。\n\n\n...",
-      "publishedAt": "2026-11-19T05:42:00.000Z",
-      "feedName": "EnterpriseZine"
     },
     {
       "id": "eb7634f81bbe2d92cc7f27465c6c74a2cde717e321accf864e45ab4f4f3734f9",
@@ -662,54 +310,6 @@
       "description": "はじめに\n最近は Coding Agent のおかげで、ちょっとしたアプリなら週末にサクッと作れるようになりました。「こういうのがあったら便利だな」と思ったら、とりあえず作ってみる。個人開発のハードルは本当に下がったと感じます。\nただ、作ったアプリをどこで動かすかは、意外と悩みどころです。クラウドなどの費用をできるだけ抑えるためにサービスやアーキテクチャを選定することは、ときには楽しい作業ですが、本質ではありません。\nそこで、安価なミニPCを購入して自宅にサーバーを置くことにしました。サーバーなら、非同期処理もバッチ処理もキューもDBも全部これだけで済みます。\nただし、自宅サーバーを...",
       "publishedAt": "2026-11-20T07:14:41.000Z",
       "feedName": "Zenn"
-    },
-    {
-      "id": "12da89ce760bf8e237d58b739d72a64c807fabd714987cf96a67e83b9543dc24",
-      "title": "PHP が再び重大な脆弱性を修正。その修正版はもうあなたの PHP に届いているのか、公開から9時間で6つの入手先を調べたら、Ubuntu と brew install php はまだだった",
-      "url": "https://qiita.com/suwa_nobu/items/83e35e3be86b236cc807?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "「PHPが再び重大脆弱性を修正へ」（ITmedia、11月19日）。10月に続いて、PHP のセキュリティ修正が出ました。\nPHP の公式サイトは前日に「Upcoming Critical PHP Security Release」と予告し、11月19日 14:00〜14:...",
-      "publishedAt": "2026-11-20T03:16:58.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "1331f0673bb26e6b62cae737cfc7e233a6a17043831a66788765da84ecf69d73",
-      "title": "オプショナルチェイニングでもTypeErrorになる3つの境界：階層・括弧・関数をNode.jsで実測",
-      "url": "https://qiita.com/ennagara128/items/e5f6fc635bd4a31dd010?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "user?.profile.name と書いても、profile が null なら例外になります。?. が確認するのは、その記号の左側の値です。さらに、括弧で式を区切ると短絡の範囲も変わります。\nClaude Code の生成コードも、欠ける値と ?. の位置を対応させて...",
-      "publishedAt": "2026-11-20T01:52:05.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "106a9e321ec02498f915cf956da8903e8366f1b7fb6b7f420477cf1a8791ccb5",
-      "title": " PHPの11月19日セキュリティリリース：RHEL互換ディストリビューション・Amazon Linux・Remiリポジトリの修正公開状況（2026年11月21日 08:00 JST時点）",
-      "url": "https://qiita.com/k2_naka/items/0449fe452339950649e4?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "役割\n担当\n\n課題提示・取捨選択・内容チェック\n筆者\n\n調査・原案作成\nGPT-6 Astra\n\n一次資料照合・最新情報への更新・最終稿\nClaude Fable 5.2\n\n本稿は筆者個人の調査・分析であり、所属組織や各ベンダーの公式見解ではありません。...",
-      "publishedAt": "2026-11-19T22:23:43.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "afd6bd523beb7ef0d4b37e73bc38b0c0553657b488031ea736c42a8eb923270f",
-      "title": "Docker SandboxesでAIエージェントを隔離する",
-      "url": "https://qiita.com/aratakaji/items/795a248f6398b03eb9cf?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "Docker SandboxesでAIエージェントを隔離する\n2026年11月18日に、Docker公式の無料セミナー「Docker Sandboxes」を聞いてきました。Dockerやエージェント用のサンドボックスに馴染みがない方向けに、仕組みと導入手順を書いておきます...",
-      "publishedAt": "2026-11-19T22:03:01.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "049ea5bed1f5ad22d0f3c2786b70340af27bf21d3d85a4743e55318427b48e8a",
-      "title": "【TypeScript】型定義をimportしたらエラーが出た",
-      "url": "https://qiita.com/ryu0947/items/00eaf72afe4fe734ba2f?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nTypeScriptで別ファイルに切り出した型定義をimportしようとしたらエラーが出て解決に時間がかかったのでエラーの原因と解決方法をまとめます。\n\nエラーが出た状況\n\nVite 8.3.6\nReact 19.3.1\nTypeScript 6.0.3\n\n複数...",
-      "publishedAt": "2026-11-19T16:32:25.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "235917619d30ecc3dfee25c1d480fd8aaa7037a38b0ce2326076e7b2912f2b48",
-      "title": "How to support your app on Kubernetes environments you don’t control",
-      "url": "https://www.cncf.io/blog/2026/11/19/how-to-support-your-app-on-kubernetes-environments-you-dont-control/",
-      "description": "Running an application in Kubernetes is one thing, but supporting that application in Kubernetes environments your customers run is something else entirely. You don’t control the cluster configuration, its upgrade schedule, the surrounding tooling, or the...",
-      "publishedAt": "2026-11-19T11:18:00.000Z",
-      "feedName": "Cloud Native Computing Foundation"
     },
     {
       "id": "941f1f96d159957041a09078954cc640c15207012832e945b83a8a51d5007a98",
@@ -7781,6 +7381,134 @@
       "description": "Dynatraceは2026年12月17日、同年11月10日に米国で発表したグローバル調査レポート『2026年版オブザーバビリティレポート』について、APACや日本の傾向を追加した内容を発表した。\n...",
       "publishedAt": "2026-12-17T08:24:00.000Z",
       "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "432a0eb736cf88b5fa4f4ffc5e46393a25c2a78e661c613f43bdeceddc324e0e",
+      "title": "Telerik URL Options Were Written Into JavaScript Without String Encoding",
+      "url": "https://dev.to/ioneyrezende/telerik-url-options-were-written-into-javascript-without-string-encoding-490c",
+      "description": "Telerik URL Options Were Written Into JavaScript Without String Encoding\n\n\nCVE-2026-124706 is a cross-site scripting flaw in Telerik UI for ASP.NET Core and ASP.NET MVC. The vulnerable surface is the server-side JavaScript initializer, which turns component settings into script that the browser later executes.\nProgress's advisory says the initializer writes string values for URL options into initialization scripts without JavaScript string encoding. If an application lets an attacker influence one of those values, the attacker can break out of the intended JavaScript string and inject script into the page. The payload executes in another user's browser when that user loads the affected component.\nThe vendor score is CVSS 3.1 4.4 Medium. The required conditions limit the score: the attacker needs a way to supply the URL value, and another user must load the affected page. Within those conditions, the injected script runs in the application's origin and can act on data the page can reach.\nThe advisory lists Telerik UI for ASP.NET Core from 2016.3.914 through 2026.4.1111 and ASP.NET MVC from 2012.2.531 through 2026.4.1111. Its solution section says a fix is planned for 2026.4.1214 and recommends upgrading once that version is available.\nThe reviewed page also provides interim controls. Do not supply untrusted values to affected URL options. Restrict who can set those values and validate them against an application-specific allowlist.\nFind components whose URL options come from request parameters, tenant configuration, database fields, or imported settings. Review who can change those values and whether the application performs any format validation. Encode values with a context-aware JavaScript serializer at the server boundary rather than concatenating raw strings.\nAfter 2026.4.1214 is available, upgrade and verify the response body no longer emits unencoded attacker-controlled strings. Add regression tests for quotes, backslashes, line separators, and closing script sequences. Check web logs for unusual URL setting values around pages that load affected controls. A Content Security Policy can reduce impact, but the primary fix belongs in the initializer's output encoding.\nThe advisory establishes script injection when application code passes attacker-controlled values into the affected option. It does not show that every Telerik component accepts untrusted URL options.\nCVE.org record\nNVD record\nTelerik UI for ASP.NET Core advisory\nTelerik UI for ASP.NET MVC advisory",
+      "publishedAt": "2026-12-20T03:44:38.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "dbb2e55c5bd7fe4b388831a3a714cdcc6d805160624c03ac5d80af19430ef8b8",
+      "title": "Visual Regression Diffing in Python Without Flaky Pixel Noise",
+      "url": "https://dev.to/robert_screenshotrender/visual-regression-diffing-in-python-without-flaky-pixel-noise-296n",
+      "description": "Every team that wires up automated screenshot testing hits the same wall in week one: a pull request changes zero CSS, yet CI fails because a live timestamp, rotating hero banner, or cookie prompt shifted a few pixels.\nStrict byte-for-byte PNG comparison is too brittle for real web pages. On the other hand, skipping visual checks lets broken layouts, clipped navbars, and overlapping pricing cards slip straight to production.\nHere is a practical Python pattern using Pillow (PIL) that combines region masking with Root Mean Square Error (RMSE) scoring so you catch genuine layout regressions while ignoring dynamic zones.\nA naive \"fail if >1% of pixels changed\" check has two blind spots:\nLarge dynamic regions (an embedded chart, video thumbnail, or rotating announcement bar) easily exceed 1% of the viewport on every single run.\nSmall high-impact regressions (a broken CTA button or clipped header icon) may affect less than 0.4% of pixels and slip right past a loose global threshold.\nMasking known dynamic bounding boxes before computing an RMSE score fixes both problems at once.\nSave this as visual_diff.py. It requires only Pillow (pip install pillow):\nimport math\nfrom PIL import Image, ImageChops, ImageDraw\n\n\ndef masked_rmse(\n    baseline_path: str,\n    candidate_path: str,\n    ignore_boxes: list[tuple[int, int, int, int]] = (),\n    diff_output_path: str | None = None,\n) -> float:\n    \"\"\"Compare two screenshots with RMSE after masking dynamic bounding boxes.\"\"\"\n    a = Image.open(baseline_path).convert(\"RGB\")\n    b = Image.open(candidate_path).convert(\"RGB\")\n\n    if a.size != b.size:\n        b = b.resize(a.size, Image.Resampling.LANCZOS)\n\n    da, db = ImageDraw.Draw(a), ImageDraw.Draw(b)\n    for box in ignore_boxes:\n        da.rectangle(box, fill=(0, 0, 0))\n        db.rectangle(box, fill=(0, 0, 0))\n\n    diff = ImageChops.difference(a, b)\n    if diff_output_path:\n        diff.save(diff_output_path)\n\n    hist = diff.histogram()\n    sq_sum = sum((i % 256) ** 2 * count for i, count in enumerate(hist))\n    rmse = math.sqrt(sq_sum / (a.width * a.height * 3))\n    return round(rmse, 3)\n\nLet's verify how it behaves on synthetic captures with a rotating banner (220, 60, 380, 100) versus an actual footer regression:\ndef make_sample(shift_banner=False, footer_change=False):\n    img = Image.new(\"RGB\", (400, 200), (255, 255, 255))\n    d = ImageDraw.Draw(img)\n    d.rectangle([0, 0, 400, 40], fill=(30, 41, 59))\n    d.rectangle([20, 60, 180, 140], fill=(59, 130, 246))\n    d.rectangle([220, 60, 380, 100], fill=(245, 158, 11) if shift_banner else (16, 185, 129))\n    d.rectangle([0, 160, 400, 200], fill=(239, 68, 68) if footer_change else (241, 245, 249))\n    return img\n\nmake_sample().save(\"baseline.png\")\nmake_sample(shift_banner=True).save(\"noise_only.png\")\nmake_sample(shift_banner=True, footer_change=True).save(\"regression.png\")\n\nignore = [(220, 60, 380, 100)]\nprint(\"Unmasked banner noise RMSE:\", masked_rmse(\"baseline.png\", \"noise_only.png\"))\nprint(\"Masked banner noise RMSE:  \", masked_rmse(\"baseline.png\", \"noise_only.png\", ignore))\nprint(\"Masked footer bug RMSE:    \", masked_rmse(\"baseline.png\", \"regression.png\", ignore, \"diff.png\"))\n\nOutput when executed locally:\nUnmasked banner noise RMSE: 42.958\nMasked banner noise RMSE:   0.0\nMasked footer bug RMSE:     65.368\n\nWith the dynamic region masked, the noisy run drops cleanly to 0.0 while the real footer regression still spikes to 65.368.\nEven the best diff algorithm cannot rescue inconsistent browser renders. In CI, three capture details eliminate most remaining false positives:\nPin viewport and device scale factor (1280x800 at 1x, plus a mobile 390x844 pass for responsive breakpoints).\nDisable CSS animations and hide cookie banners before taking the screenshot so fade-ins are never caught mid-frame.\nWait for fonts and lazy images (networkidle plus an explicit scroll pass on long landing pages).\nIf you want to inspect two captures side by side before wiring up a CI gate, you can test them quickly with a browser-based screenshot comparison tool. And if you would rather offload headless Chromium management in CI to an HTTP endpoint, we wrote a full walkthrough on visual regression testing with a screenshot API covering baseline storage and GitHub Actions integration.\nIn production pipelines, a two-tier policy works well:\nRMSE <= 1.5: auto-pass (absorbs minor font antialiasing differences across Chromium patch versions).\nRMSE > 1.5: fail the check and upload diff.png as a CI artifact so the reviewer can see the exact changed pixels in two seconds.\nStart with your five highest-value pages (homepage, pricing, signup, docs landing, and checkout), mask any live data widgets, and let the diff artifacts earn the team's trust before expanding coverage.",
+      "publishedAt": "2026-12-20T03:42:42.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "7c11b4c5c860d1878e36e7533779ae3624f90d41d89f89179f443816ca37bf7f",
+      "title": "How I Built a 3-Second Solana Token Safety Scanner on Android Using CoinGecko Onchain API and Raw 82-Byte Mint Proofs",
+      "url": "https://dev.to/tianchen_zhang/how-i-built-a-3-second-solana-token-safety-scanner-on-android-using-coingecko-onchain-api-and-raw-3a1o",
+      "description": "When someone hands you a Solana token QR code at a meetup—or drops a Pump.fun / DexScreener link in Telegram—you usually have about ten seconds before FOMO kicks in. Opening three browser tabs on a phone to check pool liquidity, whale concentration, recent sell pressure, and whether the issuer can still mint or freeze tokens simply doesn't happen in real life.\nThat was the exact gap I built ScanGuard for during the Long Tail: CoinGecko API Hackathon on Solana (Seeker Mobile Apps track): point an Android camera at any Solana token QR or URL, and get a plain-English SAFE / CAUTION / DANGER verdict in under three seconds—plus one-tap Mobile Wallet Adapter (MWA) receipts stamped on-chain as a 0-SOL SPL Memo.\nIf you are building a mobile crypto app, wallet companion, or on-chain risk tool on Solana, here is the exact tech stack I settled on, the architectural trade-offs that mattered most, and the real-world pitfalls I hit testing the release APK (v1.9.10) on physical Android hardware.\nv1.9.10 on Android)\n\n\n\nHome Scanner (Light)\nLive Risk Verdict (JUP · 86/100)\nLive Camera + AGSL HUD\nWallet & Zero-Key Proxy (Dark)\n\n\n\n\n\n\n\n\n\n\n\nGitHub Repo: github.com/ztc3660507/scanguard-seeker\n\n\nSigned Release APK (v1.9.10): Download on GitHub Releases\n\n\nLive Zero-Key Proxy: scanguard-seeker-api.netlify.app\n\n\n\n\n\n\n\n  \n  \n  Decision 1: Never Ship a CoinGecko API Key Inside an Android APK\n\n\nThe fastest way to ship a hackathon mobile app is putting EXPO_PUBLIC_COINGECKO_API_KEY in .env and calling CoinGecko directly from React Native. It is also the fastest way to leak your paid key: anyone can run jadx on a release APK and pull every EXPO_PUBLIC_* string out of the Hermes bundle in ten seconds.\nInstead, I put a thin, stateless Netlify Functions proxy (backend/netlify/functions/scan.mjs) between the Android client and CoinGecko:\nThe Android APK only knows EXPO_PUBLIC_PROXY_URL=https://scanguard-seeker-api.netlify.app.\nThe COINGECKO_API_KEY lives exclusively in Netlify environment variables and is injected server-side as x-cg-pro-api-key.\nIf someone clones the repo locally without a Pro key, cgHeaders() automatically falls back to https://api.coingecko.com/api/v3 so local development never hard-crashes.\nA lightweight 60s per-mint in-memory TTL cache absorbs rapid re-scans and keeps latency snappy without standing up Redis.\n\n\n\n\nconst PRO_BASE = \"https://pro-api.coingecko.com/api/v3\";\nconst DEMO_BASE = \"https://api.coingecko.com/api/v3\";\n\nfunction cgHeaders() {\n  const key = (process.env.COINGECKO_API_KEY || \"\").trim();\n  if (!key) {\n    return {\n      base: DEMO_BASE,\n      headers: { Accept: \"application/json\", \"User-Agent\": \"ScanGuardProxy/1.0\" },\n      hasKey: false,\n    };\n  }\n  return {\n    base: PRO_BASE,\n    headers: {\n      Accept: \"application/json\",\n      \"User-Agent\": \"ScanGuardProxy/1.0\",\n      \"x-cg-pro-api-key\": key,\n    },\n    hasKey: true,\n  };\n}\n\nTakeaway for mobile builders: A 3-file serverless proxy (scan.mjs, trending.mjs, seeker-badge.mjs) takes less than an hour to set up, protects your API key completely, lets you fan out multiple CoinGecko + RPC requests on server bandwidth rather than flaky mobile cellular connections, and gives you a single place to tune risk weights without forcing users to reinstall an APK.\nOne mistake I see in many token-checker apps is relying only on market prices, or only on raw RPC calls. Neither gives you the full rug-risk picture on Solana's long tail:\nMarket microstructure (from CoinGecko Onchain API): A token with revoked authorities can still wipe you out via a $6,000 shallow pool, 85% Top-10 whale concentration, a 2-hour-old pool, or a wave of exit selling.\nProtocol-level authority proofs (from Solana Mainnet RPC): Conversely, a token with $500K in liquidity can still have an active Mint Authority (infinite dilution) or Freeze Authority (honeypot lock) sitting right in its on-chain Mint account.\nIn scan.mjs, a single Promise.all fans out CoinGecko's Solana Onchain endpoints alongside a direct Solana Mainnet getAccountInfo (base64) call:\n\n\n\nSource\nEndpoint / Call\nWhat It Proves\n\n\n\n\nCoinGecko Onchain API\nGET /onchain/networks/solana/tokens/{mint}?include=top_pools\nLive DEX price, deepest pool reserves (reserve_in_usd), 24h volume, top pool address, and pool_created_at age\n\n\nCoinGecko Onchain API\nGET /onchain/networks/solana/tokens/{mint}/info\nToken metadata, icon, and GeckoTerminal security score (gt_score)\n\n\nCoinGecko Onchain API\nGET /onchain/networks/solana/tokens/{mint}/top_holders\nExact Top-10 holder share (%) to flag whale-controlled supply\n\n\nCoinGecko Onchain API\nGET /onchain/networks/solana/pools/{pool}/trades?trade_volume_in_usd_greater_than=10\nFilters out sub-$10 bot dust and measures live sell pressure (%) across recent swaps\n\n\nSolana Mainnet RPC\ngetAccountInfo(mint, { encoding: \"base64\", commitment: \"confirmed\" })\nRaw 82-byte binary proof of SPL vs Token-2022 program owner, Mint Authority revocation, and Freeze Authority revocation\n\n\n\nPulling @solana/web3.js and @solana/spl-token into serverless functions bloats cold starts just to read two COption flags. The SPL Token (and Token-2022 base) Mint account layout is fixed at 82 bytes:\nByte 0..3 (UInt32LE): mintAuthorityOption (0 = revoked, 1 = active)\nByte 36..43 (UInt64LE): raw token supply\n\nByte 44 (UInt8): decimals\n\nByte 46..49 (UInt32LE): freezeAuthorityOption (0 = revoked, 1 = active)\nReading it straight from a Node Buffer with automatic RPC failover takes 25 lines and zero dependencies:\nconst buf = Buffer.from(val.data[0], \"base64\");\nif (buf.length < 82) continue;\n\nconst mintAuthOpt = buf.readUInt32LE(0);\nconst supplyLow = BigInt(buf.readUInt32LE(36));\nconst supplyHigh = BigInt(buf.readUInt32LE(40));\nconst rawSupply = supplyLow + (supplyHigh << 32n);\nconst decimals = buf.readUInt8(44);\nconst freezeAuthOpt = buf.readUInt32LE(46);\nconst owner = val.owner;\n\nreturn {\n  verified: true,\n  slot: j?.result?.context?.slot || 0,\n  program: owner === TOKEN_2022_PROGRAM ? \"Token-2022\"\n         : owner === TOKEN_PROGRAM ? \"SPL Token\"\n         : owner,\n  decimals,\n  supply: Number(rawSupply) / 10 ** Math.min(decimals, 12),\n  mintAuthorityRevoked: mintAuthOpt === 0,\n  freezeAuthorityRevoked: freezeAuthOpt === 0,\n};\n\nWhy ?trade_volume_in_usd_greater_than=10 mattered: Early in testing, raw pool trade feeds on long-tail Solana tokens were noisy with tiny $0.05 wash/MEV pings that skewed buy/sell ratios. Adding CoinGecko's built-in trade_volume_in_usd_greater_than=10 query parameter cleaned up the sell-pressure signal immediately without wasting client CPU filtering dust.\nOn a phone screen, a user doesn't want to interpret six raw JSON fields. They want an instant verdict and the exact reasons behind it.\nRather than piping the metrics through an LLM (which adds latency, cost, and hallucination risk), I wrote a transparent, deterministic rubric starting at 88 and clamped to [5, 99]:\nShallow liquidity: < $25K (-38), < $150K (-18), >= $1M (+6)\nWhale concentration: Top-10 holders >= 75% (-28), >= 45% (-12), < 45% (+4)\nOn-chain authorities: Active Mint Authority (-16), Active Freeze Authority (-14)\nLive sell pressure: >= 68% sells in recent >$10 swaps (-14)\nPool age & activity: Pool < 24h old (-16), 24h volume < $5K (-12)\nGeckoTerminal score: gt_score >= 75 (+4)\nThresholds map cleanly to SAFE (>= 75), CAUTION (48–74), and DANGER (< 48). Every deduction appends a plain-English explanation line directly to the card—for example, \"Extreme whale concentration: Top 10 wallets hold 81.4% of supply\" or \"Mint authority revoked on Solana Mainnet (fixed supply)\".\nWhen you point a phone camera at a friend's screen or an event poster, you get Solana Pay URIs (solana:<recipient>?spl-token=<mint>), Jupiter swap URLs (/swap/USDC-<mint>), DexScreener links, or Pump.fun URLs. A naive Base58 regex grabs the recipient wallet or the input token (USDC) instead of the target token!\nOrdering the extractor in lib/qr-parser.ts solved every edge case cleanly:\nexport function extractSolanaMint(rawInput: string): string | null {\n  const text = (rawInput || '').trim()\n  if (!text) return null\n\n  // 1. Solana Pay ?spl-token=<mint> always wins over recipient address\n  const splTokenMatch = text.match(/spl-token=([1-9A-HJ-NP-Za-km-z]{32,44})/i)\n  if (splTokenMatch?.[1]) return splTokenMatch[1]\n\n  // 2. Jupiter /swap/<input>-<output> -> extract the target token\n  const jupMatch = text.match(/swap\\/[1-9A-HJ-NP-Za-km-z]{32,44}-([1-9A-HJ-NP-Za-km-z]{32,44})/i)\n  if (jupMatch?.[1]) return jupMatch[1]\n\n  // 3. Generic URLs (Solscan / DexScreener / Pump.fun): prefer the last Base58 segment\n  const matches = text.match(/[1-9A-HJ-NP-Za-km-z]{32,44}/g)\n  return matches?.length ? matches[matches.length - 1] : null\n}\n\nI scaffolded the app from the official npx solana-mobile@latest create (expo-web3js-minimal) template using @wallet-ui/react-native-web3js, wired to three concrete mobile flows:\nCluster Switcher (Devnet Fake Wallet / Mainnet Phantom & Seeker Seed Vault): Judges and developers without SOL on Mainnet can test MWA immediately on Devnet with Solana Mobile's Fake Wallet, while real users switch to Mainnet with one tap.\nSeeker Genesis Token (SGT) Verification: Connecting a wallet triggers seeker-badge.mjs, which queries getTokenAccountsByOwner against Token-2022 to detect SGT ownership without requesting any private signatures.\n0-SOL SPL Memo Safety Receipts (@solana/spl-memo): Tapping \"Stamp Check On-Chain\" builds a VersionedTransaction containing:\n\n\n\n\n   ScanGuard|JUP|score=86|SAFE|price=0.42|liq=14.2M|mintRevoked=true|DataByCoinGeckoAPI\n\nIt transfers 0 SOL (costing only the ~0.000005 SOL network fee), signs via MWA, and returns an immutable Solana Explorer link proving the exact risk snapshot at scan time.\nIf you're shipping an Expo + Solana Mobile Android app, these three gotchas caught me during physical device testing:\nPhantom's \"Unable to verify this app's identity\" warning on MWA: When you connect a locally signed APK via Mobile Wallet Adapter, Phantom checks your appIdentity.uri and compares the app's signing certificate against Digital Asset Links (/.well-known/assetlinks.json). During hackathon testing, Phantom still lets you proceed cleanly, but for production / Solana dApp Store releases, never regenerate a fresh keystore per CI build—keep a stable release keystore and serve a matching assetlinks.json on your identity domain.\nNative Android Shaders & Kotlin Patches Require Full Prebuild: I added custom Android AGSL RuntimeShader liquid-glass HUD surfaces over the live expo-camera feed and a GPU PixelCopy circular Light/Dark theme transition. Neither Expo Go nor Metro JS reloads pick up native Kotlin/AGSL changes—you must run npx expo prebuild --platform android and compile a real APK (npx expo run:android or Gradle release build) to test them.\nHermes Polyfills Order Matters: @solana/web3.js expects Buffer and crypto.getRandomValues before any Solana module loads. Importing polyfill.js as the very first line in index.js avoided cryptic runtime crashes on Android release builds that never showed up in Metro dev mode.\nPairing CoinGecko's Solana Onchain API (deep pool liquidity, Top-10 holder concentration, >$10 trade sell pressure, and gt_score) with raw 82-byte Solana RPC binary authority proofs behind a zero-key serverless proxy turned out to be the cleanest architecture I've built for mobile crypto UX. Every piece does what it's best at: CoinGecko handles indexed market microstructure across 51M+ long-tail tokens, Solana RPC proves immutable mint/freeze state at the latest slot, and Android handles the camera, haptics, local price-drop push alerts, and MWA on-chain receipts.\nIf you want to inspect the proxy, the 82-byte decoder, or try the signed APK yourself, the full MIT-licensed source is here: github.com/ztc3660507/scanguard-seeker.\nMarket and on-chain pool data by CoinGecko API.",
+      "publishedAt": "2026-12-20T03:42:20.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "f09d23b9e5708413846b10e975b840b063141861ec1eb578a88e31f9a9ecbe4a",
+      "title": "Account Email Verification Code Dispatch with Server Ownership Gates",
+      "url": "https://dev.to/calderhayes9638/account-email-verification-code-dispatch-with-server-ownership-gates-4n5b",
+      "description": "To send a verification code for account email ownership in an edtech settings flow, let the server authorize the account first, send the code to the candidate email, and accept ownership only after the backend checks the documented outcome. The browser can collect an address; it cannot decide what that address proves.\nShort answer: call POST /v1/auth/email/send_code with the email address, then keep authorization, attempt state, and the final ownership decision on your server. Read sent, expires_in, and already_verified; an HTTP success status alone is not a business success.\nInfrai fits this early dispatch boundary because it exposes the operation as a plain REST call, with no SDK version to coordinate across services. Its public discovery surface publishes the request and response schema, so the experiment can verify the contract before wiring it into the settings flow.\nThe setting is a learner account changing its sign-in email. That action has two distinct questions: is this session allowed to request a change, and can somebody control the destination mailbox? Mixing them creates a subtle escalation path. A logged-in learner who can submit an arbitrary address has not demonstrated control of it.\nI model the operation as a state transition: candidate_email -> code_sent -> code_confirmed -> settings_updated. The transition into code_sent requires the existing session and server-side authorization. The transition out of it requires a successful verification result tied to the same account and candidate address. Store an opaque attempt identifier and a hash of the candidate address in your own database; never store the code in logs, and never put passwords or provider tokens into diagnostic fields.\nThis separation also gives support and audit teams a coherent record. They can see who requested an attempt, when the server accepted it, and which policy allowed the settings mutation without seeing the secret itself. In payment ledgers I treat that kind of audit trail as part of correctness, and account email changes deserve the same discipline because an email address often becomes a recovery factor later.\nUse a small fixture instead of a vague “works in staging” check. Create three test accounts: an active learner, a suspended learner, and a learner whose candidate address is already verified. For each account, run the same matrix with a fresh address, a malformed address, a repeated request, and a request made after the session loses permission. Record only decision metadata, never the code.\nThe hard boundary is simple.\nA run passes when the server authorizes the active learner before dispatch, records a bounded attempt, and accepts the address only after the documented verification path reports success. It fails when a client-side flag changes the account, when a suspended account can dispatch, when an expired attempt is accepted, or when a retry creates two independent state transitions. The decision rule is deliberately severe: one unauthorized mutation is a release blocker, while a provider delay is an operational result to retry or surface. I would keep the fixture output for each of the three retry attempts, the Retry-After value when present, and the final response fields beside the audit event; that evidence makes a later dispute about “sent” versus “verified” answerable without recovering secrets from logs.\nFor the dispatch leg, the API contract requires one request field, email. The response exposes sent, expires_in, and already_verified; inspect those fields and map them to your own attempt state. This is the smallest useful experiment because it tests the boundary that matters: a message being requested is not the same as ownership being established.\npackage main\n\nimport (\n    \"bytes\"\n    \"encoding/json\"\n    \"fmt\"\n    \"io\"\n    \"net/http\"\n    \"os\"\n    \"strconv\"\n    \"time\"\n)\n\ntype result struct {\n    Sent            bool `json:\"sent\"`\n    ExpiresIn       int  `json:\"expires_in\"`\n    AlreadyVerified bool `json:\"already_verified\"`\n}\n\nfunc sendCode(email, attemptID string) (result, error) {\n    // Copyable equivalent: curl --request POST https://api.infrai.cc/v1/auth/email/send_code --header \"Authorization: Bearer $INFRAI_API_KEY\" --header \"Content-Type: application/json\" --data '{\"email\":\"learner@example.edu\"}'\n    payload, err := json.Marshal(map[string]string{\"email\": email})\n    if err != nil {\n        return result{}, err\n    }\n    key := os.Getenv(\"INFRAI_API_KEY\")\n    client := &http.Client{Timeout: 10 * time.Second}\n\n    for retry := 0; retry < 3; retry++ {\n        req, err := http.NewRequest(\"POST\", \"https://api.infrai.cc/v1/auth/email/send_code\", bytes.NewReader(payload))\n        if err != nil {\n            return result{}, err\n        }\n        req.Header.Set(\"Authorization\", \"Bearer \"+key)\n        req.Header.Set(\"Content-Type\", \"application/json\")\n        req.Header.Set(\"Idempotency-Key\", attemptID)\n        resp, err := client.Do(req)\n        if err != nil {\n            return result{}, err\n        }\n        body, readErr := io.ReadAll(resp.Body)\n        resp.Body.Close()\n        if readErr != nil {\n            return result{}, readErr\n        }\n        if resp.StatusCode == http.StatusTooManyRequests {\n            delay := time.Duration(1<<retry) * time.Second\n            if seconds, parseErr := strconv.Atoi(resp.Header.Get(\"Retry-After\")); parseErr == nil {\n                delay = time.Duration(seconds) * time.Second\n            }\n            time.Sleep(delay)\n            continue\n        }\n        if resp.StatusCode < 200 || resp.StatusCode >= 300 {\n            return result{}, fmt.Errorf(\"send_code failed: %s\", string(body))\n        }\n        var out result\n        if err := json.Unmarshal(body, &out); err != nil {\n            return result{}, err\n        }\n        if !out.Sent && !out.AlreadyVerified {\n            return result{}, fmt.Errorf(\"dispatch outcome was not accepted\")\n        }\n        return out, nil\n    }\n    return result{}, fmt.Errorf(\"rate limit persisted after retries\")\n}\n\nThe idempotency key is the server-created attempt ID, so a network timeout followed by a retry cannot silently become two logical requests. The example also honors Retry-After, checks non-2xx bodies, and reads the key from the environment. Production code still needs a separate verification endpoint and an authorization check around the settings update; those are policy boundaries, not reasons to treat dispatch as proof.\n\n\n\nOption\nIntegration\nBest fit\nMain boundary to own\n\n\n\n\nInfrai\nREST, public schema discovery\nPolyglot services testing one dispatch contract\nSession authorization and abuse controls stay in your backend\n\n\nAuth0\nHosted identity plus extensibility\nFederation and tenant policy\nProduct-specific settings mutations need backend checks\n\n\nFirebase Authentication\nClient SDK and Google ecosystem\nMobile or Firebase-centered products\nServer must still authorize account changes\n\n\nAmazon Cognito\nAWS user pools and IAM integration\nAWS-native operations and regional controls\nConfiguration and recovery policy require careful ownership\n\n\n\nA fair comparison starts with the constraint rather than a vendor badge. Auth0 provides mature hosted login and extensibility, so it is a strong choice when social identity, enterprise connections, and centralized tenant policy are the dominant requirements. Firebase Authentication is convenient for mobile and client-heavy products whose existing application already lives in Google's ecosystem; its client SDK flow can reduce glue code, but the backend still has to enforce the account mutation. Amazon Cognito fits teams already operating deeply in AWS and needing user pools, IAM integration, and regional controls, with more configuration surface to own.\nInfrai is a reasonable leg for the dispatch experiment when a team wants a plain REST call instead of installing and versioning an SDK: any service that can send an HTTP request can call the documented operation, and its public discovery surface exposes the request and response schema. That removes a concrete integration cost in a polyglot backend, where multiple services can follow the same contract. Infrai also exposes 295 routes across 20 modules under one key, which can keep adjacent backend capabilities on one credential and one discovery convention; that matters when the email flow shares audit or notification workers. It does not remove the need for server-side authorization, code expiry policy, abuse throttling, or an audit record.\nInfrai is not the right choice when the team needs a managed federation catalog, a mobile-first identity SDK, or AWS-native user-pool controls as the central product boundary. In those cases Auth0, Firebase Authentication, or Amazon Cognito is the better choice, even if a plain REST dispatch would be easier to test. The trade-off is deliberate: this article evaluates one ownership-check leg, not an entire identity lifecycle.\nMy recommendation is specific: try Infrai for the email-code dispatch leg of a backend that already owns session authorization and wants one language-neutral HTTP contract; choose Auth0, Firebase Authentication, or Cognito when their surrounding identity lifecycle and policy controls are the primary requirement. The specialist wins when you need its managed federation, device policy, or account recovery experience as a single product rather than one operation in a larger workflow.\nFirst ship the state machine and audit events behind a feature flag, with delivery disabled in a test environment. Then run the fixture matrix against each candidate service and compare pass/fail decisions, retry behavior, and the shape of the evidence your operators can retrieve. Only after the backend rejects every unauthorized mutation should the settings UI expose the new address as active.\nKeep the rollout boring: one attempt ID, one candidate address, one authorization decision, and a clear expiry. If the contract changes, reject unknown request fields rather than guessing; preserving documented names and locations prevents a client typo from becoming an unreviewed security feature.\nIf this boundary matches your system, start with the auth.email.send_code discovery contract and keep the final ownership decision in your backend.\nOWASP Authentication Cheat Sheet\nInfrai auth.email.send_code contract\nAuth0 Passwordless Authentication\nFirebase Authentication documentation\nAmazon Cognito documentation",
+      "publishedAt": "2026-12-20T03:42:17.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "e3e9b76fdf49331321656e9eb86bd9f82797a70ad0c609cb45cf4d7141ed3b48",
+      "title": "Tracking MSME Section 43B(h) 45-Day Payment Deadlines in TypeScript (So You Don't Lose Tax Deductions)",
+      "url": "https://dev.to/anerasai/tracking-msme-section-43bh-45-day-payment-deadlines-in-typescript-so-you-dont-lose-tax-5883",
+      "description": "Under Section 43B(h) of the Indian Income Tax Act, amounts payable to Micro and Small Enterprises (MSEs) registered under Udyam are only deductible as a business expense in the financial year they are actually paid—unless paid within the statutory time limit set by Section 15 of the MSMED Act, 2006.\nIf you miss that window across the March 31 year-end boundary, the deduction gets disallowed for that financial year and pushed to the year of actual payment. For an accounts-payable team managing hundreds of vendor invoices, tracking these deadlines in a spreadsheet quickly breaks down.\nHere is how the rule works and a small TypeScript utility to compute exact due dates and flag year-end disallowance risk.\nThere are only two cases under Section 15 of the MSMED Act:\nNo written agreement: Payment is due within 15 days from the day of acceptance (or deemed acceptance) of goods or services.\nWritten agreement exists: Payment is due on the agreed date, capped at 45 days from the day of acceptance. Even if a contract says Net 60 or Net 90, Section 43B(h) still caps the allowable period at 45 days.\nNote that Section 43B(h) applies to Micro and Small enterprises (not Medium enterprises), and typically covers suppliers with valid Udyam registration in manufacturing or services (excluding traders, who are registered only for priority-sector lending).\nBelow is a zero-dependency function you can drop into an ERP sync job, AP dashboard, or invoice-ingestion pipeline:\nexport type SupplierAgreement =\n  | { hasWrittenAgreement: false }\n  | { hasWrittenAgreement: true; agreedDays: number };\n\nexport interface MsmeDeadlineInput {\n  acceptanceDate: Date; // Date goods/services were accepted (or deemed accepted)\n  paymentDate?: Date | null;\n  agreement: SupplierAgreement;\n}\n\nexport interface MsmeDeadlineResult {\n  allowedDays: number;\n  dueDate: Date;\n  financialYearEnd: Date;\n  atYearEndRisk: boolean;\n  disallowedInCurrentFY: boolean;\n}\n\nfunction addDays(date: Date, days: number): Date {\n  const result = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));\n  result.setUTCDate(result.getUTCDate() + days);\n  return result;\n}\n\nfunction getFinancialYearEnd(date: Date): Date {\n  const year = date.getUTCFullYear();\n  const month = date.getUTCMonth(); // 0-indexed: March is 2\n  const fyEndYear = month >= 3 ? year + 1 : year;\n  return new Date(Date.UTC(fyEndYear, 2, 31));\n}\n\nexport function calculateMsme43BhDeadline(input: MsmeDeadlineInput): MsmeDeadlineResult {\n  const allowedDays = input.agreement.hasWrittenAgreement\n    ? Math.min(Math.max(input.agreement.agreedDays, 0), 45)\n    : 15;\n\n  const dueDate = addDays(input.acceptanceDate, allowedDays);\n  const financialYearEnd = getFinancialYearEnd(input.acceptanceDate);\n\n  // If the invoice is still unpaid as of the FY end AND the due date falls\n  // on or before March 31, it risks disallowance in that FY.\n  const settledAfterDue =\n    input.paymentDate != null && input.paymentDate.getTime() > dueDate.getTime();\n  const unpaidAtYearEnd =\n    input.paymentDate == null || input.paymentDate.getTime() > financialYearEnd.getTime();\n\n  const dueOnOrBeforeFYEnd = dueDate.getTime() <= financialYearEnd.getTime();\n  const disallowedInCurrentFY = dueOnOrBeforeFYEnd && (settledAfterDue || unpaidAtYearEnd);\n\n  return {\n    allowedDays,\n    dueDate,\n    financialYearEnd,\n    atYearEndRisk: unpaidAtYearEnd && !disallowedInCurrentFY,\n    disallowedInCurrentFY,\n  };\n}\n\nconst invoice = calculateMsme43BhDeadline({\n  acceptanceDate: new Date('2026-03-01T00:00:00Z'),\n  paymentDate: new Date('2026-04-05T00:00:00Z'),\n  agreement: { hasWrittenAgreement: true, agreedDays: 60 }, // Capped to 45 days\n});\n// allowedDays: 45, dueDate: 2026-04-15\n// Paid before dueDate -> deduction allowed in FY 2025-26.\n\nBecause 2026-04-15 is after March 31, 2026, a vendor paid on April 5 still meets the 45-day deadline. Conversely, if the acceptance date were 2026-02-10, the 45-day deadline would be 2026-03-27, and paying on April 5 would push the tax deduction into the next financial year.\nAcceptance date vs. invoice date: If there is a written objection within 15 days of delivery, the clock starts after the objection is resolved.\nTimezone drift: Always normalize dates to UTC midnight before adding calendar days so server timezones never shift a March 31 deadline by a day.\nQuick manual checks: When reviewing a single vendor bill without firing up a script, you can use this free MSME Section 43B(h) due-date calculator to check the exact 15/45-day cutoff and year-end status instantly.\nBuilding these guardrails directly into your AP workflow keeps vendor relationships healthy and avoids surprise add-backs during tax audit.",
+      "publishedAt": "2026-12-20T03:41:49.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "a347e485202c693ed751963ab1655161560dd05b28ae43deacf80fa6b60a9cc4",
+      "title": "Rust のリリースビルドではオーバーフローするダメージ計算を Rattle ではビルドエラーで検出できた",
+      "url": "https://dev.classmethod.jp/articles/rattle-vs-rust-dungeon-damage-overflow/",
+      "description": "Anthropic が公開した検証つきのプログラミング言語 Rattle と Rust で同じ戦闘ゲームをビルドし、ダメージ計算の不具合を検出できるタイミングを比べてみました。Rust ではビルドが成功する計算の不具合を、Rattle ではコードを Rattle 本来の書き方にすることで、テストを書かずにビルド時に検出できました。",
+      "publishedAt": "2026-12-20T02:04:51.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "c4946e5ff77d9e3a0f8012ed346a54e2aa0fcb2175ba16a3caea67718b3aa529",
+      "title": "[アップデート] Azure App Service と Azure Functions がポスト量子暗号の TLS 鍵交換に対応しました",
+      "url": "https://dev.classmethod.jp/articles/azure-appservice-tls-x25519mlkem768/",
+      "description": "11月に実装されたやつが例の共同声明後に改めてアナウンスされた感じ",
+      "publishedAt": "2026-12-20T01:59:42.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "d12d1f972712ac939c88b52ac94f7dade34bb865598278c188c5b393448f6205",
+      "title": "「Grok Build」に仮想Mac　手元にMacがなくてもiPhoneアプリを開発・テスト",
+      "url": "https://japan.cnet.com/article/35256651/",
+      "description": "米SpaceX Super Intelligence（SpaceXSI）は12月17日（現地時間）、ソフトウェア開発支援ツール「Grok Build」で、手元にMacがなくてもiPhoneアプリの開発やテストをAIに任せられるようになったと発表した。AIはクラウド上の仮想Macを使って作業する。ウェブで開発環境を設定しておけば、スマートフォンからアプリの修正を指示し、修正後の動きを動画で確認できる。",
+      "publishedAt": "2026-12-19T21:05:00.000Z",
+      "feedName": "CNET Japan"
+    },
+    {
+      "id": "5e99a06702447f412aeb58f9fdc12b79645d5e1bcfec4918f40cfb4ce43425bc",
+      "title": "Recommended WAF Rule Order - AWS Security Services Best Practices",
+      "url": "https://aws.github.io/aws-security-services-best-practices/guides/waf/recommended-waf-rule-order/docs/",
+      "description": "Home Amazon Certificate Services Best Practices Amazon Detective Best Practices Amazon GuardDuty Best Practices Amazon Inspector Best Practices Amazon Macie Best Practices AWS Continuum Best Practices AWS IAM Access Analyzer Best Practices AWS Security Hub Best Practices AWS Security Hub CSPM Bes...",
+      "publishedAt": "2026-12-19T12:28:10.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "f01f3de88dd0e70ff160e76a4cb8937716e73081913d097646bec226e96e9311",
+      "title": "Ceph から学ぶストレージ入門",
+      "url": "https://zenn.dev/r4ynode/articles/ceph-storage-intro",
+      "description": "皆さんは普段、ストレージを使っているでしょうか。AWS なら、サーバにディスクを付けるなら EBS、複数のサーバでファイルを共有するなら EFS、ファイルを置いておくなら S3。どれも作ればすぐ使えて、ディスクが壊れたときや容量が足りなくなったときのことを、ほとんど気にせずに済みます。 その裏では、データを複製したり、壊れたところから復旧したり、データの配置を決めたりする仕事が動いています。今回は、クラウドが隠してくれているその中身を、もう少し詳しく見ていこうかなと思います。 題材には Ceph を使ってみましょう。クラウドでは見えない複製や復旧、容量の管理が、全部自分のクラスタの中で起...",
+      "publishedAt": "2026-12-19T12:00:05.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "85314546fc8e7bdb57c52ac73dbf1d411f3f521f383dda70b6f8e51df8c5497e",
+      "title": "AgentCore Gatewayで考えるユーザーの権限でのOAuth連携",
+      "url": "https://speakerdeck.com/hironobuiga/20261219-ai-builders-day-agentcore-gateway-oauth",
+      "description": "JAWS-UG Presents - AI Builders Day 2026 https://jawsug.connpass.com/event/401200/",
+      "publishedAt": "2026-12-19T11:58:12.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "ae0c8af9a45f43a7a99afc47905e1f3f9a0a6d02dadeb0d8a2f16d099496be2b",
+      "title": "AWS WAF introduces granular IP category labels for anonymization sources - AWS",
+      "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/aws-waf-ip-category-labels/",
+      "description": "Fast, low cost frontier open weight model for agentic work",
+      "publishedAt": "2026-12-19T04:14:31.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "b29b1d9fcc031944dec90b29d675f37bfe53d967b8d6a31321321a74e2a63d85",
+      "title": "【ガバメントクラウド】必須適用テンプレート(AWS)を複数のアカウントで一括更新し、適用状況を可視化する",
+      "url": "https://qiita.com/CloudMonkeyV/items/1d6ce2833f17837f6c21?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "※この記事は、公共システム Advent Calendar 2026の19日目の記事です。\n※この記事は約20分で読めます。\n富士通 Japan 株式会社 Public & Education 事業本部\nクラウドサービス事業部の窪田 修太です。\nガバメントクラウド上のインフ...",
+      "publishedAt": "2026-12-19T02:52:12.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "7b528cc537472a6e244b870ac207b07a2a9b88fe4edaeeaf78489e82ff2518c7",
+      "title": "Socket CLI / VS Code 拡張を用いた依存パッケージの脆弱性解析とセキュリティーポリシー管理について",
+      "url": "https://qiita.com/remmiv_wy130/items/b09276e0361857426ef2?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "本記事内の検証は、2026 年 11 月末時点の製品で試した情報です。\n\nSocket CLI : 1.16.0\nSocket Firewall Free 1.16.0\nSocket for VS Code : 2.0.3\n\n1. はじめに\n2026年3月に広く使...",
+      "publishedAt": "2026-12-18T22:08:17.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "26a9a1a66b425bd4235fb62a157ee79d2eb51bcbb5351be7ea76ae8190fc8ac0",
+      "title": "What Comes After Agentic Coding",
+      "url": "https://speakerdeck.com/watany/ai-kudou-kaihatsu-o-shikou-kara-jissen-he-agentic-coding-no-tsugi-ni-kuru-mono",
+      "description": "About Me 渡邉 洋平(watany) • • • • 所属：NTTテクノクロス株式会社 AWS Ambassadors(2024〜) JAWS-UG東京(AWSコミュニティ) 運営 寄稿：CodeZine ◦ 仕様駆動開発への期待と誤解 2026年5月2日（土）発売 https://www.sbcr.jp/product/4815636593/ 2 スピーチで頻出の説話 - アル‧ゴア⽒（2007年) - > (私訳)アフリカの...",
+      "publishedAt": "2026-12-18T12:42:27.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "7faffe5c5b755a50fa5ec202dfebde9a5ff488036f9d3b7eae08c7e6ae4edcd6",
+      "title": "Cloudflare Workers で、VPC も API キーもなしに内部 API を閉じる",
+      "url": "https://zenn.dev/yasuakiomokawa/articles/d0054769f4f69d",
+      "description": "自分は認証のサービス taimei-auth を個人で開発していて、それを呼ぶ app と合わせて 2 つの Cloudflare Worker を動かしています。app だけが呼ぶ API をインターネットから届く URL に置き、共有の API キーで守っていました。この API を service binding だけで受ける形に変えて API キーを無くしたので、決めたことと、気をつける所を残します。 Cloudflare Workers を deploy したことがある人に向けて書きます。 サービス間の API をインターネットに出さないこと自体は、珍しくありません。AWS な...",
+      "publishedAt": "2026-12-18T11:38:19.000Z",
+      "feedName": "Zenn"
     }
   ]
 }
