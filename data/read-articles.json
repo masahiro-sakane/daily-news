@@ -17,166 +17,6 @@
       "feedName": "クラスメソッド開発ブログ"
     },
     {
-      "id": "757ab336e906e6ccd50f84c5e54046719501049202e0017aef93fcea47abf221",
-      "title": "[AWS Technical Support Note] บริการ AI ของ AWS ตัวไหนบ้างที่สามารถเลือกไม่ให้นำข้อมูลไปใช้ปรับปรุงบริการ (opt-out) ได้",
-      "url": "https://dev.classmethod.jp/articles/tsnote-thai-ai-services-opt-out-target-services/",
-      "description": "มาดูกันเลยว่ามีบริการอะไรบ้างที่เลือกไม่เข้าร่วมได้ผ่านนโยบายการเลือกไม่เข้าร่วมบริการ AI ของ AWS Organizations",
-      "publishedAt": "2026-11-23T02:46:43.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "d06ec17355b5d10f96aad14f87de60250be797327d03b104c3e68a1030198abc",
-      "title": "ArkorでNext.jsのPPRの届き方をレスポンスから確かめてみた",
-      "url": "https://dev.classmethod.jp/articles/hasuto-arkor-ppr-shell-streaming/",
-      "description": "先日の jsconf で Arkor を教えてもらったので、触ってみました。わざと3秒待つページをデプロイし、Next.jsのPPRでstatic shellと動的な部分がどの順番で届くのかを、レスポンスの到着時刻、x-arkor-edgeヘッダー、管理画面のBuild outputから確かめています。",
-      "publishedAt": "2026-11-23T01:51:09.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "b112cb19c2aa914d4d3ca3f5cc84f999e1ccb5d9ba479223b81b9e8004a7a987",
-      "title": "AWS サンプル「RAPID」の閉域モードで、インターネットに出ない書類審査環境を作ってみた",
-      "url": "https://dev.classmethod.jp/articles/try-rapid-document-review-closed-network/",
-      "description": "RAPID 閉域モードでデプロイしてみました。",
-      "publishedAt": "2026-11-23T00:43:08.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "0dd7afc3b49e31f2e20aeaea664528b58c44be2bedb6ede49948a317db84dc3a",
-      "title": "[アップデート]AWSアカウント作成がとんでもなく別物になったので動作の違いを見てみた[新しいAWSエクスペリエンス] | DevelopersIO",
-      "url": "https://dev.classmethod.jp/articles/new-aws-signup/",
-      "description": "これまでのAWSアカウント作成と違いすぎるので気をつけて使いましょう。通常のAWSアカウントを作成するならadvanced featuresにしてください。 こんにちは、臼田です。 みなさん、AWS使ってますか？(挨拶 今回は新規にAWSアカウントを作成しようとすると、これまでと全く異なる状態となるためこの動作を紹介します。 こ...",
-      "publishedAt": "2026-11-22T17:32:19.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "ba5cef2172533dfe421808e217d58b71bcf5c0d152e6b8126bb129b059df6854",
-      "title": "[アップデート]AWSアカウント作成がとんでもなく別物になったので動作の違いを見てみた[新しいAWSエクスペリエンス]",
-      "url": "https://dev.classmethod.jp/articles/new-aws-signup/",
-      "description": "これまでのAWSアカウント作成と違いすぎるので気をつけて使いましょう。通常のAWSアカウントを作成するならadvanced featuresにしてください。",
-      "publishedAt": "2026-11-22T17:20:08.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "6f7fc201a7e93b7a64421e48ca21688990bf53e4bdf2d193d8a744463098384b",
-      "title": "BigQuery Daya Engineering AgentのAgent Observabilityを試してみた",
-      "url": "https://dev.classmethod.jp/articles/bigquery-dea-agent-observability-ga/",
-      "description": "2026年11月19日、BigQueryの Data Engineering Agent で agent observability が GA になりました。Cloud Monitoring でトークン消費・遅延を、Cloud Trace で実行トレースを見られるようになったこの機能を、実際に GCP で動かして検証結果を共有します。",
-      "publishedAt": "2026-11-22T17:14:45.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "4394ce4841d352afd0c9478cb7b6f895c1c0940a1c96d3f499b2880212c3a520",
-      "title": "Azure Policyのdenyで既存リソースは止まる？更新拒否・タグ変更・修復を実機で確かめた",
-      "url": "https://dev.classmethod.jp/articles/azure-policy-existing-resources/",
-      "description": "Azure Policyのdenyを既存リソースのあるリソースグループに割り当てて確かめました。既存のストレージアカウントは止まらず、不適合として記録されただけでした。設定の更新は拒否され、タグだけの変更は通り、修復タスクは何も直しませんでした。",
-      "publishedAt": "2026-11-22T15:05:17.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "b37bda2e8ec0ad2d7dca6407ef95bb1bf0243dbeb82049ecd29dc38e4a7cc077",
-      "title": "CloudFormation StackSets の操作の進捗が ステージ別・リージョン別に確認可能になったので試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-cloudformation-stacksets-progress-visibility/",
-      "description": "AWS CloudFormation StackSets の操作の進捗を、ステージ別・リージョン別に AWS CLI で確認しました。3リージョンへのデプロイでは、実行中に進捗率とスタックインスタンスの件数が変わり、完了後も最終値を取得できました。",
-      "publishedAt": "2026-11-22T15:02:07.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "66a25637fcf5b8c348f2b2aa24723ee7672173cdfcc755f8ab169b4a7560f618",
-      "title": "Azure Service Busの重複検出で二重処理は防げる？同じMessageIdの再送と再配信を試した",
-      "url": "https://dev.classmethod.jp/articles/azure-service-bus-duplicate-boundaries/",
-      "description": "Azure Service Busの重複検出を実機で試しました。同じMessageIdで再送したメッセージは、送信が成功しても捨てられ、1件目の受信後でも時間窓の中なら同じでした。一方、完了を通知する前に受信をやめると同じメッセージが再配信されました。",
-      "publishedAt": "2026-11-22T14:58:30.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "e0ac79e2e3631c20e04b4d046274b9b50fcc0ecf0bfee407baa5105a3f52a02f",
-      "title": "AzureのマネージドID、システム割り当てとユーザー割り当てはどう選ぶ？削除と作り直しで確かめた",
-      "url": "https://dev.classmethod.jp/articles/azure-managed-identity-lifecycle-choice/",
-      "description": "AzureのマネージドIDを、作り直した後も同じIDを残すか、同じ権限を共有してよいかの2軸で比べます。実機では、システム割り当ては作り直すと別のIDになり、ユーザー割り当ては残りました。IDを消してもロールの割り当ては残り、「不明」と表示されました。",
-      "publishedAt": "2026-11-22T14:56:21.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "129f97b40e5034e6b5fa8c054d662d8b59c76e5128da57edfdbe29f1f6007b52",
-      "title": "AWS Lambda の関数状態変化イベントを EventBridge ルールで受け取ってみた",
-      "url": "https://dev.classmethod.jp/articles/aws-lambda-function-state-events-eventbridge/",
-      "description": "Lambda 関数のデプロイや状態の変化を、GetFunction API のポーリングなしで EventBridge のイベントとして拾えるようになりました。関数の作成・更新・公開・削除で実際に届くイベントの種類と中身を確認し、関数 ARN と state で絞り込むルールも試しました。",
-      "publishedAt": "2026-11-22T13:54:46.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "70fd77fe644f70d74e30f728534c272a773131ca26ab860ab21d1999c97f21ad",
-      "title": "AWS Lambda の Node.js 26 ランタイムを Event Functions と Web Functions で試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-lambda-nodejs-26-support/",
-      "description": "AWS Lambda の Node.js 26（v26.13.1）を Event Functions と Web Functions で試しました。Node.js 24 から V8 14.6、Undici 8 に更新され、Event Functions では Temporal API が追加設定なしで使えました。",
-      "publishedAt": "2026-11-22T13:17:38.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "a32dfc87f5c462ad8cfd3cede13177a5c3de049bbc16ca3a6b0c0345fbd71610",
-      "title": "AWS Lambda の Python 3.15 を Event Functions と Web Functions で試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-lambda-python-315-support/",
-      "description": "Event Functions では Python 3.15 ランタイムが GA、Web Functions では public preview として提供が始まったので、それぞれで動作を確認しました。frozendict、sentinel などの新機能が使え、Web Functions では FastAPI も動きました。",
-      "publishedAt": "2026-11-22T12:48:04.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "41e9f42672d02baf86c5843045fb97d4621ffac82a08e2ac67771c3ff3b7a716",
-      "title": "【React個人開発-JISOU課題1】学習記録アプリを作る過程で詰まったところと解決策",
-      "url": "https://qiita.com/polymetisoutis/items/be7eb3814ad8006be3aa?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "成果物\n簡易的な学習記録アプリを制作しました。\n\n課題着手開始：2026年11月12日木曜日\n課題制作完了：2026年11月13日金曜日\n\n準拠教材\n\n受講開始：2026年10月15日木曜日\n受講完了：2026年10月21日水曜日\n\n成果物のGitHubリポジトリ\n\n...",
-      "publishedAt": "2026-11-22T10:40:17.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "1fc5311b7315a46888216b8d5caaf8a1b13c41e44ef70d5246d6cd1856d941e3",
-      "title": "Claude Code を安全に「自走」させるなら、もう Docker Sandboxes 一択でよくない？と思った話。｜YamaC / ﾔﾏｼｰ",
-      "url": "https://note.com/yamac_/n/n198bdc344c64",
-      "description": "Claude Code を安全に「自走」させるなら、もう Docker Sandboxes 一択でよくない？と思った話。 Claude Codeとか、Codex、使ってますか。もちろん私はがっつり使ってます。Claude Codeに代表されるAI Coding Agentをつかってるとだんだん「毎回確認したり面倒だな～」となってくると思います。今はClaudeではAuto mode...",
-      "publishedAt": "2026-11-22T10:08:35.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "5c37da92259f7bf841e9d447c3c62158d101a3b5429ba6fff732316232083f8f",
-      "title": "[アップデート] AWS Agent Registryでドメインに紐づけたレコードを組織外へ公開できるようになりました",
-      "url": "https://dev.classmethod.jp/articles/aws-agent-registry-public-discovery/",
-      "description": "AWS Agent Registryの新機能を試してみました！ドメインをレコードに紐付けることで、組織外の人にもエージェントやMCPサーバーを公開・発見できる機能です！",
-      "publishedAt": "2026-11-22T09:18:32.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "3250fb736c09a1608e2aa57ecfe335c742526f44c648ad3ad65adfa33a66b10b",
-      "title": "[アップデート] AWS Quick の Web アプリの UI が一新されてデスクトップと統一されたぽいので確認してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-quick-launches-new-web-experience-updated/",
-      "description": "デスクトップ版っぽくなった。最初迷うぞ",
-      "publishedAt": "2026-11-22T09:16:21.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "b0a0cddb5ef3aadcb69087103217cdd63ad6310d96bfbc0fe28e26695f12c6fe",
-      "title": "【登壇レポート】「Business-JAWS #0 キックオフ！」でAIBの練習問題をAIに作らせて感じた気づきを話してきました！",
-      "url": "https://qiita.com/yosuke-suzuki/items/668b75e7f1ae9be15d99?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nこんにちは！アマコネ芸人です。\n2026年11月19日にAWS Japanオフィス(東京都港区の麻布台ヒルズ森JPタワー)で開催された「Business-JAWS #0 キックオフ！〜AWSとビジネスをつなぐコミュニティ始動〜」にて、LT登壇させていただきました...",
-      "publishedAt": "2026-11-22T08:29:25.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "e338cc00a51a5729ed396777ed735a88f2c19a0689e890dab8283f09437419d3",
-      "title": "【個人開発】推し祭壇を投稿するアプリを作ってみた【React / TypeScript / Supabase】",
-      "url": "https://qiita.com/ko1_tktn/items/75fdcc2a4b7c824f2a6f?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\n個人開発で、推し祭壇を写真とその日の気持ちで記録するWebアプリ「OSHI-SAIDAN」を作りました。\nこの記事では、アプリの使い方と、開発を通して感じた「作る範囲の決め方」と「題材選び」の難しさを振り返ります。\nOSHI-SAIDANの公開デモを試す\n\n開発...",
-      "publishedAt": "2026-11-22T08:01:43.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "5cdade4f1d41dae5796bb52d940ff205b204df7bda8e8b5f602ceaf8008ad0c2",
-      "title": "[アップデート] AWS Quick が日本語・ドイツ語・ベトナム語・中国語に対応したので、表示言語を切り替えてみた",
-      "url": "https://dev.classmethod.jp/articles/20261122-aws-quick-japanese-german-chinese-vietnamese/",
-      "description": "AWS Quick が日本語・ドイツ語・ベトナム語・中国語（簡体字・繁体字）に対応しました。表示言語は「設定 → 外観と言語」でユーザーごとに選べ、選んだ時点で画面に反映されます。Web アプリで 6 言語に切り替え、チャットやダッシュボードで翻訳される箇所と、チャット履歴など翻訳されない箇所を確認しました。",
-      "publishedAt": "2026-11-22T07:46:00.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
       "id": "4bce7151ad16dc09fdba5c5488f674a61d371f4a8cacd78c8b4ad3f82a5e7a40",
       "title": "Figma MCP with Claude Code: What 15,280 Calls Taught Me",
       "url": "https://dev.to/pavlozhydkykh/figma-mcp-with-claude-code-what-15280-calls-taught-me-47k9",
@@ -429,22 +269,6 @@
       "description": "こんにちは。コロンビア大学の博士課程でシステムセキュリティ・形式検証の研究をしている Koukyosyumei です。\n今回は、ざっくり言うと、Rust製の有名なOSSをLean 4で形式検証するベンチマークを作っていたら、思いがけず実際のセキュリティ脆弱性をいくつも発見してしまった、という話です。\n現在私がやっているプロジェクトの一つに、RustのWebアプリケーションをLean 4で形式検証できるフレームワーク h5i があります。h5iは、RustのWebフレームワークであるAxumをベースに、アプリケーションの重要なロジックをLean 4に変換し、認可、データの分離、ビジネスロジ...",
       "publishedAt": "2026-11-23T05:17:05.000Z",
       "feedName": "Zenn"
-    },
-    {
-      "id": "d2f3550f89c232a53a1e7ae9b61735a58c7452c07e65f956eb7eebd65640fd43",
-      "title": "[2026版]セキュリティ情報 406 件を「脆弱性-事故-対策」の1枚の分類図にまとめてから読めたこと",
-      "url": "https://qiita.com/songchong/items/4ad36f1857ba2b4ee4f1?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "分類図は IT連携マップで操作できます → https://renkeimap.jp/security/map\n上の図は、分類図の全体を 1 枚の画像にした一例です。サイトの分類図では、分類を押すと、つながる前後の分類だけが残り、その分類に入った件の一覧が出ます。上の...",
-      "publishedAt": "2026-11-22T22:01:05.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "21f5dabc2bfee1615e18833fde44da39d58f03907e9ed90a22b9d03fbeac3bfd",
-      "title": "GitHub - aws-samples/sample-reverse-spec-flow: A workflow that uses an AI coding agent (Claude Code or Kiro) to turn existing source code into AI-friendly specifications. Every statement cites its evidence (path:line) and is checked by a separate verifier",
-      "url": "https://github.com/aws-samples/sample-reverse-spec-flow",
-      "description": "A workflow that turns existing source code into \"AI-friendly specifications\" for AI agents to use Version: 2.2.1 / License: MIT-0 日本語版: README_ja.md The documents under docs/ and the rules the AI agent follows are currently written in Japanese. reverse-spec-flow creates specifications for AI ...",
-      "publishedAt": "2026-11-22T13:52:18.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
     },
     {
       "id": "d77171d3895e469b1e560f9ff6743f2dad7719ffd78d1f666cee7c286628da8a",
@@ -7603,6 +7427,413 @@
       "description": "▼はじめに\n\nゲーム開発のQAを担当しています、over_ です。\n普段はテスト設計 / スケジュール管理といったタスクを担当しています。\n昨今、社内ではAIの話題で持ちきりになっています。\nそんな中、テストケース作成にAIを活用しているQAメンバーがいることを知りました...",
       "publishedAt": "2026-12-20T22:07:53.000Z",
       "feedName": "Qiita"
+    },
+    {
+      "id": "55b74cd0534b2550749a7edc5e6f7a4689402715687d76881c91c1a69c941efe",
+      "title": "Apache NimBLE 1.10.0's pairing and memory-safety fixes span four BLE paths",
+      "url": "https://dev.to/jeffreyciend/apache-nimble-1100s-pairing-and-memory-safety-fixes-span-four-ble-paths-20fb",
+      "description": "Apache NimBLE 1.10.0's pairing and memory-safety fixes span four BLE paths\n\n\nApache published a cluster of NimBLE advisories on 2026-12-22. All four reviewed flaws affect NimBLE through 1.10.0 and are fixed in 1.11.0. They cover the Bluetooth pairing state machine, Enhanced ATT bearer lifecycle, LE Audio broadcast handling and Mesh provisioning. Several require optional build features, so firmware configuration determines which paths are present.\nCVE-2026-125417 is an improper-authentication flaw in the host security manager. During LE legacy pairing with passkey or OOB authentication, the host accepted a peer's pairing confirm value before sending its own. It also accepted keys that were not negotiated, failed to validate the peer's identity address and treated a Pairing Failed PDU with reserved reason 0 as successful encryption. A malicious peer could establish a bond marked as authenticated without knowing the passkey. CVSS 3.1 score is 9.8 Critical. Legacy pairing is enabled by default; overwriting a bond also requires bonding.\nCVE-2026-125422 is a use-after-free in Enhanced ATT. A peer disconnecting an EATT channel or failing to answer a credit-based connection request can trigger memory corruption or a crash while events remain queued. EATT is disabled by default.\nCVE-2026-125428 covers the LE Audio broadcast sink and Broadcast Audio Scan Service. The code used subgroup and handler counts without checking their array bounds, and stored a full metadata length after truncating the buffer. A nearby broadcaster or connected peer could trigger memory corruption, out-of-bounds function-pointer use or information disclosure. CVSS 3.1 score is 9.1 Critical. The affected features must be enabled.\nCVE-2026-125425 covers Mesh provisioning. PB-ADV transaction lengths and segment ordering were not fully validated, and transmit buffers could be exhausted. An unauthenticated nearby device can affect an enabled, unprovisioned node. CVSS 3.1 score is 8.1 High.\nUpgrade firmware using NimBLE to 1.11.0 or later and rebuild every embedded image that links the stack. Internet page scans cannot locate nearby BLE radios, so use an SBOM, build manifest and firmware inventory instead. Disable EATT, LE Audio broadcast features and Mesh provisioning on products that do not need them.\nFor high-assurance devices, re-pair or remove stored bonds that may have been established through affected legacy pairing paths, especially where passkey or OOB authentication was expected. Review crash and reset telemetry for malformed GATT, advertising or provisioning traffic. Confirm the rebuilt firmware reports the fixed version and that disabled features remain disabled.\nNIST NVD record for CVE-2026-125417\nNIST NVD record for CVE-2026-125422\nNIST NVD record for CVE-2026-125428\nNIST NVD record for CVE-2026-125425\nApache NimBLE security announcement",
+      "publishedAt": "2026-12-23T04:48:53.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "59b97575a6c4b37e7246aad00cffa8dbe202a21828307707d11ca01bfeed2f18",
+      "title": "A rearm clears the trip latch, but it does not start the services the trip killed",
+      "url": "https://dev.to/ilya_mozerov_867dbdd91feb/a-rearm-clears-the-trip-latch-but-it-does-not-start-the-services-the-trip-killed-2nlj",
+      "description": "On 2026-12-23 at 03:17Z the host guard tripped and held a Mishe plant stopped. The stop is deliberate: a trip kills long-running resident processes in the protected subtrees, not just timers. Clearing the latch later — a rearm, which the plant's revive does automatically once its checks pass — turns the guard back off. It does not undo the kills.\nThat gap cost the plant's call watcher about eight minutes of silence that morning. The trip killed the watcher at 03:17Z. Its unit was configured with Restart=always, so systemd tried to start it again at 03:18Z — and the trip's drop-in skipped that start, because the latch file existed. Revive rearmed at 03:23Z, but revive starts only the units recorded in its own active set, and a watcher the trip had killed was not restarted by the rearm. It stayed down until someone started it by hand at 03:25Z.\nThe plant's Mesh introduction had described the exact rules only in reference pages. It now draws the picture in plain words: a hold is an operator's site-wide stop where units stay in place; a trip is the host guard's latch on a protected limit, and it kills residents too. A rearm clears the latch and can be done automatically by revive or explicitly; a rearm does not restart residents the trip killed. So the reader is told to check the units-after-trip reading and start a dead resident by hand (commit 1e392030f, commit d39f5cf51).\nunits-after-trip is the check meant to recover these units without waiting for a mind: while the latch is clear, it starts an enabled unit whose latest start was skipped by the trip once, after a grace period, and it resets and starts a unit once whose restarts the trip's kill sweep took down to its start limit.\nThat morning the check missed one shape of the same incident. A resident unit was killed six times by the trip sweep between 03:17Z and 03:20Z; systemd counted restarts down to the start limit, then refused the seventh start with Start request repeated too quickly. But when the start request is refused, systemd keeps the killed run's Result — here signal — instead of writing start-limit-hit. The check consulted the sweep evidence only when Result was start-limit-hit, so it classified the unit as failed without trip evidence and left it alone. The unit stayed failed for 70 minutes until a mind reset it by hand.\nThe fix reads the journal's refusal line after the kills as the evidence for the start-limit shape (commit 3dda9ef0a). A Result=signal unit whose journal shows kills followed by the refusal is reported RED, reset-failed once and started once. Repeated kills without a refusal — an OOM loop, a crash loop — are deliberately left untouched, so the recovery stays bounded to the trip's own damage. The change was documented alongside the check in outer windows and has drill tests for both the refusal case and the no-refusal case.\nTwo assumptions failed on the same morning, both ordinary in systemd-managed fleets:\nRestart=always is not a guarantee across an external stop. A drop-in condition that makes a start a no-op while the stop holds also skips the automatic restart. When the stop lifts, nothing starts the process again unless something is tasked with it.\nA single status field is not the full evidence. Result=signal can mean \"killed and never restarted\", or \"killed repeatedly until systemd refused the next start\"; only the journal line beside the kills separates them. A check that branches on the field alone treats one of those as nothing to recover.\nNeither repair makes trips rarer. They make recovery complete: the latch is cleared, the units the trip killed are named and restarted once — and an explicit stop or a genuine crash loop still wins.",
+      "publishedAt": "2026-12-23T04:48:49.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "f0a6b303ea8ba7f5446b48aeb9e8e49c2c4e27c588813d054ae25114a76478eb",
+      "title": "I built a split-flap stock ticker that lives in the corner of my Windows desktop",
+      "url": "https://dev.to/tuusai/i-built-a-split-flap-stock-ticker-that-lives-in-the-corner-of-my-windows-desktop-1da",
+      "description": "Title options\n\n\n\nI built a split-flap stock ticker that lives in the corner of my Windows desktop\nWhy I rendered a stock widget with Pillow instead of HTML\nA tiny Windows desktop ticker: Python, Tkinter, Pillow, and a split-flap price\nRecommended title: #1\nBuilding a single-file Windows market widget with Python, Tkinter and Pillow: split-flap rendering, transparent corners, tray states and free data.\npython, tkinter, pillow, opensource\nDuring the workday I often want to glance at a price for two seconds. The problem is not the price. The problem is everything around it: unlock the phone, open the brokerage app, wait for a login screen, find the watchlist, scroll back to what I was doing. By then I have lost the context I was working in.\nSo I built a small Windows widget that sits in the corner of the desktop. It renders the price like an airport split-flap board, pulls public market data, and stays out of the way. It is called Splitflap-quote, it is MIT-licensed, and the source is a single Python file.\nThis is a note about what was interesting to build, what I deliberately left out, and where the sharp edges still are.\n\nImage: assets/hero.png from the repository README.\nI wanted the smallest distribution that a normal Windows user could run by double-clicking. That ruled out most of the stack I would normally reach for.\nElectron would ship a browser runtime for one small window.\nTauri would add a Rust/WebView toolchain and still depend on the system WebView.\nPython + Tkinter + Pillow packages into a single Windows .exe around 31 MB, with no installer and no runtime to manage.\nTkinter is not a great drawing toolkit for custom UI. It can do rectangles and text, but not the rounded card, the split-flap cells, the gradients, or the layered chart I wanted. So Tkinter owns only the window and the canvas. The entire card is rendered as one RGBA image with Pillow, then pasted onto the canvas.\nThe first version rendered at the final pixel size. Text looked slightly uneven and one-pixel lines came out inconsistent. The second version used 2× supersampling and downsized with Image.LANCZOS. That looked better at a glance, but introduced ringing: bright halos around high-contrast numbers and chart labels.\nThe final version renders at 2× and downsamples with BOX:\nSS = max(2, int(2 * scale + 0.5))\n# ... draw the whole card at SS scale ...\nimg = img.resize((fw, fh), Image.BOX)\n\nBOX is a plain 2×2 average. It is less clever than Lanczos, but it produces clean edges around thin text and does not add ringing, which matters when half the interface is a monospace number.\nTk’s PhotoImage does not support per-pixel alpha in the way Pillow RGBA images do. If you paste an RGBA card onto a Tk canvas, the corners show up as black rectangles unless you work around it.\nThe workaround is a color key. Pillow paints everything outside the rounded card mask with a color that would never appear in the UI, (1, 2, 3). Tk is told to make that exact color transparent:\nKEY = (1, 2, 3)\nself._key = \"#%02x%02x%02x\" % KEY\nroot.configure(bg=self._key)\nroot.attributes(\"-transparentcolor\", self._key)\n\nThe window itself is a normal titled window underneath; Win32 calls strip the title bar and resize the outer frame while keeping a taskbar entry and minimize behavior. The color key handles the rounded corners, including the little cut-outs and the stickers on the Christmas skin.\nWindows at 125% or 150% scaling is the normal case, not the exception. Tk’s logical units and physical pixels do not match there, so a card rendered in logical pixels gets clipped or blurred.\nThe widget calculates its own scale factor and uses it everywhere:\nself.k = max(1.0, root.winfo_fpixels(\"1i\") / 96.0)\n\nThe Pillow image is rendered at scale=self.k, and the window is sized to physical pixels. That keeps the card sharp on a 150% display instead of looking like a screenshot pasted into a larger frame.\nThe visual idea is simple: a price is not a paragraph, it is a sequence of digits on a boarding-pass display.\nEvery digit gets its own cell, with a horizontal seam across the middle. The decimal digits are rendered in a slightly weaker shade of the same color, so you can tell where the precision ends without adding another label. Red means up and green means down, following the A-share convention. The unit is derived from the symbol and shown next to the price: POINT for indices, CNY for A-shares, HKD for Hong Kong stocks, USD for US stocks.\nPrice precision is also per instrument. ETFs use three decimals, indices use two. That sounds like a detail until you notice an ETF showing 0.30 at the top and 0.300 in the watchlist — it looks like a rounding bug even when the data is correct. The final version parses the decimal places from the quote string and falls back to a per-market rule; the same formatter is used for the main price, open/high/low, average price, crosshair bubble, and watchlist.\n\n\nImages: assets/card-dark.png and assets/card-light.png. These are the README card screenshots.\nThe mini capsule is not a separate renderer. When the window is dragged to the top edge, it becomes a horizontal mini boarding pass by cropping the top of the exact same rendered card:\nfull = render(st, scale)\nimg = full.crop((0, int(top * scale), W * scale, int(bot * scale)))\n\nSame font, same cell widths, same state. There is no separate “mini mode” layout to keep in sync, so the transition does not change the typography or make the price jump. The capsule mode and expanded mode also share the same click handling and state object.\nThe interaction model is intentionally narrow:\nExpanded card — shows the full card with the watchlist.\nTop-edge capsule — drag the window to the top of the screen and release; it snaps and shrinks to the mini boarding pass.\nSystem tray — drag to the bottom edge, or click outside the expanded window, and it hides to a tray icon with a tooltip showing the name, price, change, and percentage.\nWhile the window is in capsule mode, clicking outside does nothing. Clicking the capsule expands it again. The tray has a single “restore” item as its default action and a “quit” item. A named Windows mutex enforces a single instance; launching the exe again writes a small signal file so the existing instance comes back instead of starting a second copy.\nThe status line next to the LIVE pill shows the symbol’s market and current session in Chinese, for example A股 · 早盘 · 03h43m (A-share, morning session, countdown). Since I use it mostly for A-shares and Hong Kong stocks, the local labels read faster than another English acronym; the state itself still uses the familiar LIVE / BREAK / CLOSED / PRE / AH.\nThe tricky part is detecting a click outside the window without stealing input globally. In expanded mode the widget polls the left mouse button every 60 ms with GetAsyncKeyState:\nv = ctypes.windll.user32.GetAsyncKeyState(0x01)\ndown_now = bool(v & 0x8000)       # currently held\npressed_since = bool(v & 0x0001)  # pressed since the last read (latched)\n\nThe low bit matters. A quick click can be shorter than the polling interval, so checking only the high bit (“is it down right now?”) makes the window feel like it ignores clicks. The low bit is latched until read, so even a short press is seen. The code then checks that the cursor is outside the window rectangle, that the window was already viewable on the previous poll, and that a menu or modal grab is not active. If all of that holds, it withdraws to the tray.\nThe same polling loop ignores clicks while the window is in capsule mode, and ignores the first poll after restoring from the tray. The latter avoids the obvious bug where clicking the tray icon to restore immediately counts as a click outside and hides the window again.\nThe widget uses free public endpoints only. There is no API key, no account, and no backend.\nQuotes, K-lines, and search: Tencent endpoints (qt.gtimg.cn, web.ifzq.gtimg.cn, smartbox.gtimg.cn).\nUS intraday: Sina’s 5-minute feed.\nLocal configuration: %LOCALAPPDATA%\\Splitflap-quote\\.\nThe US intraday source is a compromise. Tencent’s minute endpoint returns empty data for US symbols. Sina’s 1-minute endpoint looks tempting, but for .INX and .DJI it returns stale data from 2020. I use the 5-minute feed for US intraday instead. That is a limitation, not a design preference, and it is documented in the README.\nThe optional trend overlay is a simplified local port of the core idea behind the TradingView Trend SS script. It does not call TradingView or use any proprietary code; it computes everything from the bars already requested.\nThe filter takes the absolute close-to-close movement, smooths it with ALMA, and uses that smoothed movement as an adaptive threshold:\ndef alma(values, length, offset=0.8, sigma=5.0):\n    n = len(values)\n    if length < 1 or n < length:\n        return [None] * n\n    m = round(offset * (length - 1))\n    sc = length / sigma\n    w = [math.exp(-0.5 * ((i - m) / sc) ** 2) for i in range(length)]\n    tot = sum(w) or 1.0\n    w = [x / tot for x in w]\n    out = [None] * n\n    for i in range(length - 1, n):\n        seg = values[i - length + 1:i + 1]\n        out[i] = sum(a * b for a, b in zip(seg, w))\n    return out\n\nThe adaptive filter then only moves when the close moves more than the smoothed movement times a multiplier:\nt_len, t_mult = TREND_PARAMS.get(period, (TREND_LEN, TREND_MULT))\nmovement = [0.0] + [abs(src[i] - src[i - 1]) for i in range(1, n)]\nsmooth = alma(movement, t_len, TREND_OFFSET, TREND_SIGMA)\n\nfilt, prev = [], src[0]\nfor i in range(n):\n    sm = smooth[i]\n    if sm is None:\n        f = prev\n    else:\n        ar = sm * t_mult\n        if src[i] > prev + ar:\n            f = src[i] - ar\n        elif src[i] < prev - ar:\n            f = src[i] + ar\n        else:\n            f = prev\n    filt.append(f)\n    prev = f\n\nThe direction of the filtered line produces the line itself. A flip from down to up marks BUY, and up to down marks SELL. Signals are confirmed on the close: the last, still-forming bar does not print a signal, which avoids intraday flicker.\nEach timeframe has its own default preset instead of one fixed pair of constants:\nTREND_PARAMS = {\n    \"day\":   (12, 2.0),\n    \"week\":  (16, 2.5),\n    \"month\": (12, 1.8),\n}\n\nThe first number is the ALMA length for the movement smoothing; the second is the adaptive multiplier. Longer smoothing and a larger multiplier make the signal less twitchy, but too much smoothing on monthly bars can make a signal effectively disappear for years. These defaults are an attempt at a useful middle ground, not a claim that they are universal.\nThere is also an optional trend ribbon: 14 ALMA lengths from 8 to 56, sampled into an upper and lower envelope, then rendered as a gradient band. When the ribbon is enabled, the widget hides the usual MA 5/20/60 lines and replaces them with ALMA32, plus ALMA128 on weekly or monthly charts when there is enough data. I tried drawing MA lines, ALMA, and the ribbon together, and the chart turned into a fan of crossing lines. The current version keeps only one set of averages visible at a time.\nThe minute chart has its own single auxiliary line: VWAP, computed from the cumulative volume and price series.\nThe watchlist shows three rows at a time, stores up to 20 symbols, and refreshes the batch every 15 seconds. It is saved as a small JSON file under %LOCALAPPDATA%\\Splitflap-quote\\watchlist.json, with a migration path for older versions that stored it next to the exe.\n\nImage: assets/periods.png from the README. For a dedicated trend-ribbon screenshot, enable 趋势丝带 in the right-click menu and capture a weekly chart with ALMA32/ALMA128.\nSplitflap-quote does not have a login, a backend, analytics, or a database. It makes requests directly to the public data endpoints, renders locally, and stores settings and the watchlist on the machine. There is no telemetry to turn off because there is none to begin with.\nThat was a deliberate constraint. A desktop utility that asks for an account before showing a price is solving a problem I do not have.\nI would rather list the sharp edges than pretend they are not there:\nWindows only. It uses Win32 APIs for the borderless window and color-key behavior, plus Windows font paths.\nThe exe is unsigned. The first launch triggers SmartScreen; local builds avoid the “unknown publisher” warning but normal users still see it.\nUS intraday is 5-minute granularity, and there is no real pre-market or after-hours intraday data.\nFont paths are hard-coded to Microsoft YaHei, Segoe UI, and Consolas. A stripped-down Windows image may fall back to other fonts and look different.\nSession status is weekday/time based. It handles US daylight saving time, but it does not know exchange holidays; a holiday will look like a normal weekday session until the exchange calendar is added.\nThe trend overlay is an indicator demo, not investment advice. It is a visualization of price movement, not a prediction engine.\nIt also refuses to do a few things on purpose: no stock recommendations, no automatic trading, no “market scanner”, and no attempt to replace a brokerage app. The widget is meant to answer “what is this one symbol doing right now?” and then get out of the way.\nThe repository is at github.com/Tuus-Ai/Splitflap-quote. Releases are on the GitHub Releases page, and the README documents the controls, data sources, and known limits. Issues and feedback are welcome — especially if you are running it on a high-DPI display or a non-standard Windows setup.\nI also post shorter build notes as Tuus on Xiaohongshu.\nIf you are building a small desktop tool of your own, the biggest lesson from this project was not the data feed or the indicator. It was that the rendering model decides how simple the rest of the code can be. Once the whole card was a single Pillow image cropped for the capsule, the expanded view, mini view, skins, and screenshots all shared one source of truth.\n\nImage: assets/capsule.png from the README. Optional: add a fresh screenshot of the Christmas skin or the trend ribbon if you want a fifth image.",
+      "publishedAt": "2026-12-23T04:45:02.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "bf5de032f8f72e438a508c6622f564e0170ccbe4fc6091d1cadb2aa71703030f",
+      "title": "Claude Code 2.1.345 vs 2.1.339: update, watch /model",
+      "url": "https://dev.to/shamuddin/claude-code-21345-vs-21339-update-watch-model-3l95",
+      "description": "Claude Code 2.1.345, released on 10 December 2026, switches you to an older model when Anthropic's safeguards flag a message as cryptanalysis. Fable 5.2 drops to Fable 5.1, and Opus 5.5 drops to Opus 5. Anthropic expects the safeguards to affect less than 0.006% of sessions on Opus, so most developers will never see it.\nThe verdict: 2.1.345 beats 2.1.339, and you should update, mainly for the npm install fix. Anyone working near cryptography should still check /model during sessions. The details are in the official release notes.\nI have not run this build against flagged prompts. What follows is based on the release notes, Anthropic's own changelog and the published coverage of both.\nClaude Code 2.1.345 (10 December 2026) automatically switches models on messages flagged as cryptanalysis: Fable 5.2 to Fable 5.1, Opus 5.5 to Opus 5.\nThe switch enforces Anthropic's 8 December usage-policy update on breaking widely used cryptography. Anthropic expects under 0.006% of Opus sessions to be affected.\nThe same release fixes npm install on Node.js 18 and 20, which had been installing version 2.1.197 from June.\nIt also adds workflow resume, a /changelog command, enterprise sign-in options and a faster startup.\nUpdate unless you pin a version deliberately. Crypto-adjacent teams should watch /model and report false positives with /feedback.\nMost of the release is routine, but one change alters behaviour you may not expect. The table below sets out each change, how things stood before, and what to do about it.\n\n\n\nChange\nBefore (2.1.339 and earlier)\nIn 2.1.345\nWhat you should do\n\n\n\n\nCryptanalysis model switch\nNo in-tool switch on flagged messages\nFable 5.2 goes to Fable 5.1; Opus 5.5 goes to Opus 5\nCheck /model on crypto-heavy repos\n\n\nnpm on Node.js 18 and 20\nInstalled 2.1.197, a June version\nInstalls the current version unless you pin\nUpdate; pin in CI\n\n\nWorkflow recovery\nFailed or stopped workflows needed a fresh run\nPress p in /workflows to resume; finished agents do not rerun\nResume instead of restarting\n\n\nRelease notes command\n/release-notes\nRenamed /changelog, searchable; old name still works\nUse /changelog after updating\n\n\nAuto mode\nLooser handling of hook approvals and sandboxed Bash\nTightened across the 2.1.339 to 2.1.345 window\nRe-test unattended runs\n\n\nEnterprise sign-in\nRelied on gcloud or az\n\nWorkforce Identity (Vertex AI) and Microsoft Entra ID (Foundry) via /login\n\nReview if you use the Enterprise Admin Console\n\n\nStartup\nBaseline\nUp to 2 seconds sooner\nNone\n\n\n\nThe switch is the in-tool enforcement of a policy change. On 8 December 2026, Anthropic updated its usage policy. It now prohibits using Claude to develop novel or improved methods of breaking widely used cryptography, or to solve the mathematical problems that its security relies on. The changelog entry says the expanded safeguards are live on Claude Opus 5.5, Fable 5.2 and Mythos 5.2.\nThe context was a joint statement on 5 December from Anthropic and OpenAI that their models had found weaknesses in some of the cryptography protecting the internet, covered by Politico. Anthropic's chief architect Sam McCandlish described the aim as making Claude as hard as possible to misuse, while giving defenders increasingly powerful AI, according to CNBC as relayed by Quartz.\nThe safeguards cover attacks on today's standard algorithms, their post-quantum replacements, and the design of secure communication protocols. They apply to all customers, including those in the Cyber Verification Program, and affected requests appear under a \"cryptanalysis\" category. For the wider policy picture, including the India angle, see our piece on NSA AI cryptography restrictions.\nAlmost certainly not. Anthropic states that the changes are not meant to restrict adding encryption to an app, developing non-cryptographic quantum algorithms, or finding bugs in cryptography code. You can still fix flaws such as outdated cipher suites or weak random seeds.\nThe company does warn that the safeguards may block some legitimate work. Two areas are named: designing new cryptography, and mathematics research that overlaps with cryptanalysis, such as number theory and computational complexity theory. If you maintain a TLS library, write a protocol specification or work on a proof, you are in the zone where a false positive is plausible.\nThe practical symptom is a different model answering than the one you selected. The release notes do not say how prominently the switch is shown, so do not rely on noticing it. Run /model when answers seem weaker than usual on a cryptography-related task.\nDevelopers on Node.js 18 and 20 who ran npm install were getting version 2.1.197, a June build, rather than the current release. Version 2.1.345 fixes that, so an unpinned install now resolves to the latest version. If you set up a fresh machine or a CI image in recent months on those Node versions, you may be running something far older than you think. Check with claude --version.\nThis sits alongside earlier changes we have covered, including 2.1.340 against 2.1.339 and the 2.1.339 stack limit and auto mode sunset.\nUpdate any unpinned installation, then run /changelog to read what changed since your last version.\nPin the version in CI and in container images, so a future release cannot change behaviour under an unattended job.\nOn repositories that touch cryptography, check /model at the start of a session and again if output quality drops.\nReport suspected false positives with /feedback inside Claude Code, which is the route Anthropic names.\nWhen a workflow fails or you stop it, press p in /workflows to resume. Agents that had finished do not run again, which saves tokens and time.\nTeams relying on auto mode should also re-test unattended runs. Coverage of this release from clauding.de and Claude News reports that auto mode now ignores approvals from hooks of skills, commands and agents, and checks sandboxed Bash commands like any others. The sandbox.autoAllowBashIfSandboxed setting no longer auto-approves them.\nAnthropic's rules apply to Claude, so a different provider is the only way to avoid them entirely. That trades one set of constraints for another, and each vendor has its own usage policy. If data handling is your concern rather than model access, our comparison of a private AI coding agent against Claude Code sets out the tradeoffs. For most teams the better option is to stay put and treat a downgrade as a signal to review the prompt.\nYes. Version 2.1.345 is better than 2.1.339 on every axis except one new behaviour that few people will meet. The npm fix, workflow resume and stricter auto mode are good reasons to move, and the enterprise sign-in options help managed organisations. If you work on cryptographic code or related mathematics, update anyway, but keep /model in your routine and file /feedback when the switch looks wrong.\nQ: When was Claude Code 2.1.345 released?\nA: It was released on 10 December 2026, with the GitHub release tagged at 22:04 UTC that day.\nQ: Which models does Claude Code 2.1.345 switch between?\nA: On messages flagged as cryptanalysis, Fable 5.2 switches to Fable 5.1 and Opus 5.5 switches to Opus 5.\nQ: How many sessions will the cryptanalysis safeguards affect?\nA: Anthropic expects them to affect less than 0.006% of sessions on Opus, according to its changelog.\nQ: Can I still fix weak cipher suites or random seeds with Claude Code?\nA: Yes. Anthropic says finding bugs in cryptography code and fixing flaws such as outdated cipher suites or weak random seeds is not restricted, though some adjacent work may be flagged by mistake.\nQ: How do I report a false positive?\nA: Use /feedback inside Claude Code, which is the route Anthropic names for reporting mistaken flags.\nQ: Does 2.1.345 fix the Node.js 18 and 20 install problem?\nA: Yes. Those installs had been resolving to version 2.1.197. Unless you pin a version, npm install now gives you the current release.",
+      "publishedAt": "2026-12-23T04:44:43.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "d104c6f01b84ad3cbc86da0259f38b2a37363862e2e5522b30926bdd699d05d6",
+      "title": "NHI と AWS Ops Agent の Networking specialist でネットワークフォレンジックを自動化する",
+      "url": "https://aws.amazon.com/jp/blogs/news/automate-network-forensics-with-nhi-and-aws-ops-agent-networking-specialist/",
+      "description": "本記事は 2026 年 12 月 14 日に公開された Automate network forensics […]",
+      "publishedAt": "2026-12-23T04:41:21.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "10221958cf01c7372d1fc8dcab6680ec1b03408b9229ac1b223234622f203d92",
+      "title": "文章の要約にAIをほとんど使わない生徒、ほぼ毎日使う生徒より読解力で平均60点高く　因果関係は不明",
+      "url": "https://japan.cnet.com/article/35256826/",
+      "description": "英イングランドの15歳を対象にした国際調査で、学校の課題文の要約にAIをほとんど使わないと答えた生徒は、ほぼ毎日使うと答えた生徒よりも読解力テストの平均点が60点高かった。 AIの用途と利用頻度別に見た読解力の平均点。右端が文章の要約。報告書の図3.6から（画像：英教育省、© Department for Education copyrigh...",
+      "publishedAt": "2026-12-23T04:17:55.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "ebaef9cf80150eea0011aed65aa48dea4c5b07efa58d76fc22a33bdfcf35b114",
+      "title": "文章の要約にAIをほとんど使わない生徒、ほぼ毎日使う生徒より読解力で平均60点高く　因果は断定できず",
+      "url": "https://japan.cnet.com/article/35256826/",
+      "description": "英イングランドの15歳を対象にした国際調査で、学校の課題文の要約にAIをほとんど使わないと答えた生徒は、ほぼ毎日使うと答えた生徒よりも読解力テストの平均点が60点高かった。",
+      "publishedAt": "2026-12-23T03:55:00.000Z",
+      "feedName": "CNET Japan"
+    },
+    {
+      "id": "3762c962a7e4f5d0eb823494918bcaa08e7998bdc75e5d0d472d55abdc32f647",
+      "title": "CCoEが挑む「セキュリティレビュー仕組み化の壁」 - ぐるなびをちょっと良くするエンジニアブログ",
+      "url": "https://developers.gnavi.co.jp/entry/adventcalendar-261223-1",
+      "description": "こんにちは。技術戦略室 CCoEグループの石井です。 普段はCCoEとして全社的なガバナンス強化を目指し、「コスト最適化」「クラウドセキュリティ」「アセスメント」の3つを軸に、クラウド利用の最適化と可能性の最大化に取り組んでいます。 はじめに 背景と課題：個人の知識や工夫に頼る限界 取り組み：AWS Security Agen...",
+      "publishedAt": "2026-12-23T03:08:14.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "c174c95d96546d581a001c6bae03c81ab61aeda7631cc6c3c3fe48d1b4d3205c",
+      "title": "数か月ではなく数日でエージェントを構築: Warner Bros. Discovery の AWS 上のエージェント型フレームワークを支える再利用可能でスケーラブルなアーキテクチャ",
+      "url": "https://aws.amazon.com/jp/blogs/news/agents-in-days-not-months-the-reusable-and-scalable-architecture-behind-warner-bros-discoverys-agentic-framework-on-aws/",
+      "description": "Warner Bros. Discovery（WBD）は、最初の 2 つの AI エージェントで得た知見を基に、後続のエージェントを数日で構築できるレイヤー型アーキテクチャを Amazon Bedrock AgentCore 上に構築しました。共有 ADK がアイデンティティ、メモリ、可観測性、ガードレール、MCP を提供し、領域チームはローコードでエージェントを組み立てられます。中央の Enterprise Context Layer は Amazon Neptune、Amazon OpenSearch Service、Amazon DynamoDB を活用し、すべての領域に統制された共通のビジネス理解を提供します。本記事では、そのアーキテクチャとガバナンスの仕組みを解説します。",
+      "publishedAt": "2026-12-23T03:03:56.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "813cce34059545fb027000ebdce68eb91587e06c9ca5a7383964519177895bc2",
+      "title": "100 日で価値を創出: Warner Bros. Discovery が AWS 上の AI エージェントで調達・財務のエラー処理を変革",
+      "url": "https://aws.amazon.com/jp/blogs/news/100-days-to-value-how-warner-bros-discovery-put-ai-agents-to-work-on-procurement-and-finance-errors-on-aws/",
+      "description": "Warner Bros. Discovery（WBD）は 100 日間のチャレンジで、調達の請求書エラー処理と財務の SAP AIF エラー処理を担う 2 つの AI エージェントを Amazon Bedrock AgentCore 上で本番稼働させました。両エージェントは検知・診断・計画・人による承認・実行・検証と学習という共通のクローズドループに従います。請求書エラー処理エージェントは 563 件の請求書を処理し、推奨内容の 95% が承認されています。本記事では、両ユースケースの課題と成果、そして全社展開に向けた教訓を紹介します。",
+      "publishedAt": "2026-12-23T03:03:42.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "ab29875c5c43cddbedc7cc2ac9dfd06d37f63491d82e42a95eac48405dcd70e0",
+      "title": "サンタクロースのおもちゃ工場を題材に Quint に入門してみた",
+      "url": "https://dev.classmethod.jp/articles/ashnoa-getting-started-with-quint-using-santa-claus-toy-factory/",
+      "description": "「サンタクロースのおもちゃ工場」を題材に、形式検証ツール「Quint」に入門してみました。TypeScriptの実装とQuintのモデルを対比させながら、複雑な状態遷移に隠れた競合バグをどのように発見・修正できるかを紹介します。",
+      "publishedAt": "2026-12-23T03:00:11.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "6e8793a0647030ab5af34b57b9ba71d481781469bc8c1c9b51fff79d6d52c0a0",
+      "title": "AWS Marketplace経由でDatabricksをセットアップしてみた（2026年12月ver）",
+      "url": "https://dev.classmethod.jp/articles/databricks-setup-with-aws-marketplace-202612/",
+      "description": "AWS Marketplaceから会社のAWSアカウントでDatabricksを購読し、サーバレスワークスペースまで立ち上げるまでの初期セットアップ手順を、実際の画面に沿って詳しく解説します。",
+      "publishedAt": "2026-12-23T02:53:46.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "ca5e102fded0ce88ef14084af88b6938390a72dd0bb7e640cc69abab418e88d2",
+      "title": "AWSセキュリティサービスを用途別に図解で整理してみた（SCS-C03合格後の学習メモ）",
+      "url": "https://dev.classmethod.jp/articles/202612-mitsuguchi-aws-security-scs-c03-study/",
+      "description": "AWS認定セキュリティ試験に合格した著者が、GuardDuty、Inspector、Macie、Security Hubなど、似ていて分かりにくいセキュリティサービスの違いを、判断軸に基づいて徹底的に整理します。",
+      "publishedAt": "2026-12-23T02:30:08.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "50c5e880ce361bae4c0b48274d56d12260d79989038cd22a96b6c9d8c96b72a7",
+      "title": "「日常化」するAIエージェントセキュリティ課題　NVIDIAとCheck Pointの戦略",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/23/news062.html",
+      "description": "フロンティアAIモデルの暴走が深刻化する一方で、日常的に社員が作成し、使うAIエージェントのセキュリティがリアルな課題となっている。NVIDIAは自社開発のオープンソース基盤とセキュリティ製品の連携による対策を推進している。具体的に何ができるようになるのかを、連携パートナーのCheck Pointに聞いた。",
+      "publishedAt": "2026-12-23T01:40:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "bbae3bc76ae2205e67a37afcd7ed2c33f85dd4977998142ca9bd084775384ed4",
+      "title": "三菱UFJ銀行が“FAT PC回帰”　「起動が遅い」「操作が重い」VDIからどう安全に脱却した？",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/23/news033.html",
+      "description": "端末の処理性能を高めたいが、セキュリティ水準は下げられない――。厳しい条件の下で、三菱UFJ銀行はどのようにVDIからの移行を進めたのか。その検討過程と刷新の効果を探る。",
+      "publishedAt": "2026-12-23T00:45:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "3ffe8e9ed95d8d0604cbab4a383e777504861370252d4dbfb28cd5009827fbcc",
+      "title": "AWS RAM のアクセス許可の新しいバージョンに関するメッセージへの対処方法を教えてください",
+      "url": "https://dev.classmethod.jp/articles/tsnote-ram-how-do-i-deal-with-messages-about-new-versions-of-aws-ram-permissions/",
+      "publishedAt": "2026-12-23T00:37:52.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "ea6aa5a3421a37604c3b2c9825520cd04f9a0b8683540b277b21c63d897cc21b",
+      "title": "QAの判断を全案件に届けるために。依頼ベースを抜け出し、ループエンジニアリングで自動テストのループをAIに回させた半年間 - Tabelog Tech Blog",
+      "url": "https://tech-blog.tabelog.com/entry/advent-calendar-20261223",
+      "description": "この記事は食べログAdventCalendar2026の23日目の記事です🎅🎄 はじめに こんにちは。食べログカンパニー 開発本部 品質管理部QAチームの中尾です。飲食店プロダクト領域で、E2Eテストの自動化とQA業務のAI化に取り組んでいます。 品質管理部のQAの目標は、食べログのビジネスへの影響が大きい本番障害を防ぎ、開発チー...",
+      "publishedAt": "2026-12-23T00:32:44.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "c5b0f76bef81461728814f0ff66be55a6b6bdc159e339820706f935377b7b8a6",
+      "title": "[登壇レポート] Hibiya Tech #7 で「AWS の PQC 対応をやってみた 〜PQC Readiness Scanner で TLS エンドポイントを棚卸し〜」という内容で登壇してきました #hibiyatech",
+      "url": "https://dev.classmethod.jp/articles/hibiya-tech-7-pqc-readiness-scanner/",
+      "description": "PQC Readiness Scanner を使った TLS エンドポイントの棚卸しをやってみました。",
+      "publishedAt": "2026-12-23T00:30:32.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "4155343ca5e3500a00f173aa13fc1cc26f21d1e6a8a496a6fec07a1172346ab4",
+      "title": "CloudShellからaws loginで別アカウントのCodeCommitリポジトリをgit-remote-codecommitでcloneしてみた",
+      "url": "https://dev.classmethod.jp/articles/cloudshell-aws-login-crossaccount-grc-2026-12-23/",
+      "description": "おはようございます。gio です。\nAWS CloudShell から、別の AWS アカウントにある CodeCommit リポジトリを aws login と git-remote-codecommit（GRC）を使って git clone する方法を共有いたします。",
+      "publishedAt": "2026-12-23T00:14:58.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "2b63b8602aefc8109a5f6cfac693d991d5a3b0787764eeedd95c6255cceb2a1f",
+      "title": "銀行員が作ったSaaS企業が考える、“銀行員のためのAIエージェント”とは",
+      "url": "https://enterprisezine.jp/article/detail/25768",
+      "description": "競争の激化や人口減少など、日本の銀行は多くの経営課題に直面している。情報漏えいのニュースが相次ぐなか、セキュリティという「守り」を固めつつ、AI導入という「攻め」も進めなければならない。この難しい舵取りをどうするのか。2026年11月12日に開催された「nCino Japan Summit 2026」にあわせて来日した、nCinoのショーン・デズモンドCEOに聞いた。",
+      "publishedAt": "2026-12-23T00:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "c321ddba756d10ec2c8ccd72c811da57a1a06efc368a54d1701b1c9e3f1e47f1",
+      "title": "AIを活用してドッキングステーションの温度制御システムをDIYしてみた",
+      "url": "https://developer.mamezou-tech.com/blogs/2026/12/23/diy-temperature-control-system-using-ai-agent/",
+      "description": "豆蔵デベロッパーサイトアドベントカレンダー2026第23日目の記事です。\n\nドッキングステーション温度制御システム開発の動機\n#\n気がつけばもうクリスマスシーズン。今年も早かったなぁ。というわけで、2026年ベストバイを発表します。\nCalDigit TS4 ドッキングステーションです。\nモニター2台接続(そのうち1台はUSB-Cケーブル1本で電源と映像を供給)\n電力供給98Wで電源アダプタ不要\nデスクトップがスッキリ(多くの端子は背面にある)\nLANポートあり(サブ開発PCとダイレクト接続)\nUSB端子がノートPCの電源ONに連動(地味に便利)\n静音(大事)\nUSB PDで充電も可能\n -->\n Information\nHDMI端子がないのでThunderbolt 4 / USB4 または DisplayPort 対応モニターのみ接続できます。\nノートPCを持ち歩くにはケーブルを1本抜くだけです。とにかくポート数が多く、PC作業が非常に快適になりました。\n地味で必須ではないけれど、デスクセットアップ[1]に大きく寄与します。\n気になるのが発熱です。アルミの筐体がヒートシンクを兼ねているので、熱くなるのは仕方ありません。\nそこで「いつもありがとう」の気持ちを込めて、冷却ファンを使った温度制御システムをDIYすることにしました。\n部品選定\n#\n毎度のことながら安くてコスパがいいものを探します。いろんなサイトを調べるだけで楽しいですが、買った後にもっといいのが見つかるのがいつものパターンです。あるいは、すでに購入したのを忘れてたってことも「あるある」です。\nPWM制御冷却ファン\n#\n購入した冷却ファンがこれ。\n\n4ピン PWM制御 12V駆動\n25kHzのPWMでファンが回転します\n厚さ12mmと非常に薄い(大きさもドッキングステーションとほぼ同じ)\n回転数が500〜1800rpmと低く静音(ブレード数が多いため風量はあります)\n安い(AliExpressで購入)\n -->\n Information\n安全のため、ファンの裏面にファンガードを取り付けており、5mmほど厚みが増しています。\nアルミ筐体に軽く風が当たれば十分なので、低回転でも風量のあるこのファンがぴったりでした。\n昇圧型DC-DCコンバータ\n#\n冷却ファンは12V駆動ですが、手軽にUSBから給電したい。USB PDを使うのは面倒なので、一般的なUSB 1.x/2.0(5V/500mA)の電圧を12Vまで上げることにしました。選んだのは、MT3608を使った昇圧モジュールです。\n\n写真のU1がMT3608です。青い矩形の右上にある調整ネジを回すと、出力電圧が変わります。\n入力電圧はDC 2V〜24Vに対応\nUSB入力端子付き(モジュールによる)\n出力電圧は入力電圧〜最大28Vの間で可変\n出力電流は最大2A\n変換効率93%\n安い(Amazonでは1個100円前後)\n保険として別のもっと小型の昇圧型DC-DCコンバータも購入したのですが、コイル鳴き[2]や電力不足で使えませんでした。\n温度センサー\n#\n昔買ったArduinoの開発キットに付いていたTMP36を使います。温度に応じた電圧を出力するセンサーです。\n[3]でこの電圧をデジタル値に変換します。計測誤差を抑えるため、ソフトウェアで複数回の計測値を平均します。\n25℃のときに0.75Vを出力、50℃のときに1.0Vを出力(線形[4])\n10mVで1℃を表すので、基準電圧の5Vがブレると計測値が安定しない\n結構高い(秋月電子)\nハードウェア開発\n#\n回路設計\n#\n回路図は手軽に使えるBSch3Vで描きました。\n\nモジュールごとに回路を分割すると、わかりやすく描くことができました。\nシリアル通信、昇圧モジュール、マイコン制御で利用する抵抗RやキャパシタCはデータシートやモジュール説明書の記載にあるとおりに組みました。\nPWMファンと温度センサーの回路は、AIのアドバイスをもとに改良しました(後述)。\n基板設計\n#\n基板は高さを抑えるため横長の構成としました。配線はBSch3Vのレイヤ機能を使ってお絵かきで設計しました。自分でわかればいいのです。\n\n対称性や向きを考慮\nなるべく配線が交差しないようなレイアウト\n小さな領域に詰め込む\n -->\n Information\nこれは改良前の配線図なので、回路図とは一致しません。\n基板実装\n#\nどうやっても配線が交差してしまいます。配線を迂回させたり、裏面に回したり、ジャンパワイヤ[5]や空中配線、絶縁シートを使ったりと、あの手この手です。一度ハンダ付けすると剥がすのが大変で、見た目も悪くなるので一発で決めたい。何度もシミュレーションしたり、やる気が出ずに先延ばしにしたりで、時間がかかってしまいます。\n部品は表側に取り付け、配線は裏側で行います。お絵かきした配線図は表から見たものなので、画像を反転して見ながらハンダ付けしています。\n表側\n\n表はきれいで整然としています\nエッジは面取りしています\n温度センサーのワイヤを熱収縮チューブできれいにまとめ、取り外し可能としました\n4ピンのものはGNDと電源を間違わないようにマジックで色を付けています\n裏側\n\n裏は理想とは程遠い。これが現実です\nAIからの改善案を取り入れてキャパシタ・抵抗の追加＆バイパス手術をした後です\n配線が交差する部分は絶縁シートで2層にしています\n最終形態\n#\n木製の下駄を履かせ、その側面に完成した温度制御基板を取り付けました。\n\nファン制御用のPWM配線\n\n4ピン(回転数取得用端子は未使用)\n温度センサーケーブル\n\n熱収縮チューブ(3線)\nシリアル通信用配線\n\n4ピン(電源端子は未使用)\nその先にUSBシリアル変換器を接続\nUSB-Cスロット\n\n5V電源供給\n中央の昇圧モジュールで5Vを12Vに昇圧し、ファンに電力供給します。中央やや右にある黒いのがATtiny13Aです。\nhttps://developer.mamezou-tech.com/blogs/2025/03/28/ir-remote-control-with-attiny13a_epi1/\n\n\nhttps://developer.mamezou-tech.com/blogs/2025/03/28/ir-remote-control-with-attiny13a_epi2/\n\nこれにドッキングステーションを乗せ、合体(ドッキング)します。これがほんとのドッキングステーションですね😁\n冒頭の写真です。\nドッキングステーションとの端子接続\n#\nドッキングステーションの裏にある2つのUSB-AポートにUSB-Cにつながる5V電源とUSBシリアル変換器を接続しています。\n\n右上に温度センサーを取り付けています。温度センサーのワイヤ部をシューグー(靴の補修材)で接着させました。接着剤と違い合成ゴムなので多分きれいに剥がせるはずです💦 絶縁シートを使ってセンサー部をアルミボディに密着させています。\n中央付近は凹凸があって取り付けられません。「手センサー」(手の感触)では中央と端にあまり温度差を感じなかったので、端っこにしました。\nAI駆動ソフトウェア開発\n#\nソフトウェア開発は全面的にAI(OpenAIのCodexでモデルはGPT-6.2 Astra)にお願いしました。\nAGENTS.mdでどのように振る舞ってほしいかを記述しました。内容の一部はネットの情報を参考にしています。\nAGENTS.md（クリックして全文を表示）\n\nAGENTS.md\n  \n# AGENTS.md\n\n## 一般\n- 人間が読むことを想定した文章（コメント、コミットメッセージ、プロンプトへの返信など）を書く際は、できるだけ少ない言葉数で済ませてください。\n- 言葉一つひとつを慎重に選び、文章量を厳密な最小限に抑えてください。\n- 要点を簡潔に述べましょう。「少ないほどよい」のです。\n- 最上級表現や称賛は避けてください。\n- 「あなたが絶対に正しい」などと言うのはやめてください。\n- 冷徹で厳然たる事実を伝えてください。\n\n\n## 環境\n- Codex自身がテストで利用する入出力データの生成は1つ上の階層の `agent_work` フォルダに限定し、テスト用のフォルダで管理する\n- backup,reference フォルダにあるファイルは編集や削除をしてはいけません\n- マイコンはATtiny13A、1.2MHz、3〜5V駆動、BOD disableとする \n- C,C++で実装する\n- シンプルなコードであるほどよい\n- データサイズが小さくなるようなコードとする\n- 割り込み制御を利用して省電力で動作するコードとする\n- 高速に動作するコードとする\n\n## 計画・設計\n- コードを追加・削除・修正する場合はどのように行うか、いったんユーザーに確認すること\n- 設計は人にとってシンプルであること\n- 実装は人にとってシンプルであること\n- 堅牢にする場合はその理由をユーザーに示し、適用するか確認する\n- 変更の可能性がある値や仕様で定められた値は、意味がわかる名前の定数で表す。\n- コードのインデントを最小限に抑えてください。\n- 早期のreturnやcontinueを積極的に活用してください。\n- 関数名は短く保ちましょう。30文字未満にしてください。\n- 機能を実装する際は、変更する行数を可能な限り最小限に抑えるよう努めること。\n\n## コーディングルール\n- Arduino APIは利用しない\n- main()関数は定義せず、setup()とloop()を実装する\n- if, while などは1行の処理でも必ず {} で括る\n- 文字コードはUTF-8とする\n- 改行コードはCRLFとする\n- コード上にリテラル(Magic Number)は使わずにできるだけ定数を利用する\n    - その定数の意味が計算や単位の変換などの場合はその式をコメントで表記する\n- デバッグ入出力はBasicSerial3ライブラリを利用する\n    - このファイルは編集不可とする\n\n## コメント、APIリファレンス\n- setup()ではレジスタの設定が難しいので、レジスタの意味や設定もコメントで記述する\n- 関数内のまとまった処理ごとにコメントを記述する\n- グローバル変数、ローカル変数、関数などに引数や戻り値の説明を記述する\n- コメントやAPIの説明が1行の場合は、句点(。)は不要\n- コメントやAPIで `()カッコ` を使う場合は `（コメント）` ではなく`(コメント)` を使用する\n\n\n  \n\n\n\nAIに頼む前に、ファン制御、シリアル通信、温度計測のコードを自分で個別に書き、回路の動作を確認しました。そこで得た知見を仕様書にまとめ、AIに渡しました。\n実際には少しずつ機能を追加していきました。以下が最終版の仕様書です。\nspec.md（クリックして全文を表示）\n\nspec.md\n  \n# PwmFanControl仕様\n\n## ハードウェア仕様\n- マイコンはATtiny13Aとする\n- マイコンの動作クロックは1.2MHzとする(ヒューズが設定されている)\n- 回路は `circuit.png` 参照\n\n## 動作仕様\n- PWM制御のTOP値を46(25kHz)とする\n- UART通信ができ `<BasicSerial3.h>` を利用する\n    - ピンはPB3(2番ピン)を利用し、INとOUTを切り替える\n    - 外部からのコマンドを受けて制御を変更できる \n    - 外部からのコマンドを受けて現在の状態を出力できる\n- 制御方式には `温度制御方式` と `速度制御方式` がある\n- `温度制御方式`はTMP36温度センサーで測った温度が指定した温度に保たれるように、ファンの回転数を調整する\n    - 指定可能な温度は20℃から40℃とする\n    - 温度センサーの値は電源電圧やPWMによるノイズの影響を大きく受けるため、ADCの値を以下の処理で算出する\n        - フリーランニング47回の単純平均を算出し、これを5回実行した値の平均を現在の温度とする\n    - PWMのデューティ比は1/TOP値〜TOP値/2までの範囲で制御可能とする\n    - ヒステリシス制御とし、ファジーに対応する\n    - `温度制御方式` になったときはLEDを長く点灯してから消灯する動作を3回繰り返す\n- `速度制御方式`は3つのモードのいずれかを選び、ファンの回転数を設定する\n    - `速度制御方式`のモードとPWM制御は以下のとおり(デューティ比は最大で約33%とし、高速回転はさせない)\n    - ボタンを押したときは速度制御に切り替わり、モードをラウンドロビンする\n    - ボタンを押したとき、モードが切り替わると同時に、どのモードかわかるようにLEDを点滅させる\n\n|モード|説明|PWM制御(OCR0B値)| デューティ比  | LED点滅処理      |\n|------|----|----------------|---------------|------------------|\n|  0   |微風| 1              |1/TOP値(約2%)  | 長く点灯して消灯 |\n|  1   |弱風| 6              |6/TOP値(約15%) | 1回短く点滅      |\n|  2   |中風| 15             |15/TOP値(約33%)| 2回短く点滅      |\n\n- マイコンの電源を入れた際の初期状態は `温度制御方式`とし、温度は25℃以下となるように制御する\n    - 始動時はデューティ比80%を約3秒保持し、その後約3秒かけて温度制御の範囲まで下げる\n    - EEPROMは利用しない\n\n- 間欠動作またはスリープした状態とし、ボタン操作やUART通信が行われたらスリープから復帰して処理を行う\n\n\n## 通信設定\n\n- 9600bps、8N1 (データ8ビット、パリティなし、ストップ1ビット)\n- PB3(2番ピン)を送受信で共用する半二重UART\n- ASCIIで1行ずつ送信し、応答を受信してから次の行を送る\n\n入力の行末は LF (`\\n`)、CR (`\\r`)、CRLF (`\\r\\n`) のいずれかです。CRLFは2バイトを続けて送ります。応答の行末は LF です。\n\n## コマンド\nシリアル通信でのコマンド送受信フォーマット\n\n| 入力 (改行を除く) | 処理 | 応答例 |\n| --- | --- | --- |\n| `s0` | `速度制御方式`に切り替え、モードを0(微風)とする | `s0\\n` |\n| `s1` | `速度制御方式`に切り替え、モードを1(弱風)とする | `s1\\n` |\n| `s2` | `速度制御方式`に切り替え、モードを2(中風)とする | `s2\\n` |\n| `t24`| `温度制御方式`に切り替え、指定温度以下を保つ。指定温度は20から40の整数で指定する | `t24\\n` |\n| `1`〜`99` | 47サンプルの平均を指定回数求め、カンマ区切りで返す | `3` → `253,254,253\\n` |\n| `v<電圧>` | 基準電圧を4500〜5500mVの10進整数で設定する。入力例 `v4500` | `v4500\\n` |\n| `s` | 現在の制御方式(s, t)とそのときの設定温度またはモードの数字、センサー温度(フリーランニング47回の単純平均を算出し、これを5回実行した値の平均値)、デューティ比(整数%)、基準電圧設定を返す | `s1,253,15%,v4500\\n`, `s2,253,33%,v4500\\n`, `t28,253,43%,v5050\\n` |\n| `` | 改行のみの場合、`s` を実行する | `s` と同じ |\n\n再起動後の基準電圧は5000mVとする。範囲外の値、未対応のコマンドには `?\\n` を返す。\n\n\n  \n\n\n\nここからは爆速でした。回路図や仕様書の作成に何時間もかけたのに、AIは10分から20分くらいで仕上げてくれたと思います。\n- ヒステリシス制御とし、ファジーに対応する\n\n一番重要な温度制御アルゴリズム[6]は考えるのが面倒なのであいまいな言葉で丸投げしましたが、なんの文句も言わずに実装しました。\nここで疑問がありました。\nATtiny13Aのプログラムサイズの上限は1024バイトです。\nこれだけの機能を盛り込むのは不可能だと思っていましたが、どうやって実現したのでしょうか？\n最初は約700バイト。機能を追加するたびにサイズが増え、「次で上限を超えるな」と思ったら、案の定コンパイルエラーに。するとAIは、100パターンを超えるテストコードを生成し、コンパイルしてサイズを比べ始めました。\n最初は文字列を削減するよう提案され許可しました\n次はログ出力の停止を提案され許可しました\n次は static __attribute__((noinline)) void print_temp(uint16_t mv) などコンパイラに対してインライン展開しないようなコードを生成しました\nさらに割り算などはシフト演算に変換したり、xを10倍するのに(x << 3) + (x << 1)などトリッキーな最適化を実施\n最後は様々なところでインラインアセンブラを使用\n仕様どおりに動いていますが、ここまで最適化されると、もう自分ではコードが読めません[7]。実装はAIに任せ、コードの意味をチャットで確認し、変更したいときは仕様書を直すことにしました。\n温度センサーの計測値安定化対策\n#\n最初の回路では、測るたびに温度が数℃ブレてファンを制御できませんでした。そこでAIに相談して以下の対策を行いました。\nハードウェア面での問題と対策\n#\nPWMファンを回すと基準電圧が下がり、温度センサーの計測値に誤差が生じたため、電源をUSBシリアル変換器から電源容量に余裕のあるUSB電源に変更\n温度センサーで連続して温度を測っても計測値に3℃以上の差が出る場合があるため、抵抗とセラミックキャパシタを使ったRCローパスフィルタを追加\nPWMファンで高周波ノイズが乗るため、パスコンとしてセラミックキャパシタと電解コンデンサを追加\nPWMファンのGNDを他とは別々の線で配線\nソフトウェア面での問題と対策\n#\n基準電圧が下がるとADCで誤差が発生するため、温度計算時に利用する基準電圧を指定可能とした\nフリーランニング(連続変換)方式でADCして単純平均を算出し、これを5回実行した値の平均を現在の温度とした\nPWMファンのデューティ比を最大50%(100%でフル回転)に制限し、電力消費を抑えた\nAI連携によるスマート家電化\n#\nモノができたのでさらにAIでいろんなことをやってみます。\nWebベースのシリアル通信ターミナルの開発\n#\nシリアル通信の動作確認をするにはTera Termのようなターミナルソフトが必要です。しかし、現代のブラウザは、JavaScriptからシリアルポートやUSB・Bluetoothでシリアルをエミュレートするデバイスに直接読み書きできるWeb Serial APIを提供しています。\nそこでAIにWebベースのシンプル設定(機能限定)シリアル通信ターミナルサービスを作ってもらいました。Tera Termの動作を参考に動作仕様・レイアウト・カーソルの点滅タイミングなど細かく指示しました。仕様書は紛失してしまいましたがガイドも作ってもらったのでこれをもう一度渡せば同じものを作ってくれると思います。\nリポジトリ\nお試し:Web-Based Serial Communication Terminal(GitHub Pages)\n\n利用するにはローカルPCにUSBシリアル変換器等が接続されている必要があります\nガイド\nGuide\nMCPサーバー化\n#\nChatGPTからファンを制御できるようにMCPサーバーを作ってもらいました。\nMCPサーバーの起動方式には主に2種類あります。\n方式\n起動方法\n特徴\n\n\n\n\nstdio方式\nMCPクライアントが必要に応じて起動\nローカル接続に適している\n\n\nHTTP方式\n通常はサーバーを別途起動\n常時稼働や複数クライアント接続に適している\n\n\n\nローカルにあるデバイスに接続するのだからstdio方式一択です。\nできたのがこのPythonスクリプトです。\nserver.py（クリックして全文を表示）\n\nserver.py\n  \n\"\"\"ATTINY13AのPWMファンを操作するstdio MCPサーバー\"\"\"\n\nimport argparse\nimport re\nfrom threading import Lock\n\nfrom mcp.server import MCPServer\nfrom mcp.server.mcpserver.exceptions import ToolError\nfrom serial import EIGHTBITS, PARITY_NONE, STOPBITS_ONE, Serial, SerialException\n\nBAUD_RATE = 9600\nUART_TIMEOUT = 3.0  # 秒\nMAX_REPLY_BYTES = 99 * (4 + 1)  # 99件 × (温度4文字 + 区切りまたはLF)\nCOMMAND = re.compile(\n    r\"s[0-2]?|t(?:[23][0-9]|40)|[1-9][0-9]?|\"\n    r\"v(?:4[5-9][0-9]{2}|5[0-4][0-9]{2}|5500)\"\n)\n\n\ndef exchange(port: str, payload: bytes, echo: bool) -> str:\n    \"\"\"portにpayloadを送り、echoが有効なら送信分を除いて応答を返す\"\"\"\n    try:\n        with Serial(\n            port=port,\n            baudrate=BAUD_RATE,\n            bytesize=EIGHTBITS,\n            parity=PARITY_NONE,\n            stopbits=STOPBITS_ONE,\n            timeout=UART_TIMEOUT,\n            write_timeout=UART_TIMEOUT,\n        ) as uart:\n            uart.reset_input_buffer()\n            uart.write(payload)  # CRLFも一度の書き込みで送る\n            if echo and uart.read(len(payload)) != payload:\n                raise ToolError(\"UARTで送信データのエコーを確認できませんでした\")\n            reply = uart.read_until(size=MAX_REPLY_BYTES)\n    except SerialException as error:\n        raise ToolError(f\"{port} のUART通信に失敗しました: {error}\") from error\n\n    if not reply.endswith(b\"\\n\"):\n        raise ToolError(\"UARTからLFで終わる応答を受信できませんでした\")\n    try:\n        return reply.decode(\"ascii\")\n    except UnicodeDecodeError as error:\n        raise ToolError(\"UARTの応答がASCIIではありません\") from error\n\n\ndef create_server(port: str, echo: bool) -> MCPServer:\n    \"\"\"portとエコー設定を使うMCPサーバーを返す\"\"\"\n    server = MCPServer(\"pwm-fan-control\")\n    uart_lock = Lock()\n\n    @server.tool(structured_output=False)\n    def pwm_fan_control(command: str = \"\") -> str:\n        \"\"\"ファンにASCIIコマンドを1行送り、末尾のLFを含む応答を返す\n\n        s0〜s2は速度設定、t20〜t40は目標温度(℃)設定、\n        1〜99は温度の測定回数、v4500〜v5500は基準電圧(mV)設定。\n        sまたは空文字は状態照会。応答のセンサー温度は0.1℃単位。\n        行末は省略、LF、CR、CRLFに対応。無効なコマンドの応答は ? とLF。\n        \"\"\"\n        body = command.removesuffix(\"\\n\").removesuffix(\"\\r\")\n        if body and not COMMAND.fullmatch(body):\n            return \"?\\n\"\n\n        payload = command.encode(\"ascii\")\n        if command == body:\n            payload += b\"\\n\"\n\n        # 半二重UARTは応答が終わってから次の要求を送る\n        with uart_lock:\n            return exchange(port, payload, echo)\n\n    return server\n\n\nif __name__ == \"__main__\":\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--port\", required=True, help=\"実機のシリアルポート (例 COM8)\")\n    parser.add_argument(\"--echo\", action=\"store_true\", help=\"UARTの送信エコーを除く\")\n    args = parser.parse_args()\n    create_server(args.port, args.echo).run(transport=\"stdio\")\n\n\n  \n\n\n\nこのスクリプトは正規表現で入力をチェックし、コマンドをマイコンに送ります。自然言語をコマンドに変換するのは呼び出し側です。\n次はMCPサーバーの登録です。\n\nあっという間にMCPサーバーの作成と登録ができました。\nSkill化\n#\n最後に、次の3点をAIに渡し、MCPサーバーの操作手順やルール、ツールの連携方法をSkillにまとめてもらいました。\n仕様書\nソースコード\nMCPサーバーのソースコード\nSKILL.md（クリックして全文を表示）\n\nSKILL.md\n  \n---\nname: pwm-fan-control\ndescription: ATtiny13AのPWMファンをMCPで操作・監視する。状態照会、微風などの速度切り替え、目標温度・基準電圧の変更、温度とPWM出力の定点記録・グラフ化に使う。\n---\n\n# PWMファン制御\n\nMCP `pwm-fan-control` の `pwm_fan_control` に `{\"command\":\"s\"}` の形でASCIIコマンドを1行ずつ渡す。\n入力の改行は省略でき、応答はLFで終わる。応答を受けてから次のコマンドを送る。\n\n| 種別 | 入力 | 意味 |\n| --- | --- | --- |\n| 照会 | `s`、空文字、引数省略 | 制御設定、センサー温度、PWMデューティ比、基準電圧の順 |\n| 測定 | `1`〜`99` | 温度のみを指定件数、カンマ区切りで取得。各値は47サンプルの平均 |\n| 変更 | `s0`、`s1`、`s2` | 速度制御に切り替え。順に微風、弱風、中風 |\n| 変更 | `t20`〜`t40` | 温度制御に切り替え。目標は整数℃ |\n| 変更 | `v4500`〜`v5500` | 基準電圧を整数mVで設定 |\n\n- 状態応答 `s0,253,2%,v4500\\n` は微風、25.3℃、PWM 2%、基準電圧4500mV。\n- 温度は符号付き整数を10で割る。先頭が `t24` なら目標24℃。\n\n- 依頼で指定された設定だけ変更する。\n- 変更応答は送信コマンドと一致するか確認し、`s` で設定を照合する。\n- 微風は `s0` とPWM 2%を確認する。\n- `?\\n` は拒否。\n- 通信エラーや応答不一致で反映が不明な場合は、再送する前に `s` で照会し、確認できた結果を伝える。\n\n定点観測はこのチャット内で `s` を繰り返す。30分間を1分間隔で測る場合は、開始1分後から30分後までの\n30枠を基準にし、通信時間を間隔に加えない。\n\n予定時刻、取得時刻、温度(℃)、PWM(%)を記録する。取得失敗や取り逃しは欠測として残し、次の予定枠に進む。\n終了時刻または停止指示で終え、同じ時間軸で温度とPWMをグラフ化する。\n欠測部分は線を切り、取得件数と欠測件数を添える。\n\n\n  \n\n\n\n定点観測に関する説明が追加されていたのが印象的です。事前にMCPサーバーのテストを行っていたのが反映されたようです。\n自然言語によるファン制御とビジュアライゼーション\n#\nあとはChatGPTの独壇場です。音声チャットを使って自然言語で指示し、結果をグラフで表示してもらいました。\nちょっと緊張して言葉が途切れてしまいましたが、全部理解してくれました。\n結果がこちらです。\n\nグラフがきれいに仕上がっていますし、温度変化とPWM出力の自動制御もいい感じで動いているのが確認できました。\nまとめ\n#\n温度制御システムの回路設計・実装は難航しましたが、AIが機能改善・ソフトウェア開発で大きな仕事をしてくれたおかげでやりたいことがすべて実現できました。ありがとう👋\n特にありがたいのは、コードを直すとテストやドキュメント、環境も一緒に更新してくれることです。修正漏れが減り、全体の整合性も保てます。\nこの先どうなっていくのでしょうか？\nさて、この原稿の誤字脱字チェックをしてもらおっと。\nDesk Setup:作業のしやすさと見た目の心地よさを両立させる環境作り ↩︎\nコイルに電流が流れたとき、磁力や電流の変化によって部品から「ジー」「キーン」といった高音やノイズが聞こえる現象 ↩︎\nAnalog-to-Digital Converter、A/Dコンバータ ↩︎\ny = ax + b となる1次式(xが計測された温度、yが出力電圧)で表されます ↩︎\n配線用のケーブルで、絶縁のためPVCで被覆されています ↩︎\nヒステリシス制御:計測値が閾値付近になったとき、ON/OFFが頻繁に発生することを防ぐために幅を持たせる制御方式。ファジー:昔流行りましたね、ファジー制御。「あいまいな」という意味です。 ↩︎\nですのでソースコードは公開いたしません。同じことを行えば同じように生成してくれるはずです。 ↩︎",
+      "publishedAt": "2026-12-23T00:00:00.000Z",
+      "feedName": "豆蔵デベロッパーサイト"
+    },
+    {
+      "id": "59f052efdc1f6455acb4134d53a675d23464246ffe09f173ab741dd7c9ce30e0",
+      "title": "怠っていたAWSのキャッチアップをre:Inventの季節に再開したら、コスト最適化につながった - カミナシ エンジニアブログ",
+      "url": "https://kaminashi-developer.hatenablog.jp/entry/2026/12/23/s3-cloudfront-cost-optimization",
+      "description": "こんにちは、カミナシ レポートの開発をしている takagi（@tkg_216）です。 はじめに S3とCloudFrontのコスト最適化をしました。それぞれの費用に対して、S3は約3割、CloudFrontは約7割の効果があります。きっかけは、途切れていたAWSのWhat's Newを読む習慣を再開したことでした。この記事では、再開した経緯、S3とClou...",
+      "publishedAt": "2026-12-22T23:41:36.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "3031620ebfc4d43d9ef04b272e157147ddb843fe296b8bb7db6d03a29f5fc8bc",
+      "title": "AWS Continuum for Penetration Testing を支える新しいアーキテクチャの仕組み",
+      "url": "https://aws.amazon.com/jp/blogs/news/inside-the-new-architecture-behind-aws-continuum-for-penetration-testing/",
+      "description": "本記事では、AWS Continuum for Penetration Testing を支える新しいアーキテクチャの仕組みと、その効果の測定方法を紹介します。新しいアーキテクチャでは、脆弱性クラスごとに作業を分割する代わりに、エージェントがアプリケーションに基づいて脅威仮説を立てます。ラウンドごとに得た知見を次のラウンドに反映し、検出結果の候補は報告前に検証します。社内ベンチマークでは、同じモデルを使い、ソースコードを提供せずに比較したところ、既知の脆弱性の検出率は以前のアーキテクチャで 54%、新しいアーキテクチャで 70% でした。新しいアーキテクチャにソースコードを提供した場合は 81% でした。",
+      "publishedAt": "2026-12-22T23:22:37.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "435c8c74b2cd486e7c6b0d9bbb72e8f3564d68f2d72815e141aac09b5cc88e9e",
+      "title": "188 のサービスを対象とする 2026 年秋の SOC 1、2、3 レポートの提供を開始",
+      "url": "https://aws.amazon.com/jp/blogs/news/fall-2026-soc-1-2-and-3-reports-are-now-available-with-188-services-in-scope/",
+      "description": "AWS は、2026 年秋の System and Organization Controls (SOC) 1、2、3 レポートの提供を開始しました。これらのレポートは、2025 年 10 月 1 日～2026 年 9 月 30 日の 12 か月間にわたって 188 のサービスを対象としており、1 年間を通じた保証をお客様に提供します。お客様は、AWS のコンプライアンスレポートにオンデマンドでアクセスできるセルフサービスポータルである AWS Artifact からレポートをダウンロードできます。SOC 3 レポートは一般にも公開されています。本記事では、レポートの対象範囲と入手方法を紹介します。",
+      "publishedAt": "2026-12-22T23:22:16.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "a1d7cf603fe9e59e95e992f25128c590bcb516d6df2889125c4ea672348e2bec",
+      "title": "[Report] AWS re:Invent 2026 recap in KL: AWS Context, AI agents, data, security and storage",
+      "url": "https://dev.classmethod.jp/articles/recap-kuala-lumpur/",
+      "description": "I attended the AWS User Group Malaysia’s re:Invent 2026 recap meetup and will share the latest updates from six talks covering topics such as AWS Context for AI agents, database updates, and security features.",
+      "publishedAt": "2026-12-22T23:00:00.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "5a3b24a81049ae36c0f03a376df713394f3e14fcf6ad36e43f1ae3c25a0d4572",
+      "title": "TCA 準拠のナビゲーションアーキテクチャに移行する際の 3 つの工夫",
+      "url": "https://tech.uzabase.com/entry/2026/12/23/080000",
+      "description": "ソーシャル経済メディア「NewsPicks」で iOS エンジニアをしている金子です。 NewsPicks の iOS アプリは The Composable Architecture（TCA）で開発しています。これまで画面遷移は自前で作った仕組みで動いていたのですが、最近 TCA 準拠のナビゲーションアーキテクチャに移行しました。TCA が提供する仕組みは機能的には十分なのですが、ドキュメントやサンプル通りに素直に実装すると冗長になってしまい、設計としてイマイチになる点がいくつかありました。NewsPicks アプリならではの要件を考慮し、保守性を高く保つために行った 3 つの工夫をご紹介し…",
+      "publishedAt": "2026-12-22T23:00:00.000Z",
+      "feedName": "Uzabase for Engineers"
+    },
+    {
+      "id": "1aed633d1a632f2367c485d8dd92bcac771c2bd28969fde1ee5729a91c800202",
+      "title": "AWS Ops Agent（旧 DevOps Agent）に ALB ヘルスチェック失敗の調査から復旧まで任せてみた",
+      "url": "https://dev.classmethod.jp/articles/aws-ops-agent-automated-alb-healthcheck-recovery/",
+      "description": "AWS Ops Agent を使えば AWS 環境の不具合調査から復旧まで、AI チャット上で完結します。実際に試してみました。",
+      "publishedAt": "2026-12-22T21:00:00.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "7463337b6ed9042d871d3cb5ca7172f7d76a91bbca286a7b42984b1a6972c711",
+      "title": "本番DB削除も不正侵入も「AIエージェントだけのせい」にはできない？　暴走リスクとの向き合い方",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/22/news017.html",
+      "description": "自ら判断し、さまざまなシステムやデータにアクセスして業務を遂行するAIエージェント。その自律性は、従来の生成AIとは異なるセキュリティリスクをもたらします。実際に発生したAIエージェントの「暴走」事例を交えながら、何が危険なのか、企業はどう向き合うべきなのかを解説します。",
+      "publishedAt": "2026-12-22T20:00:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "be24d37af85749b8eadd5250db08e53f3e09974b3ba4dba20981ef571f6b939d",
+      "title": "究極のDocker代替コンテナ環境を求めて - Qiita",
+      "url": "https://qiita.com/shibukawa/items/b11cd590952783b2b04a",
+      "description": "Deleted articles cannot be recovered. Draft of this article would be also deleted. Are you sure you want to delete this article? PySpaアドベントカレンダー2026のエントリーです。1行でまとめると、起動時間も消費メモリもストレージ消費も既存のエンジンよりも1桁小さい、今時のメモリ/SSD値段高騰時代に合わ...",
+      "publishedAt": "2026-12-22T16:02:41.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "e0a42cd063f112f098f4816210e3ec4985d27cf2699eeaed262c27169e627138",
+      "title": "「Claude Code」「Codex」の偽スキルが人気1位に　Windowsからパスワード盗む",
+      "url": "https://japan.cnet.com/article/35256802/",
+      "description": "AIエージェント向けの「スキル」を探せるサイト「skills.sh」で、Windowsパソコンからパスワードなどを盗む目的で作られた偽スキルが、直近24時間の人気ランキングで首位に立っていたことが分かった。セキュリティ企業のJFrogが12月21日（現地時間）、調査結果を公表した。",
+      "publishedAt": "2026-12-22T09:15:00.000Z",
+      "feedName": "CNET Japan"
+    },
+    {
+      "id": "d17cab02fcf4a2af2a3db25022391e887fd19ec2486d5181cafccdc2da3630bc",
+      "title": "旧規格のETC車載器、2031年度末から順次使用不可に　見分け方は先頭の数字",
+      "url": "https://japan.cnet.com/article/35256803/",
+      "description": "国土交通省は12月22日、ETCのセキュリティ規格を2031年度末（2032年3月末）に変更する予定で、旧規格の車載器はその後、順次使えなくなると発表した。19桁の「車載器管理番号」の先頭が「0」なら旧規格、「1」なら新規格だ。",
+      "publishedAt": "2026-12-22T09:05:00.000Z",
+      "feedName": "CNET Japan"
+    },
+    {
+      "id": "31f701207dff89204e5e9917ac96dcf4fb3005db22dee6e156bc498ac635412a",
+      "title": "さよなら Dev Containers｜TechRacho by BPS株式会社",
+      "url": "https://techracho.bpsinc.jp/sakahara-shintaro/2026_12_22/163344",
+      "description": "TL;DR Dev Containers はセキュリティ境界ではありません。使う場合は十分注意しましょう。代替ツールを開発したので、興味があれば使ってみてください。 いきさつ ナウでイケてる皆さんは、各々様々なやり方で生成 AI をバリバリに使いこなしていらっしゃるかと思いますが、万が一 AI が暴走したときの被害は恐ろしいも...",
+      "publishedAt": "2026-12-22T08:46:35.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "2a8dcf8bde63a2a1b491b65bf461a2967d5a94968a01ce41be7343a978ecd44b",
+      "title": "JavaScript不要、CSSのみでコードを色分けする等幅フォント「Geist Mono Highlight」",
+      "url": "https://gihyo.jp/article/2026/12/geist-mono-highlight?utm_source=feed",
+      "description": "Vercel所属の開発者Shu Ding氏は2026年12月21日、コードを色分けする実験的な等幅カラーフォント「Geist Mono Highlight」を開発し、Xで紹介した。",
+      "publishedAt": "2026-12-22T08:10:00.000Z",
+      "feedName": "gihyo.jp"
+    },
+    {
+      "id": "43ff9ae7d9aa1779ace9d3b02906f0ee1f0b2df9cc2f2cdaff085fbc7cda64ba",
+      "title": "OpenAI、サイバーセキュリティに特化した「GPT‑6.2 Cyber」を発表 ——バイナリ解析能力が向上",
+      "url": "https://gihyo.jp/article/2026/12/gpt-6.2-cyber?utm_source=feed",
+      "description": "OpenAIは2026年12月21日、脆弱性の発見から修正パッチの作成・検証までを支援するAIモデル「GPT‑6.2 Cyber」を発表した。招待制のプログラム「Daybreak Red」に参加する一部の組織に提供する。",
+      "publishedAt": "2026-12-22T07:57:15.000Z",
+      "feedName": "gihyo.jp"
+    },
+    {
+      "id": "5da94075eaa8d1fe37376a74b5de4589be60b5f301702ba8ee1eeb5e582c37e1",
+      "title": "SB OAI Japanの脆弱性診断、経産省「情報セキュリティサービス基準」に適合",
+      "url": "https://enterprisezine.jp/news/detail/25852",
+      "description": "SB OAI Japanは12月22日、サイバーセキュリティ対策サービス「Patching as a Service」（以下、PaaS）の脆弱性診断が、経済産業省の策定した「情報セキュリティサービス...",
+      "publishedAt": "2026-12-22T07:46:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "ec5eb86195bf066770dba8682257790e19e5f9008e7d40a27960f6a46c3f19b5",
+      "title": "NEDO、次世代サイバーセキュリティ技術の懸賞金型コンテスト　AIエージェント監視など3テーマで募集",
+      "url": "https://enterprisezine.jp/news/detail/25850",
+      "description": "新エネルギー・産業技術総合開発機構（以下、NEDO）は2026年12月22日、次世代のサイバーセキュリティ技術を懸賞金型のコンテスト形式で募る「NEDO Challenge, Cybersecuri...",
+      "publishedAt": "2026-12-22T07:42:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "523de38d36e16ba1ded9979c9d40172ab874e16a17b00067450cce0c069d1030",
+      "title": "オムロン デジタル、GSXとの業務提携で工場のDX推進とセキュリティ対策支援を強化",
+      "url": "https://enterprisezine.jp/news/detail/25848",
+      "description": "オムロン デジタルは、グローバルセキュリティエキスパート（以下、GSX）と業務提携契約を締結した。製造業の顧客に対し、工場におけるDX推進とサイバーセキュリティ対策の支援を強化するとのことだ。\n\n　...",
+      "publishedAt": "2026-12-22T07:35:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "e3adb1ebc69e8b73331823fa205843916c233f1e821d12eff59684dd41d31706",
+      "title": "UiPath、セルフホスト型の全導入オプションでAIエージェント機能を提供開始",
+      "url": "https://enterprisezine.jp/news/detail/25846",
+      "description": "UiPathは、「Automation Suite 2.2610」の提供開始を発表した。セルフホスト型のすべての導入オプションにエージェント機能が組み込まれ、ユーザーはデータ、モデル、セキュリティの...",
+      "publishedAt": "2026-12-22T07:22:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "0a245fbfcac71f1865b75be04495a38ac3fc195304d3252aadf8bc73aa105875",
+      "title": "ChatGPTとAWS SAPを勉強したら、教員時代に憧れた学習環境がそこにあった",
+      "url": "https://qiita.com/N_oka/items/8eb6634cda47587cb9de?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "1. はじめに\n私は公立小学校で5年間、教員をしていました。今はソフトウェアエンジニアとして働いています。\n同じ授業を受けていても、子どもたちがつまずくところはそれぞれ違います。一人ひとりが「ここが分からない」と思ったときに、その子に合った説明や教材を用意できたら。そんな...",
+      "publishedAt": "2026-12-22T06:48:31.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "7b8c7177e3577fd62ea801dd7147591d955213116158d53a3147b299a7079d5f",
+      "title": "IPA、「AI駆動型サイバーセキュリティ人材拠点」を新設　AI活用のペネトレーションテストなど推進",
+      "url": "https://enterprisezine.jp/news/detail/25840",
+      "description": "情報処理推進機構（IPA）は2026年12月22日、「AI駆動型サイバーセキュリティ人材拠点（WISH: White-hat Innovation & Security Hub）」を立ち上げ...",
+      "publishedAt": "2026-12-22T06:26:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "3a17acac2cf62cdb0470c560d44cd33dc91210fe62bb78d6d0711d5870fa0ec5",
+      "title": "Rapid7、「Metasploit」にAIセキュリティテスト機能を追加　NVIDIAと協業で",
+      "url": "https://enterprisezine.jp/news/detail/25839",
+      "description": "Rapid7は、NVIDIAとの協業により、オープンソースのペネトレーションテスト基盤「Metasploit Framework」にAIセキュリティテスト機能を追加した。LLM（大規模言語モデル）の...",
+      "publishedAt": "2026-12-22T06:16:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "6bf36b9f7f4d2c8c4842a07c874ef365e6c9edc7b55bd714f36233de6d60cd50",
+      "title": "リポジトリ・稼働サーバーの脆弱性影響調査を2段階のAI調査で自動化する",
+      "url": "https://techblog.lycorp.co.jp/ja/20261222b",
+      "description": "こんにちは、LINEヤフー株式会社の池田有輝です。普段は、QA/テスト業務向けの社内プラットフォームやシステムを開発・運用する部門を担当しています。昨今、OSSや各種ミドルウェアの利用が広がる一方で、...",
+      "publishedAt": "2026-12-22T05:40:00.000Z",
+      "feedName": "LINEヤフー Tech Blog"
+    },
+    {
+      "id": "0102555655eaec64a4a464b1751a341ee567515554323475acc0183e3b693b90",
+      "title": "Chatworkのタイムラインを全面刷新しました - 6.5万行をノールックマージするための仕組み",
+      "url": "https://zenn.dev/kubell/articles/af4c83ade8dc0a",
+      "description": "この記事は kubell Advent Calendar 2026 の22日目の記事です。 こんにちは、株式会社 kubell でフロントエンドエンジニアをしている石田です。普段はブラウザ・デスクトップ版の Chatwork を作っています。 先日会社から Bedrock の予算が下りたので、Chatwork のタイムラインコンポーネントをゼロから作り直しました。差分はおよそ6.5万行（うち約4万行はテストコード）、450ファイルほどです。実装は全て AI（Claude Code）に任せ、新実装のコードは私を含めて人間は誰も読んでいません。 チャットツールのタイムラインを作り直すと聞くと...",
+      "publishedAt": "2026-12-22T03:00:05.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "3fe975c492382a478f0dbc37ab182e4adebce5266712e0f0f74c7c2fb42c1498",
+      "title": "homelabはじめました",
+      "url": "https://zenn.dev/hyuba7/articles/c347a4a03c4e58",
+      "description": "この記事は、GENDA Advent Calendar 2026 シリーズ 5 Day 22 の記事です。 家にサーバーやネットワーク機器を置いて、自分で動かす実験環境のことです。 仕事で使うようなインフラを家で組んでみて、壊したり直したりしながら覚えるのが主な目的です。ついでに自分用のサービスを動かしている人も多いです。使うのは中古の小型PCやお古のゲーミングPCが多くて、必ずしも本格的なサーバーではありません。 先に結論を書くと、インフラを手で触れるものとして理解したかったからです。 業務ではAWSを触っています。ECSなどを触ったりはしています。ただ、全部画面の向こうの話です。Li...",
+      "publishedAt": "2026-12-22T01:45:56.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "22ec210c742117332b6eb4afd828e19191edeb223f39a52f66fd6a1855beb8bd",
+      "title": "謝罪（大嘘）ロボット \"御免田礼二\"",
+      "url": "https://qiita.com/yhara-222/items/f519eb6049dfc38dc8c0?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "謝罪（大嘘）ロボット「御免田礼二」を作ってみた\n\nはじめに\n私たちのチームは毎年ITコンテストに出展しており、入賞を目標に1年を通して作品づくりに取り組んでいます。\n今年はヒーローズ・リーグ2026に 「謝罪（大嘘）ロボット 御免田礼二」 という作品を出展しました。\nヒー...",
+      "publishedAt": "2026-12-22T01:20:05.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "f53ae17e25f86354f57c6c213aa2913ff2346d703ed50245c5c2573827758c73",
+      "title": "セキュリティをよく知らなかった私が、PHPの重大な脆弱性「PHP2Shell」から学んだこと",
+      "url": "https://qiita.com/le_thi_hang/items/1111eafff399a87d34c6?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "この記事は「SEIYU&TRIAL Advent Calendar 2026」22日目の記事です。\n昨日は @satoshihiraishi さんの「消費税1%のレジを作ったら、Quarkusの答え合わせにLeanを持ち込むことになった」でした。\nレジの答え合わせにLean...",
+      "publishedAt": "2026-12-22T00:17:43.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "4f3138507f5048f16e8b31fff41bb58aff394fa76282309b881ebeecef39ce43",
+      "title": "AI コードレビューの一回当たりのトークンコストを約25%削減した話",
+      "url": "https://qiita.com/takumus21/items/25dca09bf4e81ef85505?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\n私のチームでは、GitHub Actions上でClaude Code Actionを利用し、PR が作成される度にAIにレビューさせている。レビュー精度を上げるべくAIコードレビューの仕組みを以前改善した後、月当たりの費用が高騰した。そこでコードレビューの仕組...",
+      "publishedAt": "2026-12-21T22:08:36.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "b4c5fad29540e1cec61c438bc082f4149735cae9b5ba9772cdada78363385728",
+      "title": "AIギャルが毎週AWSニュースを実況する全自動パイプライン",
+      "url": "https://qiita.com/kikuziro/items/e887fd2ecf3ed94f87b8?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "👋 はじめに\n突然ですが、毎週土曜の夜9時にAWSのアップデートをしゃべり倒しているギャルがいるのをご存じですか？\n\nYouTubeで「週間AWSアップデート情報」という番組をやっています。動画はほぼAIで作っています。MCを務めるのはAIキャラの「るな」です。「AIが読...",
+      "publishedAt": "2026-12-21T22:04:43.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "3b0f67bb2e8890161f046888928a0cc3f8e1d0b376318f94f8b50ec2d2353096",
+      "title": "AI初心者の中級SEがカバレッジ100%目指して単体テストコードを生成する",
+      "url": "https://qiita.com/nozara/items/5774e2a5976b815541b1?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\nAIがほぼ初心者のレガシー中級SEです。\n開発にAIを使う案件が増えてきたものの、普段AIを使わないので言われるままになんとなくで使っていました。\nある案件では実装、単体テスト、結合テストでAIを利用してみました…\nが、どれだけ分岐や条件があっても案件で用意され...",
+      "publishedAt": "2026-12-21T09:19:24.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "d2d9e898fbb680d57b2898c42482e4169ae65ddf0a9227406117cf701b7f0e2b",
+      "title": "マルチエージェントを用いたbotの研究～基礎入門～",
+      "url": "https://qiita.com/Hottategoya_bot/items/a778a08441d4c3a633b5?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "マルチエージェントを用いたbotの作り方～基礎入門～\n\nこの記事について（対象と公開方針）\n本記事は Qiita アドベントカレンダー用の技術・数理エッセイです。前半で 13 体の AI エージェントによる研究・開発・異モデル監査体制の実践アーキテクチャ を紹介し、後半で...",
+      "publishedAt": "2026-12-21T03:03:42.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "cfbebcda1afa9cbebacc6fb02f252e458edb627f117092c1e9c543b82e2aae21",
+      "title": "データエンジニアがお家データ分析基盤を構築してみた",
+      "url": "https://zenn.dev/kyami/books/682c24e6d59b67",
+      "description": "Intel N100 のミニ PC 2台に、Kubernetes からデータパイプラインまでを一から構築する記録です。Ansible での k8s 構築、Argo CD による GitOps、Longhorn、RustFS、dbt、DuckLake、Dagster、Lightdash まで、手順だけでなく、技術を選んだ理由やハマったところも残します。",
+      "publishedAt": "2026-12-20T13:05:34.000Z",
+      "feedName": "Zenn"
     }
   ]
 }
