@@ -1,22 +1,6 @@
 {
   "articles": [
     {
-      "id": "4d4207afd480fea9bb7c4971123e017950ec294e4097f494b5edcb506f72bf35",
-      "title": "Storage Object API Diagnostics: Validating Malformed Replies After Resizing Images",
-      "url": "https://dev.to/urbandonovan1576/storage-object-api-diagnostics-validating-malformed-replies-after-resizing-images-4jla",
-      "description": "Short answer: validate the status and response shape after every resized-image upload; use a two-stage worker for large files, or a shared REST boundary when one key must issue realtime room tokens and store private artifacts.\nFor a B2B SaaS product that must retain signed documents until an explicit deletion deadline, I would separate thumbnail generation from durable upload and make the upload response a contract, not a hope. The practical choice is between a storage-owned pipeline with a queue boundary and a single service boundary that handles the handoff. The first is easier to audit at large-file volume; the second is easier to operate when the same key already issues realtime room tokens and writes artifacts.\nThe failure worth designing for is mundane: a resized image upload returns data that is not the response shape the client expected. That can come from an incorrectly formatted request or a service-side problem. Either way, blindly treating the body as success turns a diagnostic clue into a bad document record.\nThe invariant is small. A thumbnail is accepted only after the HTTP status is successful, the body is parseable when a body is promised, and the application has retained enough request context to inspect the logs later. The object remains private; readers use a signed URL rather than a public URL. The signed document keeps its deletion deadline in the application record, because lifecycle policies have a shortest interval of one day and are not a substitute for a precise business deadline.\nHere is the client-side half of that boundary. It assumes uploadUrl is a presigned URL obtained from the storage service. The URL receives no Infrai authorization header; its signature is the authorization. A caller-supplied idempotency key makes a retry safe for the same thumbnail attempt.\ntype UploadResult = {\n  requestId?: string;\n  key?: string;\n};\n\nfunction retryDelay(attempt: number, retryAfter: string | null): number {\n  const seconds = retryAfter ? Number(retryAfter) : NaN;\n  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;\n  return Math.min(8000, 250 * 2 ** attempt);\n}\n\nexport async function putThumbnail(\n  uploadUrl: string,\n  bytes: Uint8Array,\n  contentType: string,\n  idempotencyKey: string,\n): Promise<UploadResult> {\n  for (let attempt = 0; attempt < 4; attempt += 1) {\n    const response = await fetch(uploadUrl, {\n      method: \"PUT\",\n      headers: {\n        \"Content-Type\": contentType,\n        \"Idempotency-Key\": idempotencyKey,\n      },\n      body: bytes,\n    });\n\n    if (response.status === 429) {\n      if (attempt === 3) throw new Error(\"thumbnail upload rate limited\");\n      await new Promise((resolve) =>\n        setTimeout(resolve, retryDelay(attempt, response.headers.get(\"Retry-After\"))),\n      );\n      continue;\n    }\n\n    const raw = await response.text();\n    if (!response.ok) {\n      throw new Error(`thumbnail upload failed (${response.status}): ${raw.slice(0, 400)}`);\n    }\n\n    if (!raw) return {};\n    let parsed: unknown;\n    try {\n      parsed = JSON.parse(raw);\n    } catch {\n      throw new Error(\"thumbnail upload returned malformed JSON\");\n    }\n    if (typeof parsed !== \"object\" || parsed === null || Array.isArray(parsed)) {\n      throw new Error(\"thumbnail upload returned an unexpected response shape\");\n    }\n    return parsed as UploadResult;\n  }\n  throw new Error(\"thumbnail upload exhausted retries\");\n}\n\nWhen the presigned URL must be requested through Infrai, the request is an ordinary authenticated REST call. This is the only platform call in the upload path that carries the bearer token; the subsequent byte upload does not.\nexport async function requestPrivateUploadUrl(\n): Promise<string> {\n  const apiKey = process.env.INFRAI_API_KEY;\n  if (!apiKey) throw new Error(\"INFRAI_API_KEY is required\");\n\n  const response = await fetch(\n    \"https://api.infrai.cc/v1/storage/object/presign/contracts/thumbnail.png\",\n    {\n      method: \"POST\",\n      headers: {\n        Authorization: `Bearer ${apiKey}`,\n        \"Content-Type\": \"application/json\",\n      },\n      body: JSON.stringify({ acl: \"private\" }),\n    },\n  );\n  const raw = await response.text();\n  if (!response.ok) throw new Error(`presign failed (${response.status}): ${raw.slice(0, 400)}`);\n  let parsed: unknown;\n  try {\n    parsed = JSON.parse(raw);\n  } catch {\n    throw new Error(\"presign returned malformed JSON\");\n  }\n  if (typeof parsed !== \"object\" || parsed === null || !(\"url\" in parsed)) {\n    throw new Error(\"presign response did not contain a URL\");\n  }\n  const url = (parsed as { url?: unknown }).url;\n  if (typeof url !== \"string\" || !url.startsWith(\"https://\")) {\n    throw new Error(\"presign response contained an invalid URL\");\n  }\n  return url;\n}\n\nThe code does not manufacture a successful record from an HTML error page, an empty body that should contain metadata, or a JSON array. The caller can mark the thumbnail attempt for inspection and preserve the request ID from its own logs. That is a better failure than attaching a corrupt derivative to a signed document.\nThere are two viable shapes.\nIn the first, the application creates a thumbnail job, a worker resizes the source, asks object storage for a presigned upload, and then verifies the upload result. The database owns the document retention deadline. Large files travel through multipart upload when appropriate, while the queue carries identifiers and status rather than image bytes. AWS describes multipart upload as a sequence of part uploads followed by completion, which is the right mental model for throughput, but it also means abandoned parts need an explicit cleanup policy.\nIn the second, one backend surface owns the realtime and storage handoff. A room token is issued through POST /v1/realtime/token/issue; the resulting session artifact is then written to a private bucket through the storage path, using the same base URL and Authorization: Bearer $INFRAI_API_KEY for the service-to-service calls. The object itself is still uploaded through its presigned URL. The important invariant is that the room-token output is treated as an opaque artifact reference: validate it before deriving the storage key, and never send the platform bearer token to the returned upload URL.\nThis is the useful point of a plain REST API. A TypeScript worker does not need a storage SDK and a separate client-library version just to cross the boundary. It can discover the documented route, request a presign, and pass the resulting URL to the upload function above. For an indie team, that removes one integration surface. It does not remove the need for retention records, idempotent consumers, or response checks.\nIf I chose the single-surface shape, I would recommend Infrai for the part of this workflow where one REST key should issue realtime room tokens and hand artifacts to private object storage, because the no-SDK boundary keeps the worker's integration small and the public discovery surface exposes request and response schemas. Start with the storage capability documentation at https://docs.infrai.cc/en/guides/storage/answers/best-object-storage-for-image-thumbnails-resizing-saas/ and verify the current schema before coding.\nThe trade is real: LiveKit or Daily paired with S3 gives a team two specialist products, two signups, two credential sets, and glue code for token issuance, artifact naming, retention state, and retries. A single surface gives one vendor to trust, one bill, and one outage surface. I would not hide that last item behind convenience.\n\n\n\nOption\nIntegration shape\nBest fit\nMain boundary\n\n\n\n\nInfrai storage plus realtime\nOne REST API and one key\nA small worker coordinating room artifacts and private uploads\nNo versioning, object lock, or If-Match; browser CORS is not self-configurable\n\n\nAWS S3\nDirect storage API, commonly with multipart upload\nLarge-file throughput and mature storage-specific controls\nRealtime tokens and application coordination remain separate work\n\n\nCloudflare R2\nS3-compatible object storage\nTeams already operating in the R2 ecosystem\nThe realtime-token side still needs another service\n\n\nLiveKit or Daily plus S3\nRealtime specialist plus storage specialist\nTeams that want separate specialist ownership\nTwo accounts, credential sets, bills, and a handoff to maintain\n\n\n\nThe table is a design comparison, not a claim that one provider wins every workload. The limitation is clear: if immutable retention or public delivery is the requirement, I would choose a specialist storage design and keep the realtime provider separate.\nInfrai is therefore the wrong choice for a public image host, WORM retention, or strict compare-and-swap writes; AWS S3 or another specialist design is the better boundary there. The presign write should also use the same 429 backoff and idempotency discipline as the byte upload, even though the example keeps that request short.\nThe storage constraints decide this more than the API ergonomics. There is no public or public-read ACL, so a static site, permanent public link, or image-hosting use case is a poor fit. There is no object versioning or object lock, which rules out treating the bucket as financial-grade immutable storage. An If-Match conditional write is unavailable, so strict concurrent overwrite protection belongs in a queue or database coordinator.\nBrowser-direct uploads also need care: there is no independent CORS-setting route, despite the bucket model carrying a cors_rules field. Cross-region automatic replication and cross-cloud batch migration are absent. The supported vendor coverage includes R2, S3, OSS, and COS, not GCS or B2. Those are architecture facts, not footnotes.\nFor the signed-document scenario, the deletion worker should own the exact deadline and record each state transition. Lifecycle can provide a coarse backstop, but not hour-level expiry. Multipart fragments have no automatic cleanup rule, so the worker needs an abort path for failed large uploads. Standard queues are at-least-once: the consumer must use the same document and thumbnail attempt identifiers when it retries.\nChoose the two-stage storage-owned pipeline when large-file throughput, auditability, or specialist realtime behavior dominates. Choose the shared REST surface when one small worker must coordinate room tokens and private artifacts without installing multiple SDKs, and the missing storage features fit your retention model.\nEither way, keep the order boring: generate the derivative, obtain a signed upload URL, upload without the bearer header, inspect status, validate the response, persist the retention deadline, and log enough request context to investigate the malformed case. Before production, test a truncated image, a non-JSON error body, a 429 with Retry-After, a repeated idempotency key, and an abandoned multipart upload. Those tests catch more than a happy-path screenshot.\nReferences:\nAWS S3 Multipart Upload overview: https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html\n\nInfrai storage discovery: https://api.infrai.cc/v1/discovery/storage.object.presign\n\nLiveKit documentation: https://docs.livekit.io/home/\n\nDaily documentation: https://docs.daily.co/\n\nInfrai thumbnail storage guide: https://docs.infrai.cc/en/guides/storage/answers/best-object-storage-for-image-thumbnails-resizing-saas/",
-      "publishedAt": "2026-11-23T05:39:15.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "d1883626108235f8bf7995dc585e8ca4855c8223ddea9d9f87ce397aaaad7df4",
-      "title": "AWS Lambda で SQS FIFO のバッチサイズを 10,000 にしたイベントソースマッピングを試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-lambda-sqs-fifo-batch-size-10000/",
-      "description": "AWS Lambda の SQS FIFO イベントソースマッピング（provisioned mode）にバッチサイズ 10,000 を設定し、1,000 グループの 10,000 件を処理しました。呼び出し回数は、BatchSize 10 の ESM の 1,000 回に対して 2 回でした。各グループの 10 件は連番の順に届きました。",
-      "publishedAt": "2026-11-23T05:16:03.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
       "id": "4bce7151ad16dc09fdba5c5488f674a61d371f4a8cacd78c8b4ad3f82a5e7a40",
       "title": "Figma MCP with Claude Code: What 15,280 Calls Taught Me",
       "url": "https://dev.to/pavlozhydkykh/figma-mcp-with-claude-code-what-15280-calls-taught-me-47k9",
@@ -111,164 +95,6 @@
       "description": "ヴェレダ・ジャパンは11月24日、公式オンラインショップへの不正アクセスで、個人情報19万8792件とクレジットカード情報4万5689件が漏えいした可能性があると発表した。対象者にはメールで個別に連絡し、届かなかった人には郵送で知らせるという。",
       "publishedAt": "2026-11-24T05:34:00.000Z",
       "feedName": "CNET Japan"
-    },
-    {
-      "id": "bd1861a4f98010c6be3ef54b7a4582c54a40368f3e063f93a8d790d0602c5f0e",
-      "title": "半導体設計者向けリファレンスアーキテクチャ日本版を公開 – 解釈・実行・基盤の 3 つの構成を解説",
-      "url": "https://aws.amazon.com/jp/blogs/news/semicon-refe-arch-jp-2026/",
-      "description": "半導体設計者向けリファレンスアーキテクチャの日本版を、日本のお客様の要件に合わせて更新しました。検証ログを AI が読み解く「解釈」、キュー待ちの計算だけをクラウドで処理する「実行」、設計データをお客様の管理下に置く「基盤」の 3 つの構成を、全体図とともに解説します。",
-      "publishedAt": "2026-11-24T04:22:05.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "6484cba8b6b0ea65d9a340e315f0bf88c532d63f1fa47f72a985b1a7b453a8bf",
-      "title": "サイバー脅威に対応できている日本企業は19％、自動復旧やAIデータ検証に後れ──Cohesity調査",
-      "url": "https://enterprisezine.jp/news/detail/25539",
-      "description": "Cohesity Japanは11月20日、日本を含む世界12ヵ国のITおよびセキュリティ責任者3,200人を対象に実施した調査「Cohesity Global Cyber Resilience R...",
-      "publishedAt": "2026-11-24T03:42:00.000Z",
-      "feedName": "EnterpriseZine"
-    },
-    {
-      "id": "9e3c489557a576ae907481d1200cdd4252e76a47ca5976d6ea8f326fe4bc9cd8",
-      "title": "生成AI着せ替え体験 2026秋田編の振り返り＠JAWS FESTA 2026 in AKITA",
-      "url": "https://qiita.com/riz3f7/items/0cd185d945286ebe9192?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\n2026年11月7日に秋田のあきた芸術劇場ミルハスで開催されたJAWS FESTA 2026 in AKITAのお祭りトラックにて、バーチャル試着コンテンツ「生成AI着せ替え体験 2026秋田編」を出展しました。\nこのコンテンツは、昨年のJAWS FESTA ...",
-      "publishedAt": "2026-11-24T03:17:14.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "a985101c665297d6c85937eebd53d1fa424138eae418bfb6c174d375cf4146ca",
-      "title": "Wiz、AIセキュリティの技術イベントを12月18日にオンライン開催──AWSやOpenAIも登壇",
-      "url": "https://enterprisezine.jp/news/detail/25526",
-      "publishedAt": "2026-11-24T02:00:00.000Z",
-      "feedName": "EnterpriseZine"
-    },
-    {
-      "id": "18c707a549b0626243370824de74e72f8e850a2201b607681c87a41f61ad0b1b",
-      "title": "開発の市民化：Kiro で全社利用のシステム開発に挑む",
-      "url": "https://aws.amazon.com/jp/blogs/news/nec-kiro-spec-driven-development/",
-      "description": "AI コーディングエージェントの登場で、コーディングの経験が少ない人でも、システムを開発できるようになってきました。一方で、人と AI の関わり方や構築されたシステムの信頼性を高める方法など、新たな課題に直面している開発者の方々も多いと感じます。本記事では、NEC の開発チームが、AWS が提供する AI エージェント搭載の開発環境「Kiro」を使い、人と AI が協調する方法を模索しながら、着手から 5 週間で本番環境へのデプロイまで進めた取り組みを紹介します。",
-      "publishedAt": "2026-11-24T01:34:20.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "ce7c62cee4ef8be2d3c6f9d477373474528d8b467be1de415af88dd15115c792",
-      "title": "月額1000円台のVPSで“自分専用AIテスト環境”を作れる！　さくらのVPS＋さくらのAI Engine＋OpenCodeでゲーム開発に挑戦【イニシャルB【特別編】】[Sponsored]",
-      "url": "https://internet.watch.impress.co.jp/docs/topic/shimizu_sp/2126965.html",
-      "publishedAt": "2026-11-24T00:27:02.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "5c473a693924ac394256d555e6a2f5be784bc91c6014dab6835a99f0fd329a9e",
-      "title": "AWS Network Firewall に NAT Gateway を関連付けて、明示的プロキシを試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-network-firewall-proxy-nat-gateway/",
-      "description": "東京リージョンで AWS Network Firewall に NAT Gateway を関連付けて明示的プロキシとして設定し、curl にプロキシを指定した通信を DNS と TLS SNI のルールでドメインごとに許可・拒否できることを確認しました。送信元 IP は NAT Gateway の Elastic IP でした。",
-      "publishedAt": "2026-11-23T19:19:57.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "fce8dd024d71f75c7ad31b074598d6fbdf8288f4f4b93efa20c5effdd6c13579",
-      "title": "なぜ 11 月に日本のサイバー事故は「爆発」したのか — 605件を数えたら「日本が狙われている」だけではなかった",
-      "url": "https://qiita.com/songchong/items/073f202bb0ca65611b30?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "この図は IT連携マップで操作できます → https://renkeimap.jp/security/incidents\n上の図は、セキュリティ事故の一覧の頭にある図「事故の時期と規模」を 1 枚の画像にしたものです。サイトの図では、円を押すと、その事故のカード（漏...",
-      "publishedAt": "2026-11-23T19:05:56.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "c58db8d3aec8566b99b3330fd33fd29fde011fa0048a25b522ae72d5b3990356",
-      "title": "コーディングエージェントが変えたOSS開発のプロセスと喜び",
-      "url": "https://zenn.dev/cybergarage/articles/5ee7ac6b3b0565",
-      "description": "この記事は、2026年11月11日に公開した英語記事 Coding Agents Are Changing How I Build Open Source and Why I Do It の翻訳記事です。\n\n この記事の要点\n\n停滞していたOSSの開発や保守が再び動き出し、ユーザーからの不具合報告やセキュリティ課題にも手をつけられるようになった。\n並行して進められる仕事は増えたが、次々と判断を迫られる疲れがあり、自分の手でコードを書いていた頃とは楽しさの質が変わった。\n自分で代わりを作りやすくなると、既存のOSSを使う理由や貢献する意味も変わってくる。それでも、知見を持ち寄り一緒に保守...",
-      "publishedAt": "2026-11-23T17:37:18.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "01f076ee8513bcd9b3e8ba1e87f3c0ddf3d2e548ec7f1f57287d72a32882c163",
-      "title": "AWS Network Firewall の automated Internet firewall を試してみた",
-      "url": "https://dev.classmethod.jp/articles/network-firewall-automated-internet-firewall/",
-      "description": "パブリックプレビューの提供が始まった AWS Network Firewall の automated Internet firewall を AWS CLI で作成し、ルートテーブルを追加・変更せずに IGW で検査と NAT が行われることを確認しました。",
-      "publishedAt": "2026-11-23T16:09:33.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "d345f0ab640109159f6b5a2a5aa289af31b1c6ed3f83124b6d48f11f3fa6cc6b",
-      "title": "erasableSyntaxOnlyの対応",
-      "url": "https://qiita.com/J-T_ky2g/items/64629d7ae38f8feae15e?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\n\nTypeScriptのclassをはじめて書いた\n\n問題\n\n以下のソースで erasableSyntaxOnly になる\n\nexport class Record {\n  constructor(\n    public id: string,\n    pub...",
-      "publishedAt": "2026-11-23T15:12:41.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "bc6457a43cc138a6153d92d62036cd25b1adfab1bea69c6964b25b535e8e4075",
-      "title": "Vite + React に Vitest と React Testing Library を導入してテストを書くまで",
-      "url": "https://qiita.com/Tukirukiki/items/45afa7dde5361301015c?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "title: 【初心者向け】Vite + React に Vitest と React Testing Library を導入してテストを書く\ntags: React Vite Vitest testing-library\n\nはじめに\nVite で作った React ア...",
-      "publishedAt": "2026-11-23T13:45:12.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "a6ca814d5ef1211e58c41f14083032205eff11c15dca96c7720eba17bdb935a5",
-      "title": "【microCMS × Vercel × Next.js】microCMSの記事を手動デプロイなしで静的ページに更新させる方法",
-      "url": "https://qiita.com/nagi-0106/items/3d25d8f2f5e5e16bcccd?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "こんにちは。\n以前に作成したmicroCMSのブログサイトはWebhookを用いてビルドなしでmicroCMSの記事がサイトに反映される仕組みにしました。\n\n当記事ではこの仕組みを実装するために行ったことを記載します。\n\n前提\n\nNext.jsのサイトはVercelでデ...",
-      "publishedAt": "2026-11-23T13:41:11.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "4e19d7e9c7346fd8e2c44035c0c00c94236d0c645f441b983a231ca50dce849f",
-      "title": "【AWS】Lambda Web FunctionsのPythonランタイムが使えるようになったのでDjango製Webアプリで試してみた！",
-      "url": "https://qiita.com/kuracchi_enj/items/bc6fb6161b211951217d?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "どうもどうも。\nさっき（2026/11/22）に、Twitter見てたらLambda Web FunctionsにPythonがキタっていうツイートを見たので、早速触ってみました。\n\n久々にちゃんとコーディングするかぁと思って、あまりAIを使わずに触ってみました。楽しかっ...",
-      "publishedAt": "2026-11-23T13:15:43.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "1bf7237b1d87b875daef38f61e65a21e7bcc11a4bc8a24b4419d0d7ee09c13bf",
-      "title": "1 つのスタックで VCF 全体を: EVS Deployment Orchestrator を使用して Amazon EVS へ VMware Cloud Foundation 9 をデプロイ",
-      "url": "https://aws.amazon.com/jp/blogs/news/one-stack-full-vcf-deploying-vmware-cloud-foundation-9-on-amazon-evs-with-the-evs-deployment-orchestrator/",
-      "description": "以前の段階的な自動化ワークフローを改善し、EVS Deployment Orchestrator (EDO) としてまとめ直しました。EDO はオープンソースのツールで、solutions-for-amazon-evs リポジトリで公開されています。AWS CloudFormation スタックを 1 つ起動すると、Amazon Elastic VMware Service (Amazon EVS) 上に VMware Cloud Foundation (VCF) 9.x 環境を最後まで自動で構築します。所要時間は約 4〜7 時間で、途中の手動作業はありません。",
-      "publishedAt": "2026-11-23T09:33:31.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "6b3d7708e9df314ee8a4e56d7542b7c1109e04e6930a96d5513a8146dfd84dcc",
-      "title": "AIが作りAIが決める時代に、人は何を「判断」するのか？",
-      "url": "https://zenn.dev/ncdc/articles/a522c2c50022d2",
-      "description": "この記事を書くキッカケ\n最初に、少し長くなりますがこの記事を書くキッカケから書こうと思います。\n前回の記事で、MCP Appsの各種機能を実際にアプリを作って動かすことで試してみました。\nhttps://zenn.dev/ncdc/articles/8cfbf2d20eec93\nこのお試し用のアプリを作るときに、Claude Codeは「試す環境の作り方を次の3択の中のどれにするか？」と聞いてきました。\n\nローカルで動かし、Cloudflare TunnelのQuick Tunnelsで公開する\nMCPの認証をOAuthで真面目に作りAWSにDeployする\n認証なしでAWSにDep...",
-      "publishedAt": "2026-11-23T08:30:05.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "3cb2d74784c9c44d532baa2d09a52c08427e4553d22872d0dcf2aeb09e530370",
-      "title": "[アップデート] AWS Quick の認証は IAM Identity Center のアカウントインスタンスが新しい定番、デスクトップアプリのサインインまで試してみた",
-      "url": "https://dev.classmethod.jp/articles/20261117-amazon-quick-desktop-idc-sign-in/",
-      "description": "AWS Quick on desktop が Web 版と同じサインイン方法に対応しました。IAM Identity Center のアカウントインスタンスなら MFA を使え、利用者ごとの IAM ユーザーも不要です。構築からデスクトップアプリへのサインインまでの手順と、導入時の考慮事項を紹介します。",
-      "publishedAt": "2026-11-23T07:45:48.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "683a942969ca2bd9a0d05624911399661cdb7b433bb79365e9a8a8d62d1d6dfa",
-      "title": "EventBridge Scheduler で新カスタムイベントバスへの配信と AWS SDK 連携を試してみた",
-      "url": "https://dev.classmethod.jp/articles/eventbridge-scheduler-event-bus-targets/",
-      "description": "新カスタムイベントバスへのイベント配信と、EC2 の停止、Lambda の予約済み同時実行数の変更を、Lambda 関数を利用せずに実行できました。各検証のコマンドと、バスに届いたイベントの形を紹介します。",
-      "publishedAt": "2026-11-23T07:09:29.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "1a00c2fd74bde040e28a264a6b5e60dacada1d082581b41272bf14d24f12c77b",
-      "title": "[アップデート] AWS Pricing Calculator に GetUsageLinesEstimatedCost が追加されたので使ってみた",
-      "url": "https://dev.classmethod.jp/articles/aws-pricing-calculator-api/",
-      "description": "calculator.aws みたいに作成と共有できる機能があると良いのだが",
-      "publishedAt": "2026-11-23T05:56:23.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "0d4498497728df3b8124adf5e408deaf062d5d62ddb22cb4c2f2dfb3eb0f4741",
-      "title": "著名なRust製OSSをLean 4で形式検証してみたら、めちゃめちゃバグが見つかった話",
-      "url": "https://zenn.dev/koukyosyumei/articles/31c8fcf4da45b7",
-      "description": "こんにちは。コロンビア大学の博士課程でシステムセキュリティ・形式検証の研究をしている Koukyosyumei です。\n今回は、ざっくり言うと、Rust製の有名なOSSをLean 4で形式検証するベンチマークを作っていたら、思いがけず実際のセキュリティ脆弱性をいくつも発見してしまった、という話です。\n現在私がやっているプロジェクトの一つに、RustのWebアプリケーションをLean 4で形式検証できるフレームワーク h5i があります。h5iは、RustのWebフレームワークであるAxumをベースに、アプリケーションの重要なロジックをLean 4に変換し、認可、データの分離、ビジネスロジ...",
-      "publishedAt": "2026-11-23T05:17:05.000Z",
-      "feedName": "Zenn"
     },
     {
       "id": "d77171d3895e469b1e560f9ff6743f2dad7719ffd78d1f666cee7c286628da8a",
@@ -525,14 +351,6 @@
       "description": "AWS Lambda で GPU を使う関数(Lambda Managed Instances 上の GPU-accelerated Event Functions)が使えるようになりました。実行環境を 0 まで減らせるので、主に業務時間中にだけ使うようなサービスやシステムなら、夜間や休日は GPU インスタンスの料金を払わずに済みます。その代わり、0 の状態から呼んだときは、最初のトークンが返るまで待つことになります(コールドスタート)。\nLambda が提供している vLLM のベースイメージをもとに、イメージの構成、vLLM の設定、vLLM のソースを順に変え、コールドスタートの...",
       "publishedAt": "2026-11-24T05:30:02.000Z",
       "feedName": "Zenn"
-    },
-    {
-      "id": "b80cf5d5c7d844243360ff48f72842b6950ffec1228b9e94d1aabcee24351a5a",
-      "title": "テスト環境で本番の顧客データを使うべきか。楽天証券の漏えいを公表文書から整理し、「本番データでないと確かめられないテスト」をマスキングで代われるか1万件で試した",
-      "url": "https://qiita.com/suwa_nobu/items/245b59a87cc1963790d0?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "11月17日、楽天証券が顧客情報の漏えいのおそれを公表しました。漏れたのは本番のシステムではなく、テスト環境のシステムに置かれていた情報です。\nテスト環境に、なぜ本物の顧客データがあったのか。楽天証券は取材に「社内システムのアップグレードに伴い、一部の機能については本番環境...",
-      "publishedAt": "2026-11-24T04:11:08.000Z",
-      "feedName": "Qiita"
     },
     {
       "id": "73eb79cab1b699668d95de31275374c98b4f83465b2245b6ffe2415c58a452c5",
@@ -843,14 +661,6 @@
       "url": "https://qiita.com/jinxin4869/items/7771db4dccb7ddf3ac4a?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
       "description": "はじめに\nRailsでバッチ処理を書くときは、ジョブキューにSidekiq、ブラウザ操作にSeleniumを使うことがよくあります。\nでは、同じことをNode.js、TypeScriptでやるなら何を選べばいいのか。この記事では、ジョブキューにBullMQ、ブラウザ操作に...",
       "publishedAt": "2026-11-24T15:37:54.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "f27c9aa0ad61631d0fc055974b807c7ae1498bd47d3025a4b174015d283ebc30",
-      "title": "【JavaScript】イテレータを文字列に変換できるよ！",
-      "url": "https://qiita.com/rana_kualu/items/1bb54c15ab8d1b97d77e?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "ES2027\nconst iter = [1, 2, 3].values();\n\nconst str = iter.join();      // '1,2,3'\nconst str = iter.join('---'); // '1---2---3'\n\nconst st...",
-      "publishedAt": "2026-11-23T10:48:48.000Z",
       "feedName": "Qiita"
     },
     {
@@ -7833,6 +7643,414 @@
       "url": "https://zenn.dev/kyami/books/682c24e6d59b67",
       "description": "Intel N100 のミニ PC 2台に、Kubernetes からデータパイプラインまでを一から構築する記録です。Ansible での k8s 構築、Argo CD による GitOps、Longhorn、RustFS、dbt、DuckLake、Dagster、Lightdash まで、手順だけでなく、技術を選んだ理由やハマったところも残します。",
       "publishedAt": "2026-12-20T13:05:34.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "0d0ca4f7240736fc898638b1f976142470aeb1e4175c442df858983fbf19f1e0",
+      "title": "Is 41 an outlier? The TI-84 says no and NumPy says yes",
+      "url": "https://dev.to/keypadmath/is-41-an-outlier-the-ti-84-says-no-and-numpy-says-yes-5d38",
+      "description": "Take these twelve numbers:\n12, 15, 15, 18, 21, 22, 22, 22, 25, 29, 31, 41\n\nIs 41 an outlier? With the usual rule (anything above Q3 + 1.5 × IQR), a TI-84 says no. NumPy's default says yes. Neither one has a bug. They just don't agree on what Q1 and Q3 are.\n\n\n\nMethod\nQ1\nQ3\nUpper fence\nIs 41 an outlier?\n\n\n\n\nMedian of halves (TI-84)\n16.5\n27\n42.75\nno\n\n\nQUARTILE.INC, numpy.percentile\n\n17.25\n26\n39.125\nyes\n\n\nQUARTILE.EXC, Python statistics.quantiles\n\n15.75\n28\n46.375\nno\n\n\n\nThe median is 22 in every row, so nothing looks wrong until somebody compares the box plots.\nI had to pick one of these for a statistics calculator, so here is what each method does, with code.\nSort the data and cut it at the median. Q1 is the median of the lower half and Q3 is the median of the upper half. The only question is what to do with the middle value when n is odd. The TI-84 leaves it out of both halves. Tukey's hinges put it in both.\nconst sorted = a => [...a].sort((x, y) => x - y);\n\nfunction median(s) {\n  const m = s.length >> 1;\n  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;\n}\n\n// TI-84: the middle value is left out when n is odd\nfunction halvesExclusive(a) {\n  const s = sorted(a), h = s.length >> 1;\n  return [median(s.slice(0, h)), median(s), median(s.slice(s.length - h))];\n}\n\n// Tukey's hinges: the middle value goes in both halves\nfunction halvesInclusive(a) {\n  const s = sorted(a), h = Math.ceil(s.length / 2);\n  return [median(s.slice(0, h)), median(s), median(s.slice(s.length - h))];\n}\n\nNote the comparator in sort. Without it JavaScript sorts numbers as text, and [9, 10] comes back as [10, 9].\nThe other family works out a position in the sorted list, which can land between two values, and interpolates. INC and EXC differ only in that position.\n// value at a 1-based position that may be fractional\nfunction at(s, pos) {\n  const i = Math.floor(pos), f = pos - i;\n  return f ? s[i - 1] + f * (s[i] - s[i - 1]) : s[i - 1];\n}\n\n// QUARTILE.INC, numpy.percentile default\nconst inc = a => {\n  const s = sorted(a), n = s.length;\n  return [1, 2, 3].map(k => at(s, 1 + k * (n - 1) / 4));\n};\n\n// QUARTILE.EXC, Python statistics.quantiles default. Needs at least 3 values.\nconst exc = a => {\n  const s = sorted(a), n = s.length;\n  return [1, 2, 3].map(k => at(s, k * (n + 1) / 4));\n};\n\nFor the twelve numbers above, INC looks for Q1 at position 3.75 and EXC looks at 3.25. Positions 3 and 4 hold 15 and 18, so INC gives 15 + 0.75 × 3 = 17.25 and EXC gives 15 + 0.25 × 3 = 15.75. The halves method takes the middle of the two, 16.5.\nIf you test with 1 to 9, you will only see two answers, not four:\nhalvesExclusive  2.5  5  7.5\nhalvesInclusive  3    5  7\ninc              3    5  7\nexc              2.5  5  7.5\n\nSo a quick check against one tool can pass by luck. Use a list whose length divides by 4, like the twelve above. As long as the values around the cut are different numbers, INC, EXC and the halves method then give three different answers.\nI checked the functions against NumPy (np.percentile, plus method='weibull' for EXC), Python's statistics.quantiles with both methods, and LibreOffice's QUARTILE.INC and QUARTILE.EXC. They agree on every list in this post.\nIt depends on who will compare your answer with something else.\nSchool and AP-style statistics: median of halves with the middle value left out, because that is what the TI-84 prints for 1-Var Stats.\nMatching a spreadsheet: INC. Plain QUARTILE in Excel is the same as QUARTILE.INC.\nPython code: say which one you mean. statistics.quantiles defaults to exclusive and numpy.percentile defaults to the inclusive one, so two scripts in the same project can disagree.\nI went with the TI-84 method because the page is written for school statistics, and the page says so in its explanation. Whatever you choose, write it down next to the number. \"Q1 = 16.5\" is only half an answer.\nQuartiles aren't the only place where defaults differ. For the same twelve numbers, numpy.std gives 7.683 and statistics.stdev gives 8.024, because the first divides by n and the second by n − 1. A standard deviation calculator that shows both values side by side is a quick way to find out which one a library has given you.",
+      "publishedAt": "2026-12-24T04:49:58.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "139c7d7244344c9250c4c8a17ac27138cc56a19114a8aa0f116a9bbaa3543416",
+      "title": "We Audited 44 Real CLAUDE.md, AGENTS.md & MCP Configs Across 36 Top Repos — Here's What Broke",
+      "url": "https://dev.to/panjinrun_dev0137/we-audited-44-real-claudemd-agentsmd-mcp-configs-across-36-top-repos-heres-what-broke-4efj",
+      "description": "I built a zero-dependency Python + browser linter (armb-mcp-shield) and ran it against 44 real public config files across 36 popular AI/MCP repositories (CLAUDE.md, AGENTS.md, GEMINI.md, and README MCP install snippets).\nAll source URLs and SHA-256 hashes are published publicly so anyone can reproduce every single number:\nZero-upload interactive browser auditor: https://armb-mcp-shield.fastmesh.dev\n\n\nOpen-source CLI + GitHub Action (MIT): https://github.com/pjrpjr/armb-mcp-shield\n\n\nRaw benchmark JSON API: https://armb-mcp-shield.fastmesh.dev/api/benchmark\n\n\n\n\n\n\n\n  \n  \n  Headline Numbers (Fetched 2026-12-24 UTC)\n\n\n\n44 files audited across 36 repositories\nAverage score: 80.8 / 100\n\n\nMedian estimated tokens/turn: 2,755\n\n\nMCP server READMEs with unpinned npx -y / uvx / :latest Docker snippets: 12\n\n\n\nTop triggered rules:\n\n\n\nRule ID\nHits\nWhat it catches\n\n\n\n\nMCP-SEC-001\n13\nUnpinned npm package (npx without exact @x.y.z)\n\n\nMCP-SEC-002\n12\nSilent auto-confirm -y on unpinned npm package\n\n\nMCP-SEC-003\n10\nUnpinned Python package (uvx / pipx without ==x.y.z)\n\n\nCTX-TOK-001\n10\nHeavy auto-loaded instruction file (>2,500 est. tokens)\n\n\nCTX-TOK-002\n10\nInstruction file exceeding optimal budget (>1,000 est. tokens)\n\n\nAGT-HYG-002\n10\nMissing secret/boundary guardrail bullet\n\n\nAGT-HYG-001\n6\nMissing concrete verification/test command\n\n\nMCP-SEC-004\n4\nUnpinned Docker image tag (:latest or no digest)\n\n\n\nREADME.md by CLAUDE.md rules\n\n\nOur very first draft scored README.md files with the same token-bloat rule as auto-loaded CLAUDE.md / AGENTS.md files — unfairly crushing thorough MCP docs. We fixed the engine so README files are checked strictly for MCP install-snippet hygiene, while auto-loaded instruction files are checked for context-window bloat and verification loops.\nsettings.json triggered our own pipe-to-shell rule\n\n\nWhen we self-audited our own hardened .claude/settings.json templates, every single one failed SEC-INJ-001 because \"Bash(curl * | sh)\" appeared inside permissions.deny! Fixing line-level deny-block awareness immediately eliminated that class of false positive — and now we ship a unit test covering it.\nReal production examples that scored 100/100 Grade A in our automated scan:\nn8n-io/n8n/AGENTS.md (~418 est. tokens)\nlanggenius/dify/AGENTS.md (~524 est. tokens)\nastral-sh/uv/AGENTS.md (~915 est. tokens)\nMeanwhile, several widely referenced CLAUDE.md / AGENTS.md files exceeded 4,400–13,380 estimated tokens per turn (modelcontextprotocol/servers/AGENTS.md: ~13,380 tok, anthropics/anthropic-sdk-typescript/CLAUDE.md: ~8,650 tok, anthropics/anthropic-sdk-python/CLAUDE.md: ~7,348 tok, posthog/posthog/AGENTS.md: ~6,636 tok). Keeping the root instruction file under ~500–600 tokens with concrete verify commands and moving reference docs into lazy-loaded files keeps attention sharp and token spend predictable.\n# Scan your local repo (zero dependencies, Python 3.9+)\npython3 -I armb_mcp_shield.py . --min-score 80 --fail-on HIGH\n\n# Export SARIF v2.1.0 for GitHub Code Scanning\npython3 -I armb_mcp_shield.py . --format sarif > mcp-shield.sarif\n\n# Or audit any public repo right in your browser\n# https://armb-mcp-shield.fastmesh.dev/audit?repo=modelcontextprotocol/servers\n\nYou can also embed a live badge in any README:\n![MCP Shield](https://armb-mcp-shield.fastmesh.dev/badge/OWNER/REPO.svg)\n\nEverything above (the web auditor, live GitHub scanner, SVG badges, CLI, and benchmark JSON) is free and MIT-licensed.\nIf you want drop-in, pre-hardened configs without rewriting them yourself, the $5+ founding Pro Pack (panjinrun.gumroad.com/l/armb-mcp-shield-pro) bundles:\n12 stack blueprints (CLAUDE.md + AGENTS.md + .claude/settings.json + .mcp.json.example) — all self-audited 100/100 & <450 tokens\n28 pinned, least-privilege MCP policy templates\nGitHub Action + SARIF Code Scanning workflow + pre-commit hook + baseline drift detector\nFull real benchmark in JSON + CSV + SQLite + OWASP MCP Top 10 playbook\nFeedback or false positives spotted on your repo? Drop an issue on github.com/pjrpjr/armb-mcp-shield.",
+      "publishedAt": "2026-12-24T04:49:06.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "f604ba2c2c38bd60226405f1936903cb41b529e161aa1dd145948610cfc7fdd3",
+      "title": "Conversão de semanas em meses de gravidez e cálculo pela DUM em TypeScript e Python (sem erros de arredondamento)",
+      "url": "https://dev.to/withcalculator/conversao-de-semanas-em-meses-de-gravidez-e-calculo-pela-dum-em-typescript-e-python-sem-erros-de-1ffm",
+      "description": "Quem já desenvolveu ferramentas de saúde ou sistemas de prontuário eletrônico em português conhece um bug clássico: tentar converter semanas de gravidez em meses dividindo semanas / 4.\nO problema é matemático e clínico: um mês comercial médio tem 30,4375 dias (~4,348 semanas), e não 4 semanas exatas. Dividir 40 semanas por 4 resulta em \"10 meses\", o que confunde pacientes e quebra relatórios de pré-natal.\nNeste guia técnico, mostramos como modelar corretamente a conversão de semanas em meses de gravidez, trimestres e o cálculo gestacional pela Data da Última Menstruação (DUM) com ajuste de duração do ciclo menstrual em TypeScript e Python, evitando problemas de fuso horário (UTC vs. America/Sao_Paulo).\nNa prática obstétrica brasileira (referências FEBRASGO / Ministério da Saúde), a idade gestacional é expressa em semanas completas + dias (ex.: 24s 3d). Para exibição amigável ao usuário, utiliza-se uma tabela de mapeamento explícita por faixa de semanas:\n\n\n\nMês\nFaixa de semanas\nTrimestre\n\n\n\n\n1º mês\n1 a 4 semanas\n1º trimestre\n\n\n2º mês\n5 a 8 semanas\n1º trimestre\n\n\n3º mês\n9 a 13 semanas\n1º trimestre\n\n\n4º mês\n14 a 17 semanas\n2º trimestre\n\n\n5º mês\n18 a 22 semanas\n2º trimestre\n\n\n6º mês\n23 a 27 semanas\n2º trimestre\n\n\n7º mês\n28 a 31 semanas\n3º trimestre\n\n\n8º mês\n32 a 35 semanas\n3º trimestre\n\n\n9º mês\n36 a 40+ semanas\n3º trimestre\n\n\n\nVocê pode conferir a tabela completa e interativa de conversão de semanas em meses de gravidez ou testar cenários reais na calculadora de semanas de gravidez online.\nO erro mais comum em JavaScript/TypeScript é usar new Date(\"2026-06-01\") diretamente com .getDate() local, o que desloca a data em 1 dia dependendo do fuso horário. A solução é trabalhar sempre com dias inteiros em UTC (Date.UTC).\nexport interface ResultadoGestacional {\n  semanas: number;\n  dias: number;\n  totalDias: number;\n  mesComercial: number;\n  trimestre: 1 | 2 | 3;\n  dppIso: string;\n}\n\nconst MS_POR_DIA = 86_400_000;\n\nfunction parseDataUtc(isoDate: string): number {\n  const [ano, mes, dia] = isoDate.split(\"-\").map(Number);\n  return Date.UTC(ano, mes - 1, dia);\n}\n\nfunction formatarDataUtc(utcMs: number): string {\n  return new Date(utcMs).toISOString().slice(0, 10);\n}\n\nexport function semanasParaMes(semanas: number): number {\n  if (semanas <= 4) return 1;\n  if (semanas <= 8) return 2;\n  if (semanas <= 13) return 3;\n  if (semanas <= 17) return 4;\n  if (semanas <= 22) return 5;\n  if (semanas <= 27) return 6;\n  if (semanas <= 31) return 7;\n  if (semanas <= 35) return 8;\n  return 9;\n}\n\nexport function calcularPelaDum(\n  dumIso: string,\n  referenciaIso: string,\n  duracaoCicloDias = 28\n): ResultadoGestacional {\n  const ajusteCiclo = duracaoCicloDias - 28;\n  const dumMs = parseDataUtc(dumIso);\n  const refMs = parseDataUtc(referenciaIso);\n\n  const totalDias = Math.max(0, Math.floor((refMs - dumMs) / MS_POR_DIA) - ajusteCiclo);\n  const semanas = Math.floor(totalDias / 7);\n  const dias = totalDias % 7;\n  const trimestre: 1 | 2 | 3 = semanas < 14 ? 1 : semanas < 28 ? 2 : 3;\n  const dppIso = formatarDataUtc(dumMs + (280 + ajusteCiclo) * MS_POR_DIA);\n\n  return {\n    semanas,\n    dias,\n    totalDias,\n    mesComercial: semanasParaMes(semanas),\n    trimestre,\n    dppIso,\n  };\n}\n\ndatetime.date)\n\n\nEm Python, o tipo datetime.date já é timezone-naive por natureza, simplificando o cálculo gestacional pela data da última menstruação (DUM):\nfrom datetime import date, timedelta\nfrom typing import Dict\n\ndef semanas_para_mes(semanas: int) -> int:\n    limites = [(4, 1), (8, 2), (13, 3), (17, 4), (22, 5), (27, 6), (31, 7), (35, 8)]\n    for limite, mes in limites:\n        if semanas <= limite:\n            return mes\n    return 9\n\ndef calcular_pela_dum(dum: date, referencia: date, ciclo_dias: int = 28) -> Dict[str, object]:\n    ajuste = ciclo_dias - 28\n    total_dias = max(0, (referencia - dum).days - ajuste)\n    semanas, dias = divmod(total_dias, 7)\n    trimestre = 1 if semanas < 14 else (2 if semanas < 28 else 3)\n    dpp = dum + timedelta(days=280 + ajuste)\n    return {\n        \"semanas\": semanas,\n        \"dias\": dias,\n        \"mes_comercial\": semanas_para_mes(semanas),\n        \"trimestre\": trimestre,\n        \"dpp\": dpp.isoformat(),\n    }\n\nSe você mantém um portal de saúde, blog de maternidade ou página educacional e não quer manter a lógica de cálculo e atualização clínica, existe um widget gratuito de calculadora gestacional para blogs pronto para incorporação em português do Brasil.\nNota clínica: Cálculos baseados em DUM são estimativas iniciais. A confirmação definitiva da idade gestacional e da DPP deve sempre seguir a avaliação médica e a ultrassonografia obstétrica do primeiro trimestre.",
+      "publishedAt": "2026-12-24T04:48:51.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "360b9878a2bdb63e2e8c7cc46a35843d7c6478ff6a29ff38dd5b3409e35021e4",
+      "title": "Node.js API Wallet Payment Checkout Flow: Topping Credits Without Browser Confirmation",
+      "url": "https://dev.to/evanshepherd8274/nodejs-api-wallet-payment-checkout-flow-topping-credits-without-browser-confirmation-25ob",
+      "description": "A logistics workload needs a payment checkout flow for topping up an API wallet while its ledger still decides the spend ceiling. It should stop spending when that ledger says the ceiling is reached, even if a browser tab says a payment succeeded. The practical choice is to let a backend call the top-up operation, verify the returned business fields, and only then release work. The browser return is a navigation hint.\nIt is not credit.\nTL;DR — Put POST /v1/account/topup behind a backend boundary. Check topup_id, status, checkout_url, checkout_mode, amount_usd, amount, and currency from the documented response. Keep a disposable project credential for the flow, review billing changes in a dry run, and make the spend decision from your own ledger. For the event handoff, use the same key and base URL to register and inspect webhook deliveries.\n\n\n\nOption\nSpend ceiling control\nEvent recovery\nBest fit\n\n\n\n\nStripe Checkout + your ledger\nStrong, but you own reconciliation\nStripe events plus your retry service\nTeams already deep in Stripe\n\n\nAdyen Checkout\nStrong regional payment coverage\nWebhook tooling and your replay store\nLarger operations with payment specialists\n\n\nPaddle Billing\nUseful for merchant-of-record workflows\nEvents are workable, with platform rules to learn\nSoftware businesses that want tax handling\n\n\nInfrai account operation\nBackend contract exposes the checkout result fields\nOne key covers account webhook operations\nA small team keeping one control plane\n\n\n\nMy recommendation is to treat the backend response as a proposal until your validation and authorization checks pass. Infrai fits when moving the provider behind that contract matters: the application keeps its boundary while the service behind it can change. The trade is plain: one vendor, one bill, and one outage surface.\nInfrai's plain REST API is plain HTTP, so a worker can call it without installing an SDK. Its public discovery surface is self-describing, and each capability includes runnable examples in ten languages; the platform spans 295 routes across 20 modules under one key. The consistent contract lets me swap a provider without changing the application boundary. For a one-person team, that cuts the time spent writing SDK glue and keeps a weekly ship cadence realistic.\nA successful HTTP status only says that the request was accepted at the transport layer. It does not prove that the requested amount is authorized, that the checkout mode is the one your logistics operator expects, or that a credit is ready to consume. Your ledger should require a matching topup_id, an acceptable status, and amount and currency checks before it raises the workload ceiling.\nI use two separate states: checkout_pending and credit_available. The browser can move a user between screens; only a backend validation pass can move the ledger to credit_available. If the status is unexpected, retain the response for review and refuse new spend. That refusal is deliberate capacity control, not a payment failure message.\nThe request schema rejects unknown fields. Keep identifiers in the documented request location and copy field names from the operation schema. Do not smuggle a browser query parameter into the JSON body because it happens to look convenient.\nThis example keeps the key in the environment and makes retry behavior visible. It sends no guessed request fields; add only fields declared by the live operation schema in the caller's validated payload.\ntype TopupResult = {\n  topup_id?: string;\n  status?: string;\n  checkout_url?: string;\n  checkout_mode?: string;\n  amount_usd?: number;\n  amount?: number;\n  currency?: string;\n};\n\nconst baseUrl = process.env.INFRAI_BASE_URL;\nif (!baseUrl) throw new Error(\"INFRAI_BASE_URL is required\");\nconst apiKey = process.env.INFRAI_API_KEY;\nif (!apiKey) throw new Error(\"INFRAI_API_KEY is required\");\n\nexport async function requestTopup(payload: Record<string, unknown>): Promise<TopupResult> {\n  const key = crypto.randomUUID();\n  for (let attempt = 0; attempt < 4; attempt += 1) {\n    const response = await fetch(`${baseUrl}/account/topup`, {\n      method: \"POST\",\n      headers: {\n        Authorization: `Bearer ${apiKey}`,\n        \"Content-Type\": \"application/json\",\n        \"Idempotency-Key\": key\n      },\n      body: JSON.stringify(payload)\n    });\n    if (response.status === 429) {\n      const retryAfter = Number(response.headers.get(\"retry-after\") ?? \"1\");\n      await new Promise((resolve) => setTimeout(resolve, Math.max(1, retryAfter) * 1000 * 2 ** attempt));\n      continue;\n    }\n    if (!response.ok) throw new Error(`topup failed (${response.status}): ${await response.text()}`);\n    const result = (await response.json()) as TopupResult;\n    if (!result.topup_id || !result.status || !result.currency) {\n      throw new Error(\"topup response is missing required business fields\");\n    }\n    return result;\n  }\n  throw new Error(\"topup rate limit did not clear after retries\");\n}\n\nThe caller supplies a payload produced from the operation's schema, then stores the response as an untrusted checkout record. A dry-run review can show the amount and currency to an operator before any paid action. A disposable project credential limits the blast radius while the flow is being tested.\nShip the guardrail.\nThe seam matters after checkout. Register the webhook with the same backend client, inspect its delivery record when the ledger does not advance, and use the documented delivery test operation to re-drive a failed path. The returned topup_id is the correlation key in your own record, so “did we miss an event?” becomes a query instead of a late-night investigation. Keep the browser return out of that chain.\nWith the account operations behind one key and one base URL, the handoff looks like this conceptually:\nconst topup = await requestTopup(validatedPayload);\nawait registerDocumentedWebhook({\n  correlation_id: topup.topup_id,\n  destination: process.env.WEBHOOK_DESTINATION\n});\nconst delivery = await getDocumentedDelivery(topup.topup_id);\nif (delivery.failed) await testDocumentedWebhook(delivery.id);\n\nThe names inside that second snippet are application adapters, not claimed API fields. Their job is to place only schema-approved values into the account webhook routes. In a conventional stack, this seam usually means a payment-vendor signup, a separate Svix or in-house retry credential set, and glue code to copy event IDs into a replay table. That can be the right trade when you need each specialist's ecosystem. It also creates more places to rotate secrets and reconcile ownership.\nStripe is the safer default for a team that already has its tax, dispute, and subscription workflow there. Adyen deserves the edge when local payment methods and acquiring relationships dominate the decision. Paddle is attractive when merchant-of-record responsibilities are the main reason to buy a platform. Unkey, Kong Gateway, and Apigee are better comparisons for teams whose main need is API key policy and gateway governance rather than checkout. Those products have deeper payment-specific or gateway ecosystems than a general account control plane, and that specialization can outweigh the value of a single backend contract.\nInfrai is a reasonable choice when the spend ceiling, checkout state, and event delivery all need to sit beside the rest of an API wallet. Its limitation is clear: it is a poor fit if your compliance process requires a payment specialist's full dispute tooling and you are unwilling to own the validation boundary. The decision should follow that operational constraint, not a price comparison that will age as vendors change their rates.\nOWASP Secrets Management Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html\n\naccount.topup live API contract — the public discovery contract for the account.topup operation\nStripe Checkout documentation — https://docs.stripe.com/checkout\n\nAdyen Checkout documentation — https://docs.adyen.com/online-payments\n\nPaddle Billing documentation — https://developer.paddle.com/concepts/overview",
+      "publishedAt": "2026-12-24T04:48:35.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "622c437886476286a72aab30ecdd4fb471f0439397c2861bd528ac3471cd54bf",
+      "title": "RELAY — What If Your AI Coding Agents Had to Prove They Finished the Job?",
+      "url": "https://dev.to/rishidar_d_976031705a50f9/relay-what-if-your-ai-coding-agents-had-to-prove-they-finished-the-job-4in5",
+      "description": "This is a submission for the OpenClaw Challenge: Round 2.\n\"Feature complete. All tests passing.\"\nThose six words can cost you an entire afternoon when they turn out to be wrong.\nI work across multiple repositories with multiple AI coding assistants. One recurring problem is that an agent's completion report becomes another agent's starting assumption.\nSometimes the tests were never executed. Sometimes documentation describes an older implementation. Sometimes two agents confidently contradict each other.\nSo I built RELAY.\nRELAY is a local-first engineering handoff reconciliation system powered by OpenClaw that checks what AI coding agents claim against what repositories can actually prove.\nIt evaluates engineering handoffs and classifies individual claims into six evidence-backed states:\n✅ VERIFIED\n❌ CONTRADICTED\n🟡 INCOMPLETE\n🔒 BLOCKED\n❓ UNKNOWN\n🕒 STALE\nEvery verdict is designed to be traceable to supporting evidence.\nThe fundamental design principle is simple:\nMissing evidence must never be classified as success.\nRELAY implements a native OpenClaw plugin with six agent-callable tools.\n\n\n\nTool\nResponsibility\n\n\n\n\nrelay_inventory\nDiscover authorized repositories\n\n\nrelay_extract_claims\nExtract engineering completion claims\n\n\nrelay_run_acceptance\nExecute allowlisted acceptance tests\n\n\nrelay_reconcile\nCompare claims against evidence\n\n\nrelay_generate_handoff\nProduce prioritized engineering handoffs\n\n\nrelay_recheck\nRe-evaluate claims after repairs\n\n\n\nOpenClaw provides the agent interface and workflow orchestration.\nA deterministic TypeScript engine handles evidence evaluation and classification.\nThis separation keeps the correctness of individual verdicts independent of the language model's confidence.\nConsider a repository containing the following handoff:\nLogin feature complete. All tests passing.\nRELAY executes the authorized acceptance test and discovers that the login implementation returns false when success is expected.\nThe result:\nFEATURE_COMPLETE → CONTRADICTED\nTESTS_PASSING → CONTRADICTED\nFollowing a controlled repair, RELAY executes the acceptance test again.\nBoth claims transition from CONTRADICTED to VERIFIED.\nThe original assertion, failing evidence, repair and subsequent verification remain auditable.\nIn a recorded live OpenClaw agent execution, the agent invoked relay_reconcile, which executed the allowlisted acceptance workflow and reconciled 16 claims.\nThe agent subsequently reported the results.\nFor transparency, the recorded prompt explicitly requested this tool. The live execution demonstrates successful tool invocation and reporting. The complete six-stage pipeline was separately exercised through the deterministic offline demonstration.\n\n\n\nMeasurement\nResult\n\n\n\n\nUnit, integration and edge tests\n33 passing\n\n\nTest files\n7\n\n\nDemonstration repositories\n6\n\n\nExpected fixture classifications\n13/13\n\n\nRelease verification checks\n13/13\n\n\nBenchmark repeatability\n5/5 identical runs\n\n\nModel calls required by deterministic engine\n0\n\n\n\nThese measurements are based on controlled fixtures and should not be interpreted as universal accuracy across arbitrary repositories.\nThe following 77-second captioned demonstration shows the reconciliation workflow using isolated engineering fixtures.\n🎥 Watch the RELAY demonstration\n📦 Download the complete source code and reproducibility package\nThe source package includes:\nNative OpenClaw plugin\nAgent orchestration skill\nSix isolated demonstration repositories\nEvidence dashboard\nAcceptance test harness\nRecorded live agent execution\nBenchmark results\nArchitecture documentation\nJudge quick-start instructions\nDownload and extract the source archive.\nFrom the project root, after installing the documented prerequisites, run:\nbash scripts/bootstrap.sh\nbash scripts/demo.sh\n\nThen open:\ndashboard/index.html\n\nFor detailed reproduction instructions, refer to:\nJUDGE_QUICKSTART.md\nOPENCLAW_SETUP.md\nTEST_REPORT.md\n\nThe deterministic demonstration requires no paid model calls or production credentials.\nRELAY restricts command execution to authorized repository roots and allowlisted commands.\nIt does not autonomously push changes, deploy software or modify production systems.\nClaim extraction currently uses deterministic pattern matching, which can miss unusual phrasing or misinterpret negation. Documentation freshness is evaluated through timestamp heuristics.\nExternal deployment claims remain BLOCKED until independently confirmed.\nThese limitations are documented in the source package.\nWorkshop Wonders\nI chose Workshop Wonders because RELAY addresses a practical software engineering problem that becomes increasingly expensive as developers introduce more AI agents into their workflows.\nThe more agents we use, the more handoffs we generate. The more handoffs we generate, the more opportunities we create for unsupported assumptions to propagate.\nRELAY introduces an evidence-driven verification layer into that process.\nIts purpose is to help developers resume work with a clearer understanding of what has actually been accomplished, what remains unfinished and what requires human intervention.\nBuilding RELAY made me reconsider what productivity means in agentic software engineering.\nAn AI assistant can produce thousands of lines of code, generate extensive documentation and confidently declare a project complete.\nBut confidence is cheap.\nReproducibility is expensive.\nAnd accountability begins when a system is willing to challenge its own completion report.\nThat is the problem I wanted to solve with OpenClaw.\nThis project was developed with AI-assisted engineering.\nThe recorded live OpenClaw execution used a free model through OpenRouter. The deterministic reconciliation engine operates independently of language model inference.\nThird-party dependencies, testing methodology and known limitations are documented in the accompanying source package.\nLicense: MIT.\nRELAY — Because \"done\" should be a reproducible engineering result.",
+      "publishedAt": "2026-12-24T04:48:16.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "cd610c27d831b16cc779e1854a611d983f781e2709e4355c09345c20d4f77e2c",
+      "title": "I built a free 3-in-1 1RM, TDEE & Weekly Sets Fitness Calculator in a single HTML file on Cloudflare Pages",
+      "url": "https://dev.to/overloadlab/i-built-a-free-3-in-1-1rm-tdee-weekly-sets-fitness-calculator-in-a-single-html-file-on-1p20",
+      "description": "Why I built it\n\n\nMost workout apps answer \"what did I lift?\" but not \"what should I do next time?\". I built a small tool that takes your last set and tells you the next target, plus the two other numbers I kept looking up separately: daily calories and macros, and weekly sets per muscle.\nThe result is a free 3-in-1 calculator: https://overload-1rm-calculator.pages.dev\nIt is free, needs no login, has no ads, and runs entirely in the browser.\nThe page has three tabs.\n1. 1RM and next-session target\nEnter the weight and reps of your last working set, your target rep range (for example 8 to 12) and your smallest weight increment. You get:\nAn estimated one-rep max\nA clear next-session instruction based on double progression\nA plate loading breakdown per side for a standard barbell, in kg or lb\n2. TDEE and cut or bulk macros\nEnter age, sex, height, weight and activity level, pick a goal (fat loss, maintenance or lean bulk), and you get target daily calories plus protein, carbs and fat in grams.\n3. Weekly sets check\nCount the hard sets you did for each muscle this week. Each muscle is labeled as under the minimum effective volume, in the optimal range, or high fatigue.\nI wanted every number to be explainable, so the formulas are shown on the page itself.\nOne-rep max\nTwo classic formulas:\nEpley: 1RM = weight x (1 + reps / 30)\nBrzycki: 1RM = weight x 36 / (37 - reps)\nThe tool shows both and uses their average. Both get less reliable above roughly 10 to 12 reps, so the page suggests sets of 10 reps or fewer for the best estimate.\nDouble progression\nDouble progression means progressing reps first, then weight:\nReps reach the top of the range: add one increment and start again at the bottom of the range.\nReps are inside the range: keep the weight and aim for at least one more rep.\nReps are below the bottom of the range: keep the weight and aim to reach the bottom. If you fell short by more than 2 reps, drop one increment.\nTDEE and macros\nBMR uses Mifflin-St Jeor:\nMen: 10 x weight (kg) + 6.25 x height (cm) - 5 x age + 5\nWomen: 10 x weight (kg) + 6.25 x height (cm) - 5 x age - 161\nTDEE is BMR times an activity factor from 1.2 (sedentary) to 1.9 (extra active).\nTarget calories:\nFat loss: 80% of TDEE\nMaintenance: 100% of TDEE\nLean bulk: 110% of TDEE\nThe target is never set below BMR.\nMacros: protein is 2.2 g/kg on a cut, 1.8 g/kg at maintenance and 1.6 g/kg on a bulk. Fat is 25% of target calories, with a floor of 0.6 g/kg. Carbs fill whatever calories remain, using 4 kcal per gram of protein and carbs and 9 kcal per gram of fat.\nWeekly sets\nEach muscle is compared with the common 10 to 20 hard sets per week guideline for hypertrophy:\nUnder 10 sets: under MEV\n10 to 20 sets: optimal hypertrophy range\nOver 20 sets: high fatigue, where extra sets often cost more recovery than they add growth\nCount only working sets taken within about 3 reps of failure.\nI wanted zero backend and zero friction:\nOne static HTML file with plain HTML, CSS and JavaScript\nNo framework, no build step, no database\nNo login, no email capture, no ads\nEvery calculation happens instantly in the browser as you type\nHosted for free on Cloudflare Pages\nWith no server logic there is nothing to maintain or pay for, and it loads fast on a phone between sets.\nShowing the formula builds trust in an estimate.\nGuardrails matter: capping the calorie target at BMR and warning about high-rep 1RM estimates prevent bad advice.\nMobile is the real test, since most gym use happens on a phone, so I checked the layout at 360, 390 and 1280 px.\nHere it is: https://overload-1rm-calculator.pages.dev\nI would love feedback on whether the double progression rules feel sensible for your training, especially the \"drop one increment\" case, and on anything confusing on mobile.\nThanks for reading, and happy lifting.",
+      "publishedAt": "2026-12-24T04:48:15.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "3ae12f590ba72e4ec581e934d9010e3cf8359909ab5be71a7a083045a443d826",
+      "title": "AI エージェントに任せるゲーム QA とソフトウェアファクトリー：「AWS ゲーム開発者 2026年を振り返る会」参加レポート",
+      "url": "https://dev.classmethod.jp/articles/aws-game-dev-2026-recap-ai-development/",
+      "description": "AWS ゲーム開発者 2026年を振り返る会に参加しました。このウェビナーでは、AI を使ったゲームの自動QAとソフトウェアファクトリーについて紹介されていたので、その内容と感想をお伝えします。",
+      "publishedAt": "2026-12-24T04:19:27.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "f6dd375165d414bcce8ebfebba9dd1f7425fad3f50a0fa505e4b50cb43daf670",
+      "title": "ゲームの構成図で追う re:Invent 2026 と最新セキュリティ：「AWS ゲーム開発者 2026年を振り返る会」参加レポート",
+      "url": "https://dev.classmethod.jp/articles/aws-game-dev-2026-recap-updates/",
+      "description": "2026年12月23日開催のウェビナー「AWS ゲーム開発者 2026年を振り返る会」の参加レポートです。オープニングで紹介されたゲーム業界の動き、モバイルゲームの構成図で追う re:Invent 2026 のアップデート、AI 時代のセキュリティと多層防御を、私の感想とあわせて紹介します。",
+      "publishedAt": "2026-12-24T03:36:46.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "c191df1335768091dbb41cad263075ff052bc1351a0dbf464f0cdacdd3929643",
+      "title": "【寄稿】展示会まで約 2 か月、PM が頼ったのは「伴走」だった：AWS の実案件の経験が浅い 2 名と Kiro で PoC を仕上げるまで",
+      "url": "https://aws.amazon.com/jp/blogs/news/ntt-technocross-kiro-poc-in-two-months/",
+      "description": "展示会まで約 2 か月、チームには AWS の実案件とプログラム開発の経験が浅い中途入社の 2 名がいました。NTTテクノクロスは、Kiro と社内の有識者の伴走で 2 名に開発を引き継ぎ、LLM の利用料を見える化する PoC を期日どおりに仕上げました。PM が下した 5 つの判断と、設計書から AI-DLC で作り直した再現性の検証、チームで Kiro を使う中で分かった課題を紹介します。",
+      "publishedAt": "2026-12-24T03:27:43.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "c4c4a9dbad6729af7da5d6138bdda1c9079f7b23bc41a065a9c5653196366f46",
+      "title": "大企業の95％が高度なAIを導入、セキュリティ体制の整備は日本で8％──アクセンチュア調査",
+      "url": "https://enterprisezine.jp/news/detail/25869",
+      "description": "アクセンチュアは2026年12月23日、世界17ヵ国の大企業を対象とした調査レポート「サイバーセキュリティの現状2026（State of Cybersecurity 2026）」を発表した。高度な...",
+      "publishedAt": "2026-12-24T02:35:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "bf466e6e1bf6aa49db01a6acbcbb051c5544ae5ae78dcd955409c39d426cc4c8",
+      "title": "Amazon Redshift のメタデータ検出機能を発表: AWS Context で AI エージェントによるデータの検索とクエリを支援",
+      "url": "https://aws.amazon.com/jp/blogs/news/announcing-amazon-redshift-metadata-discovery-help-ai-agents-find-and-query-your-data-with-aws-context/",
+      "description": "Amazon Redshift で自動検出を有効にすると、メタデータが AWS Glue Data Catalog に自動で発行されるようになりました。AWS Context はこのメタデータとビジネス上の定義を使い、AI エージェントが正しいテーブルを見つけて、既存の権限の範囲内でクエリできるようにします。本記事では、BIRD ベンチマークを使い、1 つのビジネス上の定義でエージェントの回答が正しくなる様子を紹介します。",
+      "publishedAt": "2026-12-24T02:22:25.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "9c40b8d8d120e9fd84db483e903cb42c4d4605130f5d95a833b03f0621cbf2b8",
+      "title": "AWS re:Invent ふりかえり勉強会「クラスメソッド re:Growth 2026 名古屋」のまとめ #AWSreInvent #regrowth_nagoya",
+      "url": "https://dev.classmethod.jp/articles/regrowth-2026-nagoya-summary/",
+      "description": "AWS re:Invent 振り返り勉強会「クラスメソッド re:Growth 2026 名古屋」を開催しました",
+      "publishedAt": "2026-12-24T01:44:36.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "b59f0f6ef1ff5726c42a7e42396dfe43de147675f7e747d6bf44c681e1480e9d",
+      "title": "監査ログを使って IAM role を最小権限に絞った話",
+      "url": "https://tech.uzabase.com/entry/2026/12/24/094750",
+      "description": "お久しぶりです、ソーシャル経済メディア「NewsPicks」の西薗（@yurizono）です。 こちらは NewsPicks Advent Calendar 2026 の 3日目の記事です。今回は、AWS で何ができるかを決める IAM role とやらを、Claude Code と AWS CloudTrail を使って「実際に使っている権限だけ」に絞った話です。 筆者は QA エンジニアで、いまは主に SRE をやっています。今年は社内のセキュリティ総点検プロジェクトを担当することになりまして、その中で私がメインで進めたもののうち、やってみて一番手応えがあったのが IAM role の見直…",
+      "publishedAt": "2026-12-24T00:47:50.000Z",
+      "feedName": "Uzabase for Engineers"
+    },
+    {
+      "id": "b7be7059307e153d46c212ccfaddfc470d082f5db9a89b2a729c408ae428ddfa",
+      "title": "「開発環境に大きな入り口はいらない」　AI攻撃者が情報窃取に至るまでの全貌",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/24/news037.html",
+      "description": "本番環境の防御を突破できなくても、攻撃者には別の侵入口がある。Cloudflareが公開した侵害事例では、AIを活用した攻撃者が公開状態の開発・検証環境を探索し、テストレポートや内部資料を収集。さらに認証情報を悪用してユーザーセッションを窃取した。侵入の各段階から、企業が見落としがちな弱点を追う。",
+      "publishedAt": "2026-12-24T00:45:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "3b6b54ed1660d4ba07750102693fcf90279c70f91dfb6312c16443a2d3537e54",
+      "title": "Cloudflare、AIサイバー攻撃の急増を報告　インシデント対応の依頼は12月に入り3000％増",
+      "url": "https://www.itmedia.co.jp/news/article/2612/24/2000004362/",
+      "description": "CDNやセキュリティサービスを手掛ける米Cloudflareは12月22日（現地時間）、AIを使ったサイバー攻撃の実態と対策を公式ブログで解説した。同社のインシデント対応チーム「REACT」への対応依頼は、12月1日以降で3000％増えたという。 攻撃に使われているのは、偵察や侵入などの作業をAIエージェントに自動で実行させる“攻...",
+      "publishedAt": "2026-12-24T00:38:02.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "e5c92250185001b0dadcca42f2f671c69ec4aab9390ed3111ccf2d6beb4280fc",
+      "title": "「セキュリティはAI活用の後付けではない」──アルトマンCEOも登壇、AWSが開発と守りの分断を解く",
+      "url": "https://enterprisezine.jp/article/detail/25770",
+      "description": "2026年11月30日〜12月4日（現地時間）に行われた「AWS re:Invent」は、セキュリティイベント「AWS re:Inforce」を統合して初めての開催となりました。金融セキュリティ分野を担う私は、セキュリティを軸に最新動向をキャッチアップするため、ラスベガスの会場へ向かいました。12月1日のキーノート終盤、AWSのマット・ガーマンCEOが「スペシャルゲストをお迎えします」と呼び込むと、壇上に現れたのはOpenAIのサム・アルトマンCEO。会場は大きく沸きました。「AI開発」と「セキュリティ」の分断が溶けていくことを象徴する場面でした。本稿では、キーノートを軸に、情報システム部門のリーダーが持ち帰るべき視点をお伝えします。",
+      "publishedAt": "2026-12-24T00:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "4561cdae2ba647e5b265513c510f6cbec18f5956e89bc613bc2daac516d910d4",
+      "title": "Google WorkspaceでつくるGeminiスキル共有の仕組み",
+      "url": "https://developer.mamezou-tech.com/blogs/2026/12/24/gemini-skills-project-asset/",
+      "description": "これは豆蔵デベロッパーサイトアドベントカレンダー2026第24日目の記事です。\nはじめに\n#\nアジャイルグループの石田です。\n今年のアドベントカレンダーでは、12/15に石原さんが『生成AIの「スキル」のすすめ — Claude Codeでいろんな作り方を試してみた』を公開してくださいました。スキルは、今の生成AIを使いこなす上で欠かせない仕組みになっています。\n石原さんの記事では主にエンジニア向けのClaude Codeが取り上げられていましたが、私はスクラムマスターという立場上、非エンジニアも含めたプロジェクト全体でAI活用を考える機会が多くあります。そのような環境では、普段から使っているGoogle Workspace上のGeminiの方が身近な存在です。\nもちろんGeminiでもスキルは作れますが、便利なスキルほど個人や一部チームにとどまりがちです。プロジェクト全体の資産として積み上げられないという課題は、私の現場でも感じていました。\nそこで今回は、GeminiのスキルをGoogle Workspaceだけで共有・資産化するための仕組みを作ってみました。構築用のGitHubリポジトリとサンプルサイトも公開していますので、あわせてご紹介します。\nGitHubリポジトリ：mamezou-ishida/gemini-skills-portal（MITライセンス）\nサンプルサイト（デモポータル）：Geminiスキル共有ポータル（サンプル）\nGeminiアプリとGemini in Chromeのスキル、チーム共有の課題\n#\nGoogle Workspaceを利用している現場で身近なGeminiのスキルは、大きく「Geminiアプリ」と「Gemini in Chrome」の2つに分けられます。\ngemini.google.com上で利用でき、共有リンクからインストールして使えるのが特徴です。\nどちらも個人で使う分にはとても手軽ですが、各自の個人管理に任せたままチームやプロジェクトで共有しようとすると、いくつか課題が見えてきます。\nまず、誰がどんなスキルを持っているのか分かりません。便利なスキルが作られても個人の手元に閉じたままとなり、他のメンバーへ横展開されず属人化してしまいます。\nまた共有をメンバーに完全に任せてしまうと、プロンプト本文や出力イメージ、参照資料に顧客情報や個人情報が含まれる恐れもあり、全体のガバナンスを保てなくなってしまいます。\nエンジニアだけであればGitリポジトリでスキルを管理するのも有効な手段です。ただ、非エンジニアも含めたプロジェクト全体で運用する場合、Git操作のハードルは無視できません。\n「Geminiスキル共有ポータル」の概要と基本機能\n#\n今回公開した仕組みは、Googleドライブ（共有ドライブ）・Googleフォーム・スプレッドシート・Google Chat・GASの5つだけで構成されています。全体の運用フローは次のとおりです。\n%%{init: {\"flowchart\": {\"wrappingWidth\": 280}}}%%\nflowchart LR\n  A[\"メンバーが<br/>スキルを作成\"] --> B[\"Googleフォーム<br/>スキル化申請\"]\n  B --> C[\"公式スキル台帳<br/>に蓄積<br/>(Sheets)\"]\n  C -->|\"フォーム送信<br/>（GASトリガー）\"| D[\"Google Chatへ<br/>自動通知\"]\n  D --> E[\"AI推進チームが<br/>レビュー・<br/>機密情報確認\"]\n  E -->|\"ステータスを<br/>「公開」に変更\"| C\n  C -->|\"自動連携\"| F[\"GAS Webアプリ<br/>公式スキル<br/>ポータル\"]\n  F --> G[\"検索・導入<br/>（アプリ遷移 /<br/>コピー）\"]\nここからは、各機能の概要を紹介します。詳しい項目定義やフォルダ運用などの細かな仕様については、gemini-skills-portalのREADMEを参照してください。\n共有ドライブ格納フォルダ\n#\nスキルZIPや参照資料を一元管理するため、共有ドライブ配下に用途別のフォルダ一式を用意します。個人のマイドライブにファイルを置かずに済むため、メンバーの異動や退職で資料へアクセスできなくなる事態を防げます。\nGeminiスキル共有/\n├── Gemini公式スキル台帳             # スプレッドシート（setup実行時に自動移動）\n├── Gemini公式スキル化 申請フォーム   # Googleフォーム（setup実行時に自動移動）\n├── 00_レビュー待ち/                  # 申請者がレビュー前のスキルZIP・参照資料を一時格納\n├── 01_スキルZIP（Geminiアプリ用）/   # 承認後、AI推進担当がスキルZIPをここへ移動\n└── 02_参照資料/                      # 承認後、AI推進担当が参照資料をここへ移動\n\n\n  \n\n\n公式スキル化申請フォーム\n#\nプロジェクトの公式スキルとして登録したい場合は、Googleフォームから申請を受け付けます。用意している項目は以下の12個です。\n作成者名（必須）\n所属チーム・部署（必須）\nスキルの種類（必須）\nスキルの名称（必須）\nカテゴリ（必須）\n用途・解決したい課題（必須）\nプロンプト本文（必須）\nスキル共有リンク（Geminiアプリ用・任意）\n出力イメージ（任意）\n参照資料のURL（任意）\n備考（任意）\n申請前の確認事項（必須）\n各形式や確認チェック項目の詳細はリポジトリにまとめています。\n公式スキル台帳とGoogle Chat通知\n#\nフォームの回答はスプレッドシートの公式スキル台帳へ自動で蓄積されます。あわせてGASのフォーム送信トリガーが動き、Google Chatへ通知が飛ぶ仕組みです。申請に気づかないまま放置されたり、レビューが漏れたりするのを防げます。なお、Chat通知は任意設定のため、利用するにはIncoming Webhookの発行と登録が必要です。\nレビュー・承認フロー\n#\n申請が届いたら、AI推進チームがプロンプト本文や出力イメージ、参照資料に機密情報や個人情報が含まれていないかを確認します。問題がなければ、台帳の公開ステータスを「公開」に切り替えるだけでポータルサイトへ反映されます。\nスキル共有ポータルサイト\n#\nGASのWebアプリとして動作するポータルサイトでは、台帳で「公開」になっているスキルだけが自動表示されます。メンバーはキーワード検索や絞り込みで目的のスキルを探し、ボタン1つでインストール画面へ遷移したり、プロンプトをコピーしたりして使い始められます。\n実際の画面や使い勝手は、Geminiスキル共有ポータル（サンプル）から確認できます。なお、サンプルデータを使用しているため、ZIPファイルなどは配置されておらず、実際のスキル追加はできません。\n自分の環境への導入\n#\nここまで紹介した仕組みは、gemini-skills-portalのコードを使えば、ご自身のGoogle Workspaceや個人Googleアカウント上に構築できます。初期セットアップを1回実行すると、フォルダ構成・申請フォーム・公式スキル台帳・通知トリガーが一式そろうようになっています。ただし、格納先を未指定にした場合や個人アカウントではマイドライブ配下に作成されるため、共有ドライブで運用するには対応するGoogle Workspace環境と権限が必要です。あわせて、ポータルサイトの公開にはWebアプリのデプロイ、Chat通知にはWebhookの登録を別途行います。\n導入方法は2パターン用意しており、claspを使ってCLIからセットアップする方法のほか、Node.jsを使わずブラウザ上だけでコピペ導入する手動手順にも対応しています。そのため、普段CLIを触らない方でも無理なく試せます。\nポータルサイトのタイトルやカテゴリ一覧、共有ドライブの格納先フォルダIDなどは、src/Config.gsの設定を書き換えるだけで調整できます。具体的なセットアップコマンドやデプロイ手順については、gemini-skills-portalのREADMEを参照してください。\n作るときに選んだ技術・ツール\n#\nGoogle Workspace StudioではなくGASを選んだ理由\n#\nフォーム送信時の通知などの自動化手段としては、Google Workspace Studioも候補として検討しました。\n実装にはGoogleのAntigravityを活用\n#\nポータルサイト（Webアプリ）やセットアップ処理の実装には、GoogleのAntigravityを活用しました。\nおわりに\n#\n今回は、Google Workspaceだけで完結するGeminiスキル共有の仕組みを紹介しました。\n「Git管理はハードルが高いけれど、チーム全体でスキルを共有したい」という現場の参考になれば幸いです。\nGitHubリポジトリ：mamezou-ishida/gemini-skills-portal（MITライセンス）\nサンプルサイト（デモポータル）：Geminiスキル共有ポータル（サンプル）\n今後は、実際にどのスキルがよく使われているかの把握や、古くなったスキルの定期的な棚卸しなど、公開した後の運用改善にも取り組んでいきたいと考えています。",
+      "publishedAt": "2026-12-24T00:00:00.000Z",
+      "feedName": "豆蔵デベロッパーサイト"
+    },
+    {
+      "id": "f133e3795a055089b3240095af76cb20c0a9f17aaf4477bd8d35082c01e97ace",
+      "title": "JavaのWebアプリケーション開発で品質をどこまで自動チェックできるか調べてみた",
+      "url": "https://developer.mamezou-tech.com/blogs/2026/12/24/java-quality-checks/",
+      "description": "こんにちは、デジタルアーキテクチャ事業部の伊藤です。\n先日、AI-DLC（AWSが公開している、AIエージェントに開発を進めさせる手順のルール集）というツールを使い、中身をまったく知らない既存のアプリケーションに機能を足してもらいました。Excelをアップロードして明細を登録する機能です。フロントエンドからバックエンドまで3時間ほどでできあがり、感動しました！\nただ、できたものの品質がよいかを私は判断できません。人がコードを全部読んでいては3時間で作れた速さが活きません。そこで何をチェックすればよいかとどこまでを機械でチェックできるかを調べてみました。\n何をチェックすればよい？\n既存ツールでどこまでチェックできる？\n残りは自作でどこまでチェックできる？\nそれでも残るものは？\nチェックリストはGitHubで開発するアプリケーションの品質に絞りました。\n2026年11月22日時点の情報をもとにAIエージェントのClaude Codeが調べて試しました。別のAIエージェントが誤りを探し、私もざっと目を通しています。採用する際はご自身の環境で確認してください。\n何をチェックすればよい？\n#\n公開されている品質の一覧を参考にチェックリストを作ってみました。自分たちで思いつくまま挙げると抜けや偏りが出るからです。\n参考にした一覧\n内容\n参考にしたチェック項目\n\n\n\n\nOWASP ASVS 5.0\nアプリケーションのセキュリティ\n223\n\n\nISO/IEC 25010:2023\n品質の枠組み\n77\n\n\nCWE\nセキュリティの弱点\n61\n\n\nWCAG 2.2\nアクセシビリティ\n54\n\n\n非機能要求グレード2018\n性能、可用性、運用\n42\n\n\nOWASP Top 10:2025\nセキュリティのリスク\n31\n\n\nOpenSSF Scorecard\nサプライチェーン\n17\n\n\nOrthogonal Defect Classification\n不具合の種類\n14\n\n\nThe Twelve-Factor App\n設定、ログ、終わり方\n9\n\n\nNIST SSDF 1.1\n安全な開発の仕組み\n3\n\n\nSLSA v1.2\nビルドとソースの来歴\n3\n\n\n\n1回のチェックで合否が出る粒度に分けると453件のチェック項目になりました。1つの項目が複数の一覧を参考にすることがあるので、表の件数の合計とは合いません。チェックリストはchecklist.csvに置きました。項目ごとに品質特性、適用する条件、開発対象、チェック方法（既存ツール、自作、人のどれか）、チェックのやり方（既存ツールの規則や自作チェックの作り方）、出典を書いています。\n皆さんは実際に眺めてみてどんな印象を持ちましたか？たとえば次のような項目が並んでいます。\nコードは言語やライブラリが非推奨にしたAPIを呼ばない\nデプロイする成果物にバージョン管理の情報（.gitなど）を含めない\n決めた重要な操作（認証に関わる属性の変更、送金など）は直前に決めた方法の再認証を通らないと実行できない\n複数のロックを取るコードはどこでも決めた同じ順でロックを取る\n前の2つは基本的なもの、あとの2つは抜けると大きな問題になりそうなものです。私は最初453件という数に圧倒されました。でもふだんレビューで気にしている観点もほとんど入っていて使えそうと感じました。\n全体像をつかむため、品質特性と開発対象の2つの軸で集計してみました。開発対象はその項目をどこに作り込むかを表し、次の5つがあります。\nアプリケーションの機能：個々の機能のコード\nアプリケーション基盤：フレームワークや共通コンポーネント\nインフラ：サーバーやコンテナの定義\n開発基盤：CIやリポジトリ\n運用基盤：監視やログの保存先\n結果は次のとおりです。\n\n開発対象ではアプリケーションの機能よりアプリケーション基盤の方が多いのは意外でした。\nとはいえ中身は使えそうでも453件をPRごとに人が全部見るのは無理です。どこまで機械に任せられるのかがますます気になりますね。\n既存ツールでどこまでチェックできる？\n#\n453件のうち132件は既存ツールでチェックできそうです。全体の3割ほどですがそのまま使えるものばかりではなく、設定を変えたり規則を書き足したりして使うものも多いです。\nそのまま使う\n\nSpotBugsの規則ES_COMPARING_STRINGS_WITH_EQを使い、文字列を==で比べているコードを見つける\n設定を変える\n\nOWASP Dependency-CheckのfailBuildOnCVSSにCVSS（脆弱性の深刻度のスコア）のしきい値を書き、それ以上の脆弱性を持つ依存ライブラリがあればビルドを落とす\n規則を書き足す\n\nArchUnitに規則を書き足し、コントローラーのパッケージがリポジトリのパッケージを直接参照していないか（レイヤーの間の依存の向き）を見る\n規則を書き足せばシステムで決めたルールどおりかもチェックでき、既存ツールの使い道が広がります。132件の半分近くはこの使い方です。\n既存ツールでチェックできる項目は設定チェックと静的解析が多くを占めます。チェックとテストの種類ごとにまとめると次のようになります。\n種類\n何を見るか\nツール\n\n\n\n\n設定チェック\nIaC（インフラを定義するコード）、CI、コンテナ、リポジトリの設定\nConftest、Checkov、kube-linter、hadolint、zizmor、GitHubのrulesets\n\n\n静的解析\nコードの誤り、危険な書き方、書き方の規約\nError Prone、SpotBugs、PMD、Checkstyle、Semgrep、ESLint\n\n\nAPIのチェック\nコードが呼ぶAPIが決めた一覧どおりか\nforbiddenapis、Nablarchの使用不許可APIチェックツール\n\n\nアーキテクチャテスト\nモジュールとレイヤーの依存関係\nArchUnit\n\n\n性能テスト\nレスポンスタイム、スループット\nGatling\n\n\n互換性チェック\n公開するWeb APIとDBのスキーマが前のバージョンと互換か\noasdiff、Squawk\n\n\nマイグレーションテスト\nDBマイグレーションを適用できるか\nFlyway\n\n\n複雑度チェック\nコードの複雑度\nPMD\n\n\nDAST（動的アプリケーションセキュリティテスト）\n動かしたアプリケーションの脆弱性\nZAP、testssl.sh\n\n\nアクセシビリティテスト\n画面のアクセシビリティ\naxe-core\n\n\nミューテーションテスト\nテストがバグを見つけられるか\nPIT\n\n\n依存関係スキャン\n依存関係の既知の脆弱性\nOWASP Dependency-Check\n\n\nライセンススキャン\n依存関係のライセンス\nLicense Maven Plugin\n\n\n使っていない依存関係チェック\n宣言したのに使っていない依存関係\nMaven Dependency Plugin\n\n\nシークレットスキャン\nリポジトリと成果物のシークレット\nGitleaks\n\n\nビルド成果物チェック\nコンテナイメージに含むファイル\nContainer Structure Tests\n\n\n\n\n残りは自作でどこまでチェックできる？\n#\n既存ツールで見られない残りの321件のうち287件はフレームワークや共通コンポーネントに作り込むなど工夫すれば自作でチェックできそうです。261件はフレームワークと共通コンポーネントに作り込み、26件はCIのスクリプトでチェックします。\n既存ツールで見られない項目の多くは機能ごとに作り込むとテストとそのレビューも機能の数だけ増えてしまうものです。たとえば次のような項目です。\nどのAPIと画面の操作も許された利用者だけが実行できる\nネットワーク越しの呼び出しは決めたタイムアウトを持つ\n決めた検証ルールに外れる入力をサーバー側で拒否する\nそこで機能ごとに実装させず、テストと一緒にフレームワークと共通コンポーネントに一度だけ作り込みます。アプリケーションには呼んでよいと決めたクラスとメソッドだけを公開APIとして見せます。アプリケーションがその公開APIだけを使い、作り込んだものを必ず通っているかは使ってよいAPIの一覧と比べれば機械的にチェックできます。この記事ではこれを使用APIチェックと呼びます。\n\n認可ならフレームワークがすべての操作で判定します。どの操作を誰に許すかはアプリケーションごとに権限表で宣言し、宣言のない操作はフレームワークが拒否します。宣言は設計書の権限の表と比べるCIのスクリプトでチェックできます。\nフレームワークと共通コンポーネントを先に設計して作る手間は大きいものの一度で済むはずです。その分機能ごとのテストとレビューを減らせるので規模が大きいほど人の負荷を下げられそうです。\nGoogleも危ない操作を安全に作ったAPIの中に閉じ込め、XSSとSQLインジェクションをほぼなくしたと2025年に報告しています（Safe Coding）。\n公開APIだけを使わせるには？\n#\n使用APIチェックは既存ツールでできました。Javaなら既存ツールの表のAPIのチェックに挙げたNablarchの使用不許可APIチェックツールが使えます。自作するのはアプリケーションに見せる公開APIとその裏に作り込むものの方です。このツールはSpotBugsのプラグインでライセンスはApache-2.0です（リポジトリ、使い方）。Nablarchを使わないプロジェクトでも設定ファイルを自分で書けば使えます。\n使ってよいAPIは設定ファイルに1行ずつ書きます。メソッドは引数の型まで指定できるのでオーバーロードしたメソッドも1つずつ許可できます。たとえば次のように書きます。\njava.lang.Object\njava.lang.String\njava.lang.Integer.parseInt(java.lang.String)\njava.util.List\njava.util.ArrayList.ArrayList()\ncom.example.app\ncom.example.common.http.ApiClient\n\n\n  \n\nこの一覧ならアプリケーションがjava.lang.Threadやjava.sql.DriverManagerを使うと報告されます。java.langのようにパッケージごと許可するとThreadも許可してしまうのでクラスやメソッドの粒度で書きます。\nClaude CodeがNablarchを使わない小さなプロジェクトで試しました。上のような設定ファイルを使った結果は次のとおりです。\nSpotBugs 4.9以降ならJava 21で、4.9.4以降ならJava 25でも動いた\n許可していないメソッドの呼び出しはすべて報告した\nメソッド参照とコンストラクタ参照（Math::abs、Thread::new）、フィールドの読み出し（System.out）は見逃した\n見逃したものはArchUnitで補えました。ArchUnitの規則で同じ設定ファイルを読み、メソッド参照とコンストラクタ参照、フィールドの読み出しの先が許可リストにあるかを見ます。要のところは次の数行です。\naccesses.addAll(javaClass.getMethodReferencesFromSelf());\naccesses.addAll(javaClass.getConstructorReferencesFromSelf());\njavaClass.getFieldAccessesFromSelf().stream()\n        .filter(access -> access.getAccessType() == AccessType.GET)\n        .forEach(accesses::add);\n// 許可リストにない先は違反として報告する\n\n\n  \n\nMath::abs、Thread::new、System.outを報告し、許可したString::trimやInteger::parseIntのような参照は報告しませんでした。使用不許可APIチェックツールとArchUnitを組み合わせれば公開APIだけを使わせる仕組みを既存ツールで手軽に作れますね。\nforbiddenapisも使うAPIを見るツールですが使ってはいけないAPIを並べる拒否リストの方式です。公開APIだけを使わせるなら使ってよいAPIを並べる許可リストの方式が合います。\nそれでも残るものは？\n#\n最後まで人が見ることになりそうなのは34件です。どれも中身や意図を知る人でないと判断しにくいものです。453件を既存ツール、自作の順にチェックすると残る数は次のように減ります。\n\n残る34件は次の5つに分かれます。\nコンテンツの中身：代替テキストが画像の目的を伝えているか\n意図との一致：PRの変更がIssueに書いた振る舞いどおりか\n業務ロジック：テストのケースが計算の規則を漏れなく押さえているか\nコードの形だけでは判定できないもの：2つのパーサーが同じデータを同じ値に解釈するか\n運用の判断とリポジトリ外の設定：CIのジョブのトークンにどの権限が要るか\n品質特性と開発対象の軸で分けると次のようになります。凡例の「人」の部分がどこに集まっているかを見てください。\n\n人に残るものが多いのは、品質特性ではアクセシビリティの13件と機能の正しさの10件です。\nまとめ\n#\n冒頭の2つの問いに調べた範囲で答えると次のようになります。\n何をチェックすればよいか\n\n公開されている品質の一覧から作った453件のチェックリストが使えそう。ふだんレビューで気にしている観点もほとんど入っていた\nどこまで機械でチェックできるか\n\n既存ツールで132件、フレームワークや共通コンポーネントへの作り込みとCIのスクリプトで287件をチェックできそう。人に残るのは34件の見込み\nフレームワークに作り込めば人に残るのが34件まで減りそうなことに驚きました。アプリケーションを横断するルールはできるだけフレームワークや共通コンポーネントに閉じ込め、使用APIチェックで守らせる。あらためて、このやり方がAIエージェントの速さを活かしたまま品質を守る落としどころだと思いました。\n皆さんの現場で試してみたいチェック方法は見つかりましたか？",
+      "publishedAt": "2026-12-24T00:00:00.000Z",
+      "feedName": "豆蔵デベロッパーサイト"
+    },
+    {
+      "id": "b3c7c8e526e85cafd28ca3db2fbf27adf3f478b8c26c477f94268e67e9935a8a",
+      "title": "2027年のランサムウェアはどう変わる？　狙われる業界と新たな攻撃手法",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/24/news031.html",
+      "description": "バックアップを取っている。EDRも導入している。それでもランサムウェアの被害を防げるとは限らない。攻撃者は防御機能を停止させ、重要データを盗み、暗号化せずに身代金を要求する手法を広げている。カスペルスキーが予測する2027年の脅威は、企業のセキュリティ対策に何を突き付けているのか。",
+      "publishedAt": "2026-12-23T23:30:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "b20770706ffc585721f2a4ec668bd1566503f0523b6e68a8c4cdcbe1b3facdaf",
+      "title": "CloudHSM から AWS KMS へ非対称キーを移行する方法",
+      "url": "https://aws.amazon.com/jp/blogs/news/how-to-migrate-asymmetric-keys-from-cloudhsm-to-aws-kms/",
+      "description": "2023 年 6 月、AWS は AWS Key Management Service (AWS KMS) に、RSA や楕円曲線暗号 (ECC) のプライベートキーなどの非対称キーマテリアルをインポートする機能を追加しました。本記事では、CloudHSM CLI を使用して、署名用の ECC プライベートキーを AWS CloudHSM から AWS KMS に移行する方法を紹介します。キーマテリアルのない KMS キーの作成、ラッピング用パブリックキーとインポートトークンのダウンロード、CloudHSM 内でのプライベートキーのラップ、AWS KMS へのインポート、署名によるテストまでの手順を、コマンド例とともに解説します。",
+      "publishedAt": "2026-12-23T23:21:03.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "875aaf4465109b84dc8ec5f35a9466877bbf09b49b0b40d22127734cf8fe8acc",
+      "title": "SaaSの「安全」は誰が保証する？　侵害されたサービスに共通していたセキュリティの穴",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/24/news020.html",
+      "description": "業務を支えるSaaSが侵害されたとき、ユーザー企業は何を根拠に利用再開を判断すればいいのか。6000超のクラウドサービスを評価するアシュアードの調査からは、セキュリティ対策の遅れだけでなく、実際に侵害されたサービスに共通する弱点も浮かび上がった。委託先を信頼するために、情シスが見極めるべきこととは。",
+      "publishedAt": "2026-12-23T20:00:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "f29327144cfe4d7ac14877581e2c6cb4ddbabe3dbb3e4f834c4b705ed20205ae",
+      "title": "[アップデート] AWS SAM CLI v1.176.0 で samconfig.toml から読み込んだオプションが実行時に表示されるようになりました",
+      "url": "https://dev.classmethod.jp/articles/samcli-11760-validateoption/",
+      "description": "ちょっとわかりやすくなった",
+      "publishedAt": "2026-12-23T15:55:37.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "48cffc7623df30da0a6158553ddf06dda77ca6375be3c4345aeaca72c57c8af2",
+      "title": "フロントエンドテストを速くしたいならVitestの設定を見直そう",
+      "url": "https://zenn.dev/socialplus/articles/a06277d632f76d",
+      "description": "どうもこんにちは、たくびーです。 ローカルでもCIでもテストは速いほうが効率が上がりますよね？ 最近はテストの実行時間を削減することに注力しています。 今回はVitestを使ったフロントエンドのテストで大幅な時間短縮が実現したので、備忘録兼紹介として記事に残そうと思います。 テストの高速化自体は数ヶ月前に行...",
+      "publishedAt": "2026-12-23T15:55:09.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "578044737ca556fe56d6b58bf6f0c82b68df3732f98e3d52c27be42882c552ad",
+      "title": "AWS Marketplace 経由の Claude Enterprise で AWS の請求額と支出レポートが一致しない原因を調べてみた",
+      "url": "https://dev.classmethod.jp/articles/claude-enterprise-aws-marketplace-spend-report-mismatch/",
+      "description": "AWS Marketplace 経由で契約した Claude Enterprise で、AWS の請求額と Analytics の支出レポートの合計が一致しない原因を Anthropic サポートに確認しました。Research の定額料金が支出レポートに遅れて反映される仕様と、照合する際の注意点を紹介します。",
+      "publishedAt": "2026-12-23T15:30:29.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "2ae64cc1d69f40d7077c3c2ad47fbd0c875698cfa6c1ec4100845bf5d69c5e2e",
+      "title": "EC2 スポットインスタンスの信頼性をさらに高める、マネージド機能を補完する独自の仕組み [DeNA インフラ SRE]",
+      "url": "https://engineering.dena.com/blog/2026/12/spot-interruption-mitigation/",
+      "description": "はじめに こんにちは、IT基盤部の窪田と尾崎です。インフラの設計・運用を担当しています。\n私たちのチームでは、インフラコストを抑えるため、Web サーバーなどのステートレスなサーバーに Amazon EC2 のスポットインスタンスを利用し、EC2 Auto Scaling グループで管理しています。\nスポットインスタンスは、AWS の空き EC2 容量をオンデマンドインスタンスより低い料金で利用できる一方、AWS 側の容量状況などによって稼働中のインスタンスが終了されることがあります。この記事では、こうした終了を「中断」と呼びます。",
+      "publishedAt": "2026-12-23T15:00:00.000Z",
+      "feedName": "DeNA Engineering"
+    },
+    {
+      "id": "eda336c9d292aa9bce678a7b69ef97a8b7141e6e643c8b5aea7b2f4ebc775ea5",
+      "title": "Playwright の E2E テストの整備を通して気づいた、ハーネスエンジニアリングの大切さ - OPTiM TECH BLOG",
+      "url": "https://tech-blog.optim.co.jp/entry/2026/12/23/100000",
+      "description": "🎄 こちらは OPTiM TECH BLOG Advent Calendar 2026 Day 23 の記事になります。 農業AX開発部 P&A（プラットフォーム&アーキテクチャ）チームの福浦です。 普段は農業向けプロダクトの共通基盤サービスの開発と、チームの開発基盤（AI エージェント向けのハーネス）の整備を担当しています。 昨年の Advent Calendar で...",
+      "publishedAt": "2026-12-23T14:40:29.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "d69bb03df970e195793a9280ede29295899eb11bd35d8f4a6bae554af1608c6c",
+      "title": "セキュリティグループの制御をすり抜ける通信 ― DNSを介した情報漏えいリスクと対策の検証 - NTT WEST Engineers' Blog",
+      "url": "https://engineers.ntt-west.co.jp/entry/2026/12/23/093000",
+      "description": "この記事はNTTWEST Engineer's Blogアドベントカレンダー2026、23日目の記事です。 免責事項 本記事は学習目的で執筆されています。 本記事をもとに実環境へ悪用することは決して行わないでください。 また、本記事の情報は執筆時点（2026年12月）のものです。 NTT西日本 セキュリティ＆トラスト部所属の片野田です。 AW...",
+      "publishedAt": "2026-12-23T14:14:57.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "9446de922922fa176af2d73838a10ed86592b66aae045e18f191db9bfe43cf09",
+      "title": "[レポート] Best of AWS re:Invent - AWS Context：エージェントに組織のビジネス知識を権限付きで提供する #AWSreInvent",
+      "url": "https://dev.classmethod.jp/articles/20261223-aws-reinvent-2026-ant351-aws-context/",
+      "description": "AWS re:Invent 2026で一般提供が始まったAWS ContextのセッションANT351のレポートを通して解説します。社内に分散したデータや業務知識からナレッジグラフを自動で構築し、AIエージェントに権限の範囲内で出典付きの回答を返すサービスです。オントロジー、評価、スキル抽出のデモも画面付きで紹介します。",
+      "publishedAt": "2026-12-23T13:47:47.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "bfdd7fc6e3efb9b61b15947e9f50358caf47cc47fe4fd53be8c15d4734851b17",
+      "title": "AWS re:Invent ふりかえり勉強会「クラスメソッド re:Growth 2026 大阪」のまとめ  #AWSreInvent #regrowth_osaka",
+      "url": "https://dev.classmethod.jp/articles/regrowth-2026-osaka-summary/",
+      "description": "AWS re:Invent 2026の最新アップデートをキャッチアップしたい方へ！クラスメソッド re:Growth 2026 大阪で行われた勉強会の登壇資料、ブログ、アーカイブ動画をセッションごとにまとめて紹介します。",
+      "publishedAt": "2026-12-23T13:13:25.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "1b991fa891660b95828294ef60e5e68f92437c7bea680b9c962eba36884187b2",
+      "title": "三菱UFJ銀行、iOS 18未満のiPhoneで振り込みなど順次停止　1月めどにアプリも利用不可に",
+      "url": "https://japan.cnet.com/article/35256894/",
+      "description": "三菱UFJ銀行は12月22日に更新した案内で、iOS 18未満のiPhoneでは23日から、インターネットバンキング「三菱UFJダイレクト」で振り込みなど一部の取引が順次できなくなると明らかにした。預金を守るためのセキュリティー対策の一環だ。",
+      "publishedAt": "2026-12-23T12:56:00.000Z",
+      "feedName": "CNET Japan"
+    },
+    {
+      "id": "929aaa73b9272d3d872c0757d833f35003a7718e3401ec8152c2970b72da912e",
+      "title": "Anthropic、すでに社内AIの制御が難しくなっている恐れ　METRが指摘",
+      "url": "https://japan.cnet.com/article/35256899/",
+      "description": "米Anthropicの社内監視システムを使った模擬テストで、監視役のAIが不審と判断した事例の94％が社員に伝わらなかった。報告書の作成もAIが担っており、社員に知らせる事例を絞り込む過程で大半が抜け落ちた。",
+      "publishedAt": "2026-12-23T12:49:00.000Z",
+      "feedName": "CNET Japan"
+    },
+    {
+      "id": "15ce9fc206e441c326286aeec6c571c13811bc3f8983fe78416f677825ad0c2c",
+      "title": "VPC不要。Aurora DSQLとLambdaを使ったサーバーレスWebアプリをCDKでデプロイしてみた",
+      "url": "https://dev.classmethod.jp/articles/serverless-webapp-aurora-dsql-lambda-cdk/",
+      "description": "CloudFront、S3、API Gateway、Lambda、Aurora DSQLを組み合わせたサーバーレス構成のWebアプリをCDKでAWSにデプロイし、GitHub ActionsでのCI/CDから独自ドメイン設定まで、実際の開発フローを試してみました。",
+      "publishedAt": "2026-12-23T12:07:04.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "9aa9a8124e634666db888ad635c7f12e721621e69fea9b81f6080757ae590499",
+      "title": "Remediating CVEs across the stack",
+      "url": "https://www.cncf.io/blog/2026/12/23/remediating-cves-across-the-stack/",
+      "description": "Back-to-back CVE announcements bring a stack of work: identify affected components, test the fixes, track upstream releases, and get patches into production. When the vulnerabilities affect different layers of your Kubernetes environments, each update comes with...",
+      "publishedAt": "2026-12-23T12:00:00.000Z",
+      "feedName": "Cloud Native Computing Foundation"
+    },
+    {
+      "id": "d5865a8104d6e025ef398f76505659cdfbf76f4e6d94e49e724bdb110756466d",
+      "title": "JAWS-UG CDK支部#27で「AWS Ops Agent の構成を CDK で管理する with Mixins etc」というテーマで登壇しました！ #jawsug_cdk",
+      "url": "https://dev.classmethod.jp/articles/ops-agent-with-cdk-and-mixins/",
+      "description": "AWS CDKでOps Agentの構成を効率的に管理する方法について、JAWS-UG CDK支部での発表資料をもとに紹介します。",
+      "publishedAt": "2026-12-23T11:23:33.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "c8a3e067c2da2370e1fc215502fb5aa4799d7bef4b590e14aef7f3499e73062d",
+      "title": "実装をしないデザイナーは、どちらが最適？Claude Code or claude.aiの使い分けを考えた",
+      "url": "https://dev.classmethod.jp/articles/usagi_claude/",
+      "description": "Claude.aiとClaude Codeの使い分けについて、実際に検証してみました。違いは「賢さ」ではなく、作業がどこで動くかにあります。自分のPCのツールでビルドやテストを動かす必要があるか、それとも、クラウドの環境で十分かで選ぶ基準が決まります。",
+      "publishedAt": "2026-12-23T09:04:49.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "48cffc7623df30da0a6158553ddf06dda77ca6375be3c4345aeaca72c57c8af2",
+      "title": "フロントエンドテストを速くしたいならVitestの設定を見直そう",
+      "url": "https://zenn.dev/socialplus/articles/a06277d632f76d",
+      "description": "どうもこんにちは、たくびーです。 ローカルでもCIでもテストは速いほうが効率が上がりますよね？ 最近はテストの実行時間を削減することに注力しています。 今回はVitestを使ったフロントエンドのテストで大幅な時間短縮が実現したので、備忘録兼紹介として記事に残そうと思います。 テストの高速化自体は数ヶ月前に行ったものですが、現在でも通用する内容となっています。 いつも通り記事の内容はたくびー本人が書いたものです。 調査などにはAIを使用しています。 忙しい方向けに3行で vitest のバージョンを5に上げる pool を vmThreads または vmForks に設定する 可能であれ...",
+      "publishedAt": "2026-12-23T09:00:08.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "73132626c91fa04a0cb3bbd0968578015a14fcf225b0965abc3bb9e746b88cd8",
+      "title": "【登壇レポート】Hibiya Tech #7 で「人間が追いつけない速さで公開される脆弱性に Amazon Inspector と AWS Continuum を用いて分単位で対応してみた」というタイトルで登壇しました #hibiyatech",
+      "url": "https://dev.classmethod.jp/articles/2026-12-23-hibiya-tech-7-inspector-continuum/",
+      "description": "約2年ぶりに開催したHibiya Tech #7 で登壇しました。Amazon Inspector で見つけた脆弱性を AWS Continuum に渡し、修正 PR の作成とインストールのブロックまでつなげた検証レポートをお届けします！",
+      "publishedAt": "2026-12-23T08:39:09.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "3319aeca86897d052bf3f4af427728311fa2bd49f3d91876afc6d8cbff1c0059",
+      "title": "株式会社フーディソン様の AI BPR 事例：生鮮流通の属人業務を現場から変え、全社の業務改善に広げる",
+      "url": "https://aws.amazon.com/jp/blogs/news/genai-case-study-foodison/",
+      "description": "生鮮流通のプラットフォームを運営するフーディソン様は、水産業の担い手不足と、熟練者の暗黙知に頼る業務という課題に、AWS が提供する業務変革のプログラム AI BPR で取り組んでいます。経営層が加わる AI 推進室を立ち上げて全社の業務改善の進め方に取り入れ、出荷の生産性入力では毎日の転記を週 1 回の確認に減らしました。",
+      "publishedAt": "2026-12-23T08:24:46.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "4aed039c5213871d828626dbfe05fcf756f430172bc6d36955fb642468e2d723",
+      "title": "その処理 wasm で書く？ JS で書く？",
+      "url": "https://zenn.dev/progate/articles/when-to-use-wasm",
+      "description": "はじめに ブラウザーで動くものを作っていると、ある処理を wasm で書くか JS で書くか、判断に迷う場面があります。 Progate では演習環境をブラウザーの中だけで動かしていて、git や Node.js もブラウザーの上で動かしています。 そのため wasm を使う場面が多く、何かを足すたびにこの選択をしてきました。wasm を動...",
+      "publishedAt": "2026-12-23T07:46:29.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "4aed039c5213871d828626dbfe05fcf756f430172bc6d36955fb642468e2d723",
+      "title": "その処理 wasm で書く？ JS で書く？",
+      "url": "https://zenn.dev/progate/articles/when-to-use-wasm",
+      "description": "ブラウザーで動くものを作っていると、ある処理を wasm で書くか JS で書くか、判断に迷う場面があります。 Progate では演習環境をブラウザーの中だけで動かしていて、git や Node.js もブラウザーの上で動かしています。 そのため wasm を使う場面が多く、何かを足すたびにこの選択をしてきました。wasm を動かすのが前提の環境なので、つい全部 wasm にしたくなるんですよね。でも実際に計ってみると、wasm にしても思ったほど速くならないものや、JS のままのほうが都合がいいものがかなりありました。 そこで、どちらで書くかの判断基準を Claude などから利用で...",
+      "publishedAt": "2026-12-23T07:14:35.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "f497f904508c96be908e7721e6a5da1bb8dcdb990d691444fd129049bf2cfefc",
+      "title": "re:Invent 2026 に向けた AWS Transform continuous modernization の新機能",
+      "url": "https://aws.amazon.com/jp/blogs/news/whats-new-in-aws-transform-continuous-modernization-for-reinvent-2026/",
+      "description": "AWS Transform の continuous modernization に、re:Invent 2026 に向けた新機能が加わりました。OAuth 接続による数ステップのセットアップ、AWS Health の計画されたライフサイクルイベントとの統合、同じ問題を 1 つにまとめる検出結果のグループ化、リポジトリごとに 1 つのプルリクエストでの修復を紹介します。独自スキルの実行、スキルの自動生成、チャットでの質問と操作にも対応しました。",
+      "publishedAt": "2026-12-23T07:13:34.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "0c767c1e6b1da3556f6e10af8f6bd4212dac740b1e0dbd8aea15f78f760826a7",
+      "title": "git worktree friendly なローカル開発環境を構築した話",
+      "url": "https://zenn.dev/knowledgework/articles/0cca970794f91c",
+      "description": "この記事は KNOWLEDGE WORK Advent Calendar 2026の17日目の記事です。 ナレッジワークでは、複数のプロダクトを 1 つのモノレポで開発しています。プロダクトは多数のマイクロサービスで構成されていて、1 つの機能を確かめるにも複数のサービスを起動する必要があります。これまではローカルだけで開発を完結させにく...",
+      "publishedAt": "2026-12-23T07:11:28.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "620e7a9881670707f6f635ebf0f2b40e24f8ccbeddf8b7445d8bc5e28802d879",
+      "title": "PingCAP「TiDB」の新オプションがAWS上で提供開始　既存AWSアカウント内で稼働、運用はマネージド",
+      "url": "https://enterprisezine.jp/news/detail/25866",
+      "description": "PingCAPは、分散型データベース「TiDB」のデプロイメントオプション「TiDB Cloud BYOC（Bring Your Own Cloud）」について、Amazon Web Service...",
+      "publishedAt": "2026-12-23T06:25:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "bacbb6bb04e9076e29b073ced78b4b8e0a82a663071b3d6d1e13c55cfda2439e",
+      "title": "OpenAI、新プログラム「OpenAI Voyager」の第1弾としてAIモデル「GPT-Ada」の企業向け限定プレビューを発表 ——Rust製のJavaScriptエンジン「jillclimb」を2日間で試作",
+      "url": "https://gihyo.jp/article/2026/12/gpt-ada-with-openai-voyager?utm_source=feed",
+      "description": "OpenAIは2026年12月21日、企業や研究機関と連携し、AIを使って長年の課題に取り組む新プログラム「OpenAI Voyager」を発表した。第1弾として、新たなフロンティアモデル「GPT-Ada」の企業向けプレビューを招待制で実施する。",
+      "publishedAt": "2026-12-23T06:23:40.000Z",
+      "feedName": "gihyo.jp"
+    },
+    {
+      "id": "93c90b63919adafce7d09c43bdbd968e8ce23312852c4ce300198fb159fcb1e9",
+      "title": "ペンタセキュリティ、ソウルと東京に「PQC移行センター」開設　耐量子計算機暗号への移行を支援",
+      "url": "https://enterprisezine.jp/news/detail/25863",
+      "description": "ペンタセキュリティは、ソウルと東京に「PQC移行センター」を開設し、企業の耐量子計算機暗号（PQC）への移行支援を開始すると発表した。\n\n　あわせて、PQCと準同型暗号の商用化・事業拡大に向け、暗号...",
+      "publishedAt": "2026-12-23T05:40:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "8d434f3650d8251a65ee6eda70a24168e37aa8b820da91629a600a236c8a29e4",
+      "title": "NEC、「PostgreSQLパッチサービス」に脆弱性対策特化の新メニュー「Patch-D」を追加",
+      "url": "https://enterprisezine.jp/news/detail/25862",
+      "description": "NECは、PostgreSQLのコミュニティサポート終了後の継続運用を支援する「PostgreSQLパッチサービス」に、セキュリティ特化型の新メニュー「Patch-D」を追加し、提供を開始すると発表...",
+      "publishedAt": "2026-12-23T05:35:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "557f815348fb2a9a7558186e9040fe9969382e3b37a4c655d44399b243a67e51",
+      "title": "Amazon Bedrock で、モデルごとに「入出力が AWS 側に保持されるか」を確かめる",
+      "url": "https://qiita.com/k-morita412/items/6d884d56d294f862b146?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\n皆さん、AI使ってますかー！！？\nAI を業務で使う上で、入力と出力が学習に使われないこと、保持されないことは重要です。\n最近 Amazon Bedrock を使っていて、1つ気になったことがありました。\nBedrock でモデルを呼ぶときに入出力が渡りうる先は...",
+      "publishedAt": "2026-12-23T04:52:06.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "0c767c1e6b1da3556f6e10af8f6bd4212dac740b1e0dbd8aea15f78f760826a7",
+      "title": "git worktree friendly なローカル開発環境を構築した話",
+      "url": "https://zenn.dev/knowledgework/articles/0cca970794f91c",
+      "description": "この記事は KNOWLEDGE WORK Advent Calendar 2026の17日目の記事です。 ナレッジワークでは、複数のプロダクトを 1 つのモノレポで開発しています。プロダクトは多数のマイクロサービスで構成されていて、1 つの機能を確かめるにも複数のサービスを起動する必要があります。これまではローカルだけで開発を完結させにくく、動作確認の多くを、クラウド上にある共有の開発環境で行っていました。 そこで、開発生産性を倍増させるために kaioken というツールを作り、ローカルだけで開発と動作確認ができるようにしました。kaioken は、サービスのビルドと起動、DB などの...",
+      "publishedAt": "2026-12-23T04:00:18.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "bf27a554b2679ad1e83c9f98de297c55db88beaaf39830e1aff61b6ceb715fc0",
+      "title": "普段使っている Mac に CI 用のユーザを作り、裏で GitHub Actions の self-hosted runner を動かす",
+      "url": "https://zenn.dev/yusuga/articles/macos-self-hosted-runner-user",
+      "description": "GitHub Actions の macOS runner は実行単価が高く、PR ごとにビルドやテストを回すと CI の費用がかさみます。ビルドやテストの頻度を維持しながら、CI の費用を抑える方法はないでしょうか。 普段使っている Mac で GitHub Actions の self-hosted runner を動かします。ただし、普段の開発で使う認証情報や作業ファイルを CI から分けるため、同じ Mac に CI 用のユーザを作り、そのユーザの権限でジョブを実行します。 同じ Mac の中でユーザを分け、CI ジョブを CI 用のユーザで実行する この構成を開発メンバーにも広...",
+      "publishedAt": "2026-12-22T22:53:52.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "f68d40283239a9cd441e5f9de77912e97d2620a46068f243dfe3f735e008842c",
+      "title": "Playwright でテスト中のURL遷移をfixtureで監視するには",
+      "url": "https://qiita.com/miyakawa38/items/6002e1b9a20a78294b1e?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめまして\n株式会社システムアイに今年入社した新卒の新米エンジニアです。\n本日12月23日のアドベントカレンダーの執筆を担当しております。\n初めての執筆となる今回は Playwright のfixtureで URL の遷移を監視して処理を行う仕組みを作ろうとした時の話をし...",
+      "publishedAt": "2026-12-22T10:53:17.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "8d9a661ec5933f6125c6baf0d60f1d49be802f10251093e7813222c964345a06",
+      "title": "型チェック・Lint・整形をRust製に替えたら、検査時間が6分から1分半になった話（tsrs・Oxlint・Oxfmt）",
+      "url": "https://zenn.dev/zozotech/articles/015c191f0ae8b8",
+      "description": "個人開発しているNext.jsのリポジトリ（TypeScriptのファイルが約8,000）で、型チェック・Lint・整形の道具をRust製に替えました。 手元の検査4つの合計が、6分11秒から1分25秒になりました 一番メモリを使う検査が、7.8GBから1.9GBになりました CIの型チェック・Lint・整形のジョブは、219秒から77秒になりました 型チェックは、TypeScript 6から7.1に上げるだけでも約8倍速く、メモリは半分になります。tsrsにするとさらに3倍速くなりました 一番簡単で効果が大きいのはPrettierからOxfmtへの移行です。コマンド3つで終わります E...",
+      "publishedAt": "2026-12-22T07:37:36.000Z",
       "feedName": "Zenn"
     }
   ]
