@@ -1,102 +1,6 @@
 {
   "articles": [
     {
-      "id": "4bce7151ad16dc09fdba5c5488f674a61d371f4a8cacd78c8b4ad3f82a5e7a40",
-      "title": "Figma MCP with Claude Code: What 15,280 Calls Taught Me",
-      "url": "https://dev.to/pavlozhydkykh/figma-mcp-with-claude-code-what-15280-calls-taught-me-47k9",
-      "description": "Originally published on pzhydkykh.com.\nFigma MCP lets Claude Code read and edit Figma files through the Model Context Protocol. I design and build websites with Claude Code every day, so I counted every Figma MCP call it made for me from 14 July to 17 November 2026: 15,280 calls. Almost all of them drew into Figma. The design-to-code tool most guides are about ran 14 times.\nFrom 14 July to 17 November 2026 Claude Code made 15,280 Figma MCP calls in my sessions, across two servers.\nFigma Console MCP, which works through the Desktop Bridge plugin, made 14,059 of them in 143 sessions; figma_execute alone ran 9,994 times.\nThe official Figma MCP server made 1,195 calls in 19 sessions, and get_design_context, its design-to-code tool, only 14.\nAbout one call in three was a screenshot: 3,429 of them, because every drawing gets checked before I see it.\nWriting to the canvas through the official server is in beta, free during the beta and planned as a usage-based paid feature.\nEvery Claude Code session leaves a transcript on disk, and every tool call Claude makes is in it with the tool's name. I wrote a short script that reads all my transcripts from 14 July to 17 November 2026 and counts the calls whose tool belongs to a Figma MCP server, by server, by tool and by session.\nThe work behind those sessions is ordinary studio work: client websites on Framer and Astro, my own site, Figma screens for clients, blog covers and LinkedIn images. One limit: the count shows what Claude called, not how good the result was. Where I can point to the result, I do.\nI used two Figma MCP servers side by side. Figma Console MCP is a community server that talks to Figma Desktop through a plugin called Desktop Bridge. The official Figma MCP server is Figma's own, connected to Claude Code over HTTP.\n\n\n\nServer\nCalls\nSessions\nTop tools\n\n\n\n\nFigma Console MCP (Desktop Bridge)\n14,059\n143\nfigma_execute 9,994, figma_capture_screenshot 3,062, figma_take_screenshot 367, figma_list_open_files 291\n\n\nOfficial Figma MCP server\n1,195\n19\ngenerate_image 593, get_screenshot 268, use_figma 101, generate_figma_design 101, get_design_context 14\n\n\nOther Figma connectors\n26\n2\nuse_figma 24, get_metadata 2\n\n\nTotal\n15,280\n\n\n\n\n\nThe split is not about quality. The console server runs any Plugin API code I need in the file that is open on my Mac, which suits long drawing scripts. The official server has its own write tool, use_figma, and Figma's own docs still say that \"Writing to the canvas is currently in beta and free to use during the beta period.\" The same page adds that it will eventually become a usage-based paid feature.\nMost guides to Figma MCP with Claude Code start from a finished design and turn it into code. My numbers point the other way. figma_execute, the tool that runs Plugin API code inside the file, made 9,994 calls: that is Claude drawing frames, text, shapes and auto layout into Figma, not reading them out.\nThe second biggest group is screenshots, 3,429 on the console server and 268 on the official one. That is my working loop, not waste. Claude draws, takes a screenshot of the frame, looks for overlaps, clipped text and spacing that is off, fixes it and checks again. Roughly one screenshot for every three drawing calls is what it takes for a frame to be ready for my eyes.\nWhy draw in Figma at all, when Claude Code could write the page straight away? Because I prefer to show a Figma file first. A desktop screen, a phone screen and a board of states are faster to discuss and change than a deployed page, and the client can leave comments on the exact spot. Code comes after the design is approved.\nHere is the real work behind the count, all of it public:\nEvery cover on this blog. One script, covers.js, holds a flat geometric drawing per article. Claude runs it in my Figma file through the bridge and exports each frame as a 1,000 px PNG; when the bridge is off, a small renderer draws the same script without Figma, which is how this article's cover was made.\nLinkedIn post images. The images and carousels for my posts 01, 03, 04, 06 and 07 were built into the same Figma file by small builder scripts, then exported as images and PDFs.\nThe common thread: Claude writes a script once, and the script draws the same way every time. When a cover looks off, I fix the drawing in the script and run it again, instead of nudging shapes by hand.\nget_design_context is the official tool for turning a selected Figma layer into code. Figma describes it as the tool that \"Gets the design context for a layer or selection in Figma.\" By default it returns React and Tailwind. In four months it ran 14 times in my sessions, and get_metadata another 14.\nThe reason is how I build. Most of my sites are on Framer, where the design is rebuilt natively on the Framer canvas, or on Astro, where Claude writes components against the site's own tokens and existing components. For those, a screenshot of the approved frame and the design tokens tell Claude more than generated React it would have to rewrite anyway. Design to code still matters for me, but it is a small part of the Figma work, not the core of it.\nThese are the problems that cost me real time, so you can skip them:\nThe bridge must be open in the right file. Figma Console MCP talks only to files where the Desktop Bridge plugin is running. When the plugin was open in another file, Claude drew into that file. I now pass the file key with every call and check the list of open files first.\n\"Cannot unwrap symbol\". When a result holds figma.mixed, for example the font size of a text with mixed styles, returning it from the plugin fails with this error. Convert such values to plain strings or numbers before you return them.\nOnly a few localhost ports. The plugin can only fetch from localhost ports 9223 to 9232. My covers script and its exports go through a small local file server on port 9228 for that reason.\nA write tool that is not there. On the Figma forum, users report that use_figma or generate_figma_design is missing from the tool list while read tools work. In a February 2026 thread the fix that worked for several users was adding the remote server to Claude Code directly with claude mcp add instead of using a connector.\nNo new images and only cloud fonts. Figma's docs say use_figma cannot add new images on its own and fonts must be uploaded to your Figma account; fonts installed only on your computer are not available.\nIf I set up Figma MCP with Claude Code from scratch today, I would do it in this order:\nAdd the official server directly: claude mcp add --transport http figma https://mcp.figma.com/mcp, then sign in when Claude Code asks. It covers reading designs and, during the beta, writing to the canvas.\nLoad Figma's figma-use skill before drawing. In my skill count it was called 11 times and figma-generate-design 4 times; both carry the Plugin API rules that keep drawings in real auto layout.\nAdd a bridge server when you need full Plugin API control in an open desktop file, such as running a long drawing script, and always pass the file key.\nMake Claude check its own work. Ask for a screenshot after every drawing step and a fix before it reports back. That is where my 3,429 screenshots went.\nKeep drawings in scripts. A script you can rerun beats a hundred one-off prompts, and it makes the output the same every time.\nI wrote up which Claude Code skills actually get called in Best Claude Code skills for web design. If you would rather have the website itself designed in Figma and built this way, I design and build Framer and Astro + Sanity sites for AI, fintech and B2B startups.\nFigma MCP is a set of Model Context Protocol servers that let an AI agent such as Claude Code read Figma files and, with the write tools, create and edit content in them. Figma runs an official server, and community servers such as Figma Console MCP work through a desktop plugin.\nRun claude mcp add --transport http figma https://mcp.figma.com/mcp in your terminal and sign in to Figma when Claude Code asks. Several users on the Figma forum found that the write tools only appeared after adding the server this way rather than through a connector.\nYes. The official server's use_figma tool runs Plugin API code in your file, and bridge servers such as Figma Console MCP do the same through a desktop plugin. In my sessions, drawing into Figma made up almost all of 15,280 Figma MCP calls.\nFigma says writing to the canvas is in beta and free during the beta period, and that it will eventually become a usage-based paid feature. Check Figma's developer docs for your plan and seat before you rely on it.\nUsually the server was added through a connector or an older install. Remove old Figma MCP entries, add the remote server directly with claude mcp add, sign in again and restart Claude Code. A Figma staff reply on the forum adds that writing needs a Full seat with edit access.\nIt can be, and get_design_context returns React and Tailwind by default. In my own work it ran only 14 times in four months, because on Framer and Astro sites a screenshot of the approved frame and the design tokens are usually enough.",
-      "publishedAt": "2026-11-24T08:28:40.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "cd68a1c77b98ef4e7cf684bb2b6931306683d06925686808a999a0583a1328a6",
-      "title": "I distilled 65 viral short dramas into a \"writing DNA\" and built an AI pipeline that re-skins them beat by beat",
-      "url": "https://dev.to/epongzhaosketch/i-distilled-65-viral-short-dramas-into-a-writing-dna-and-built-an-ai-pipeline-that-re-skins-them-22oc",
-      "description": "Vertical short dramas (ReelShort, DramaBox…) are a multi-billion-dollar market\nA hit episode opens with a visual hook in 3 seconds, stacks an information hook\nengineered.\nSo I distilled 65 overseas vertical dramas — about 3,420 episodes and 55,000\nDrama Forge, an open-source pipeline that turns one proven hit into a\nUpload a hit sample, and the pipeline:\nDeconstructs it into a six-dimension report plus a per-episode beat map:\nwhat each beat does (humiliation / restraint / reversal / face-slap),\nits emotional intensity, where the paywall sits.\nRe-skins it into 10 concept variants. The core promise (\"contract\nmarriage → real love\", \"hidden identity revenge\") stays locked; only the\nsurface genre swaps — mafia, werewolf, billionaire, royal.\nProduces a full script package per concept: direction card, character\nbios, season outline, a coherent block of opening episodes, and two\nad-creative episodes. After final review, it keeps writing to the season\nfinale in resumable background batches.\nGrades everything with an editor-in-chief review pass.\nThe key discipline is beat-level mirroring: each new episode mirrors the\nA 60-episode script package is 10+ long LLM calls. Naive implementations die\nStreamed structured output everywhere (streamObject + a 15-minute\nundici agent). Non-streaming calls get killed by intermediaries after ~10\nminutes of silence.\ntRPC with JSONL heartbeats (pingMs: 4000) so long requests never go\nquiet.\nAsync jobs with server-side checkpoints: the browser submits and polls;\nevery batch is persisted, so a restart resumes from the exact missing\nepisodes. Idempotent merges by episode number make retries free.\nMissing-episode self-healing: LLMs sometimes return 4 episodes when\nasked for 5. Each batch retries up to 3 rounds and refuses to advance the\npipeline until the set is complete.\nStack: React 19 + Hono + tRPC 11 + Drizzle + MySQL, all TypeScript.\nThe model doesn't need to be \"creative\". It needs rails: a beat map to mirror,\nRepo (Apache-2.0): https://github.com/epongzhao-sketch/drama-forge\nThe corpus-distilled DNA ships in the repo. A newer rule pack, corrected\nIf you work in short-drama production and want to see what a full package\nlooks like, open an issue — I'll show you one.",
-      "publishedAt": "2026-11-24T08:28:23.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "be410d263f962488d76cfb2377f85009eb80b600aaa959ad1f46e5444aa8e4d7",
-      "title": "Tutoriel n8n : sauvegarder et versionner vos workflows (export JSON, CLI, Git et restauration)",
-      "url": "https://dev.to/fluxintelligent/tutoriel-n8n-sauvegarder-et-versionner-vos-workflows-export-json-cli-git-et-restauration-1jp2",
-      "description": "Un workflow n8n qui tourne en production, c'est souvent des heures de réglages : les bons filtres, les prompts de l'agent IA ajustés au fil des semaines, les cas particuliers gérés un par un. Et pourtant, beaucoup d'équipes n'en ont aucune copie en dehors de l'instance. Une mauvaise manipulation, une mise à jour ratée ou un serveur perdu, et tout est à refaire.\nCe tutoriel couvre quatre niveaux de protection, du plus simple au plus robuste : l'export manuel, l'export en ligne de commande, la sauvegarde automatique par un workflow, et le versionnement dans Git. On termine par le point que tout le monde oublie : savoir restaurer.\nUn workflow n8n est un document JSON : nœuds, paramètres, connexions, réglages. Mais il ne contient pas les secrets. Les credentials (clés API, mots de passe, jetons OAuth) sont stockés à part, chiffrés avec la clé de chiffrement de l'instance (N8N_ENCRYPTION_KEY).\nConcrètement, une sauvegarde complète, c'est trois choses :\nles workflows (JSON) ;\nles credentials (exportées chiffrées) ;\nla clé de chiffrement, conservée en lieu sûr, séparément. Sans elle, les credentials exportées sont illisibles par une autre instance.\nDans un workflow ouvert, le menu « … » en haut à droite propose Download. Vous obtenez un fichier .json que vous pouvez réimporter plus tard avec Import from File, ou simplement coller dans un éditeur vide (n8n accepte le JSON copié-collé).\nC'est utile avant une grosse modification : on télécharge, on modifie, et on a un point de retour. Mais ça repose sur la discipline de chacun, donc ça ne suffit pas pour la production.\nÀ savoir aussi : selon votre version et votre offre, n8n conserve un historique des versions de chaque workflow, consultable depuis l'éditeur. Pratique pour revenir en arrière, mais cet historique vit dans la même base de données que le reste : ce n'est pas une sauvegarde externe.\nSur une instance auto-hébergée, la CLI de n8n exporte tout d'un coup :\n# Tous les workflows, un fichier par workflow\nn8n export:workflow --all --separate --output=backups/workflows/\n\n# Toutes les credentials (restent chiffrées par défaut)\nn8n export:credentials --all --separate --output=backups/credentials/\n\nAvec Docker, on lance la même commande dans le conteneur, puis on récupère le dossier :\ndocker exec -u node n8n \\\n  n8n export:workflow --all --separate --output=/home/node/backups/workflows/\n\n(Adaptez le nom du conteneur et montez /home/node/backups sur un volume pour retrouver les fichiers sur l'hôte.)\nUne option --decrypted existe pour exporter les credentials en clair. Évitez-la, sauf migration ponctuelle et maîtrisée : un fichier de secrets en clair qui traîne dans un dossier de sauvegarde, c'est exactement ce qu'on veut éviter.\nPlanifiez ces commandes avec un cron système, copiez le résultat hors du serveur (stockage objet, autre machine), et vous avez déjà une vraie sauvegarde.\nSi vous préférez rester dans n8n, un petit workflow peut faire le travail :\nSchedule Trigger : chaque nuit, par exemple à 2h (pensez à définir le fuseau horaire du workflow).\nNœud n8n (l'API publique de n8n, avec une clé API créée dans les paramètres) : opération Get many sur les workflows.\nCode ou Edit Fields : pour chaque workflow, préparer un nom de fichier stable, par exemple {{ $json.id }}-{{ $json.name }}.json, et le contenu JSON.\nDestination : nœud GitHub (créer ou mettre à jour un fichier), Google Drive, ou stockage S3.\nSortie d'erreur vers une notification : une sauvegarde qui échoue en silence est pire que pas de sauvegarde, parce qu'on croit être protégé.\nDeux précautions :\nutilisez un nom de fichier basé sur l'ID du workflow, pas seulement sur son nom, pour ne pas écraser deux workflows homonymes ;\nce workflow ne sauvegarde que les workflows. Gardez la sauvegarde des credentials et de la clé de chiffrement côté serveur (niveau 2).\nUne fois les workflows exportés un fichier par workflow, les pousser dans un dépôt Git privé apporte ce que les sauvegardes seules n'ont pas : l'historique lisible des changements. On voit qui a modifié le prompt de l'agent IA, quand, et on peut comparer deux versions.\nUn script minimal, lancé après l'export :\ncd backups\ngit add workflows/\ngit commit -m \"Sauvegarde n8n $(date +%F)\" || echo \"Aucun changement\"\ngit push\n\nNe commitez jamais les credentials déchiffrées ni le fichier .env contenant N8N_ENCRYPTION_KEY. Ajoutez-les au .gitignore dès le départ.\nPour les équipes qui ont plusieurs instances (développement, test, production), n8n propose aussi une fonctionnalité de source control et environnements basée sur Git, réservée à certaines offres. Vérifiez dans la documentation officielle si elle est incluse dans la vôtre avant de construire votre propre mécanisme.\nUne sauvegarde n'a de valeur que si on sait la restaurer. Faites l'exercice au moins une fois, sur une instance de test :\nn8n import:credentials --separate --input=backups/credentials/\nn8n import:workflow --separate --input=backups/workflows/\n\nL'instance de test doit utiliser la même N8N_ENCRYPTION_KEY que l'instance d'origine, sinon les credentials importées ne fonctionneront pas.\nAprès l'import, vérifiez trois choses :\nles workflows importés sont désactivés tant que vous ne les avez pas relus (évitez qu'une copie de test envoie de vrais e-mails à vos clients) ;\nles credentials se connectent bien ;\nles webhooks pointent vers la bonne URL, qui change d'une instance à l'autre.\n[ ] Clé N8N_ENCRYPTION_KEY conservée hors du serveur, dans un gestionnaire de secrets\n[ ] Export automatique quotidien des workflows (CLI ou workflow dédié)\n[ ] Credentials exportées chiffrées, jamais en clair dans Git\n[ ] Copie hors du serveur\n[ ] Alerte en cas d'échec de la sauvegarde\n[ ] Une restauration testée au moins une fois\nC'est le genre de fondation peu visible qu'on met en place chez Flux Intelligent avant de confier des tâches importantes à des agents IA : quand un workflow devient critique pour l'activité, il mérite la même protection que le reste de vos données. Si vous voulez faire le point sur vos automatisations existantes, vous pouvez demander un audit.",
-      "publishedAt": "2026-11-24T08:28:21.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "5ad5430c7856a12a8d795f445247a1028f2c958ff7497362cd80ef9a296c5635",
-      "title": "What SOLID Taught Me About Life, Not Just Code",
-      "url": "https://dev.to/nour_elimen_ha/what-solid-taught-me-about-life-not-just-code-3f62",
-      "description": "I used to overthink everything. I wanted to lead every project, hold every thread, and be right every time. I gave to people with my whole heart, whether or not they deserved it.\nThen I learned SOLID, and one day I realized these five principles weren’t describing my code. They were describing real life.\nS: Single Responsibility Principle\nIn code: A class should have one reason to change. When one module does everything, everything breaks together.\nMy old behavior: I wanted to lead in everything, and I wanted everything in my hands. I called it “being responsible.”\nIn reality I was a God class: one person, a hundred responsibilities, zero room for anyone else to do their part. And a God class has a hundred reasons to break.\nNow: I lead where I’m strong, and I let other people own their part. A team works better when each person has one job and the trust to do it.\nin Tunisia , my homeland we say :\n=>Sharing responsibilities makes everything easier.\nO: Open/Closed Principle\nIn code: Open for extension, closed for modification. You can add new behavior without breaking what already works.\nMy old behavior: I overthought everything. Every time a doubt showed up, I went back and modified a decision that was already working. And like modifying working code, every edit risked breaking it and created new doubts.\nNow: Once a decision works, I treat it as closed for modification. When new information or a new doubt arrives, I extend instead: I add a next step, a plan B, a small adjustment, without rewriting what I already decided. Less noise in my head, and decisions that actually stand.\n“الذهب يرق يرق وما يتقطعش”\n=>You can change and adapt without losing the core.\nL: Liskov Substitution Principle\nIn code: If you replace a parent type with a subtype, the program must still behave correctly. A subtype can’t demand more than its parent did, or deliver less.\nMy old behavior: I wanted to be the leader, and I never said “I was wrong.” But a leader comes with a contract: people expect you to own your mistakes. My version of leading only worked as long as I was never wrong. I had quietly added a condition the parent type never had, and dropped a promise it did make.\nThat’s a Liskov violation: I carried the “Leader” label, but I behaved differently exactly when it mattered, so the people depending on me got a surprise.\nNow: I learned that “sorry” is part of the contract. A leader who can say “I was wrong” behaves like a real leader, so people can depend on me without surprises.\n“Practice what you preach.”\nI: Interface Segregation Principle\nIn code: Don’t force a client to depend on methods it doesn’t need. Expose small, focused interfaces, not a giant one.\nMy old behavior: I’m a giver. I gave with my whole heart to everyone, everywhere, and everyone got the full interface: my time, my energy, my attention, my yes, even when they only needed one method.\nNow: I learned that “no” is a valid method, and that not everyone, and not everywhere, gets full access to me. Different people get different parts of me. I’m still a giver, but now I choose which interface each person gets.\n“الماء الماشي للسدرة، الزيتونة أولى به”\n=>Direct your resources where they are needed.\nD: Dependency Inversion Principle\nIn code: High-level modules shouldn’t depend on low-level details. Both should depend on abstractions.\nIn everyday life: Think of a lamp. It doesn’t care whether its electricity comes from solar panels, a gas plant, or a wind farm. It depends on one thing: the socket. The socket is the abstraction. The power plants are details, and they can change without the lamp ever noticing.\nMy old behavior: My decisions were plugged straight into the power plant. They depended on low-level details: my mood that day, what someone said, how people reacted. When the detail changed, my decision changed with it.\nNow: I plug into the socket: my values. Moods, opinions, and reactions are still there, but they are details. My decisions and those details both answer to the same standard, so things can change around me without everything going dark.\n“Don’t put all your eggs in one basket.”\nThe Real Lesson\nEvery principle pointed to the same thing:\nS: You don’t have to carry everything.\nO: Don’t keep rewriting what works; add to it.\nL: Honor what your role promises, including owning your mistakes.\nI: Not everyone needs, or deserves, all of you.\nD: Base your decisions on your values, not on moods or reactions. \nI came to SOLID to write cleaner code. It made me a better person instead.\nWhich principle do you recognize in yourself? Share it in the comments, and add your own proverb. I’d love one in Arabic , French or your native language too.\nFor developers: If you want to apply SOLID in your code (and with AI), I built open-source skills for it: clean-code-skills on GitHub. I also wrote about how they work here: Clean Code in the Age of AI Agents: 5 Principles and 2 Skills I Built .",
-      "publishedAt": "2026-11-24T08:25:21.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "1ea73ec876d21900aa8d06b70d81c4af2682978fd8e8a66eabfdb697a9471e31",
-      "title": "I read this practical guide to SQL Server management in VisuaLeaf on Windows, Mac, and Linux: build queries, inspect schemas, use the SQL profiler, and migrate data.",
-      "url": "https://dev.to/roxana_haidiner/i-read-this-practical-guide-to-sql-server-management-in-visualeaf-on-windows-mac-and-linux-build-13j7",
-      "description": "SQL Server Management on Windows, Mac & Linux with VisuaLeaf\n\n\n  \nVisuaLeaf\n                    \n                  \n\n                \nNov 24\n        \n#sql\n            #database\n            #software\n            #sqlserver\n        \n3 reactions\n            \nAdd Comment\n            \n        \n        \n          \n            8 min read",
-      "publishedAt": "2026-11-24T08:24:52.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "39473ee943455f6f32138228ac16c48cd54ef781310892d59e4daa85e3225b2b",
-      "title": "Web AR Checklist: 8 Browser Numbers I Measure Before Launch",
-      "url": "https://dev.to/dave_gordon/web-ar-checklist-8-browser-numbers-i-measure-before-launch-35dn",
-      "description": "TL;DR\nWebGL 2.0 and a secure context are hard stops. Check them against your own analytics browser list, not a support badge.\nConstraints are requests. Read track.getSettings() back instead of trusting what you asked for.\nYour frame budget is arithmetic, not measurement: 33 ms at 30 fps, 16.7 ms at 60.\nDevice pixel ratio is the multiplier nobody writes down. 1280x720 at ratio 2 is twelve times the pixels of 640x480.\nThe transfer size of the WASM module is the number that reaches users, not the file size.\nHandle NotFoundError, not just NotAllowedError, or desktop users with no webcam get told they denied permission.\nMediaPipe dropped its non-SIMD build in November 2026. TensorFlow.js still ships three binaries and picks at load time. Check which one your page actually fetched.\nMeasure for minutes on your oldest phone, not seconds on your laptop.\nEvery web AR page I have shipped failed in the same place. The demo ran on my laptop and fell over on somebody's two-year-old Android.\nThe fix was never a better runtime. It was having eight numbers written down before launch instead of after. This is that list, in the order I run it.\nThis is a harness. There are no frame rates from my own devices in this post, because the numbers that matter are the ones your effect produces on your device list, and mine would only tell you about my hardware.\nSo: specified here, all eight checks, the arithmetic you can redo on paper, and the browser behaviour each one depends on, with a link to the documentation that defines it. Produced here, nothing. You run it.\nFace AR in a browser composites through WebGL, so WebGL 2.0 is the floor. Everything else here is pointless if this one fails.\nThe headline number looks safe. caniuse puts WebGL 2.0 at 97.29% global support, with no partial-support asterisk. The gap sits where you would expect: iOS Safari had it disabled by default from version 12 through 14.8, and only shipped it on by default in iOS 15. If your analytics still show a tail of old iPhones, that tail is the 2.7%.\nHow to run it: take your own analytics browser list, not a generic support claim, and check each entry against that table. Then feature-detect at runtime rather than trusting the user agent string.\nconst probe = document.createElement(\"canvas\")\nconst hasWebGL2 = probe.getContext(\"webgl2\") !== null\n\nUse a throwaway canvas, as above. getContext() returns null both when the context type is unsupported and when the canvas has already been set to a different context mode, so running the probe on a canvas that something already called getContext(\"2d\") on reports WebGL 2.0 as missing on a browser that supports it fine. That one cost me an afternoon.\nGood answer: every browser in your top 95% of sessions returns a context. Bad answer: a tail of old iPhones and in-app webviews that you find out about from support tickets. caniuse does not break webviews out, so that one you have to test yourself.\ngetUserMedia() is a secure-context feature, and MDN states the consequence plainly: \"in insecure contexts, navigator.mediaDevices is undefined, preventing access to getUserMedia()\". The call is not available at all, so you get a TypeError on property access rather than a rejected promise.\nSecure context is not the same as HTTPS. MDN counts HTTPS, file:/// and localhost, which is exactly why this breaks after dev and not during it.\nHow to run it: load every route that opens a camera over the real scheme users will get, including any embedded frame. A frame needs allow=\"camera\", and the Permissions-Policy header has to permit the origin.\nGood answer: the permission prompt appears on every route, first try. Bad answer: it works on your dev machine over localhost, which is a secure context, and dies on a staging host that is not.\nConstraints are requests. The browser honours them when hardware allows and quietly gives you something else when it does not, so read the track back instead of assuming.\nHow to run it: after the stream resolves, log track.getSettings() and compare width, height and frameRate against what you requested. Treat them as possibly absent rather than destructuring blind, because MDN notes that listed properties may be missing when the browser does not support them or the context does not provide them.\nUse min, max or exact only when you genuinely want the call to fail instead of degrade. Those three are inherently mandatory, and MDN is specific about what failure looks like: the promise rejects with OverconstrainedError \"and the user will not be prompted\". No permission dialog, no camera, no obvious reason. Plain values and ideal are the ones that degrade.\nGood answer: settings match the request on your low-end reference phone. Bad answer: you asked for 1280x720, you got 640x480, and your effect placement was tuned for the first one.\nNot a numbered check, but it belongs here, because three of these come straight out of check 3.\nDevelopers search error names verbatim, and these are specified rather than invented. Six of the seven below are DOMException rejections from getUserMedia(). TypeError is the JavaScript built-in, not a DOMException, so a handler that switches on instanceof DOMException misses it entirely.\nThe user denied access, or a permissions policy blocks the input. Treat it as a user-facing state with a retry path, never as a crash.\nMDN's entry for this one also still says it covers an insecure browsing context. That half is stale: in an insecure context navigator.mediaDevices is undefined, so you never reach a rejection. Do not write your insecure-context handling against this error.\nNo media tracks of the type you asked for exist. This is the desktop user with no webcam, and it is the one I see omitted most often. A page that handles NotAllowedError and not this one tells someone who has no camera that they denied permission, and then sends them into their browser settings to look for a toggle that will not help.\nNo device met the constraints you marked mandatory. It carries a constraint property naming the one that could not be met, so log that property rather than the message. Note that this can fire before any permission grant, which makes it a fingerprinting surface as well as an error.\nPermission was granted, then a hardware error at the operating system, browser or page level blocked the device. On laptops this is usually another application holding the camera.\nYour constraints object was empty or every member was false, or you called the method in an insecure context where navigator.mediaDevices does not exist. The second cause is the common one, and see the note under NotAllowedError.\nThe two I catch generically. AbortError is \"permission and hardware were both fine, and it still did not work\". SecurityError is user media support disabled on the document, by a mechanism each browser decides for itself. Neither has a useful retry path, so both go to the same fallback as NotReadableError.\nThis is the number most teams never write down, and it is arithmetic rather than measurement. At 30 frames per second the whole pipeline gets 1000 / 30, which is 33 ms per frame. At 60 frames per second it is 1000 / 60, or 16.7 ms. That budget covers capture, inference, effect rendering and compositing, not only the part you wrote.\nHow to run it: hang the timing off requestVideoFrameCallback so you time against delivered video frames instead of animation ticks. It is on HTMLVideoElement, it is in all three engines, and Firefox only shipped it in 132, so feature-detect:\nif (!(\"requestVideoFrameCallback\" in HTMLVideoElement.prototype)) {\n  // fall back to requestAnimationFrame and accept the mismatch\n}\n\nTwo things about the timing itself that I got wrong for longer than I would like.\nFirst, the callback already hands you now and a metadata object, so you do not need performance.now() on the entry side. That metadata carries presentedFrames, which is a far better dropped-frame detector than inferring drops from timing deltas, and processingDuration, which is decode time rather than your time.\nSecond, performance.now() is coarsened. MDN gives 5 microseconds when the document is cross-origin isolated and 100 microseconds when it is not. A rolling median is still worth keeping, because it rejects the frame that collided with a GC pause or a layout, but it does not buy you resolution below that floor. Quantisation is a deterministic floor on the clock, not zero-mean noise, so the median lands on the same grid every sample did. If your per-frame work is near a tenth of a millisecond, time across N frames and divide, or turn on cross-origin isolation and check crossOriginIsolated.\nGood answer: a median well inside the budget, with headroom for the render. Bad answer: a median at 31 ms, which looks fine in a spreadsheet and stutters the moment a background task takes the GPU.\nResolution choices scale geometrically, and two of them compound.\n\n\n\nWhat you set\nPixels per frame\nRelative cost\n\n\n\n\n640x480\n307,200\n1x\n\n\n1280x720\n921,600\n3x\n\n\n1280x720 at device pixel ratio 2\n3,686,400\n12x\n\n\n\n640x480 is 307,200 pixels a frame. Moving to 1280x720 makes it 921,600, which is three times the work. Rendering that at a device pixel ratio of 2 doubles each axis again, so the processed area reaches 3,686,400 pixels, twelve times the cheapest setting.\nThe ratio is the one people forget, because the display applies it and your code never mentions it.\nHow to run it: log window.devicePixelRatio on your reference devices, then log the real canvas backing-store size. Cap the ratio at 1 where effect detail is not the point.\nGood answer: you chose a number. Bad answer: the ratio chose it for you on a high-density phone.\nBrowser face tracking ships a WebAssembly module, and those files are large uncompressed. The current MediaPipe vision build is a fraction under 15 MB on disk. The figure that reaches your users is the transfer size, which is the compressed one.\nHow to run it: open the network panel, load the page cold with the cache disabled, and read the transferred column next to the resource size for the .wasm file, and for any .data companion file if your runtime still ships one, plus the Content-Encoding response header. If that header is missing on either, your host is serving it raw, and fixing that is the highest-return change available to you.\nPurely as illustrative arithmetic, so you can see the shape: a 12 MB module at a compression ratio of 3.4 transfers as roughly 3.5 MB. Measure your own ratio. Do not borrow mine or anyone else's.\nGood answer: Content-Encoding present, transfer size a fraction of file size. Bad answer: a multi-megabyte raw download in front of the first camera frame.\nThis check changed under me while I was writing, which is the best argument for running it yourself rather than reading about it.\nThe shape used to be simple: browser CV runtimes shipped a baseline WASM binary and a SIMD one, detected support at load time, and picked. That is still exactly what TensorFlow.js does, and it ships three, not two. Its README says it loads \"the appropriate WASM binary\" after \"testing the capabilities of your runtime\", across tfjs-backend-wasm.wasm, tfjs-backend-wasm-simd.wasm and tfjs-backend-wasm-threaded-simd.wasm. The threaded one needs cross-origin isolation, and without it you silently fall back to SIMD-only.\nMediaPipe no longer does this. Up to and including @mediapipe/tasks-vision 1.2.0 the package shipped a vision_wasm_nosimd_internal binary and selected against it at load time. From 1.2.2, published 3 November 2026, that file is gone and the SIMD detection with it. Current builds assume SIMD. I found this by diffing the published packages, because the MediaPipe documentation does not mention SIMD at all, before or after.\nSo the check is no longer \"did it get the fast one\". It is: which files does your runtime expect, and did your bundler actually serve them?\nHow to run it: load the page cold and read the network panel for every .wasm request, including the ones that 404. If you want to branch yourself, wasm-feature-detect is the small way to do it, and it is live again after a quiet stretch, at 1.10.1 in November 2026:\nimport { simd, threads } from \"wasm-feature-detect\"\nif (await simd()) { /* ... */ }\n\nTwo bundler traps worth knowing. The runtime fetches its .wasm relative to the JavaScript file, so your bundler has to serve it as a static asset at a predictable path, and the failure mode is a 404 rather than a build error. And TensorFlow.js documents a second one: if your minifier rewrites typeof foo == \"undefined\" into foo === void 0, which terser does under its typeofs option, you get \"_scriptDir is not defined\" thrown from a web worker, but only in browsers that qualified for the SIMD plus threading build. A failure that appears on fast machines only is a bad afternoon.\nGood answer: every .wasm your runtime asks for returns 200, and you know which one. Bad answer: one 404 on a binary, a silent fallback, and a performance mystery you chase for a day.\nThe first frames after model load are always slower, and sustained load behaves differently from a cold start as the device heats up. A reading taken over two seconds tells you about neither.\nHow to run it: run the effect continuously for several minutes on your oldest supported device, sample the frame time throughout, and keep the distribution rather than one average. If you are in requestVideoFrameCallback, keep presentedFrames alongside it, because a thermal throttle shows up as dropped frames before it shows up in a median. Record the discarded runs too, including the one where you had a video call open in another tab, because that is a real user condition.\nGood answer: the median holds across the window and you know the shape of the tail. Bad answer: a single screenshot of a good second.\nFace tracking has to keep working across browser releases nobody on your team controls, and that maintenance has no end date. Check 7 is the small version of the argument: a dependency I do not maintain changed its binary layout three weeks ago, and the only way I learned was by diffing packages. Multiply that by every browser release.\nI spent a long time on my own tracking layer before I accepted that, and I wrote up what moved me off it at more length.\nThe eight checks apply either way. They measure the page, not the runtime underneath it.\nPick your oldest supported phone. Run checks 1, 2 and 6 first, because each one is a hard stop rather than a slow page. Then write down your frame budget from check 4 and measure against it for five minutes rather than five seconds.\nKeep the numbers in the repository next to the integration code, so the next person to touch it starts from a baseline instead of an opinion. And put a date on them. Mine from a month ago would already be wrong about check 7.",
-      "publishedAt": "2026-11-24T08:24:37.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "3e729a9b209116d07b2fad07f254fe41bdab793c404c2920b3f5af9c6a4cc7c6",
-      "title": "How to Ship Clean Markdown Docs for AI Coding Agents (llms.txt, llms-full.txt & Next.js Routes Without External Crawlers)",
-      "url": "https://dev.to/muhammadahmadsandhu01/how-to-ship-clean-markdown-docs-for-ai-coding-agents-llmstxt-llms-fulltxt-nextjs-routes-2l7f",
-      "description": "If you maintain an SDK, API, or developer tool, you've probably watched an AI coding assistant hallucinate outdated flags because it tried to parse your heavily styled HTML docs—or got tripped up by client-side hydration.\nEven though Google Search does not use llms.txt for ranking, publishing a clean /llms.txt index and /llms-full.txt Markdown bundle is genuinely useful for developers and coding agents pulling your docs into context.\nThe catch: most online llms.txt generators work by pointing a remote crawler at your public URL. That breaks immediately if:\nYou're working on localhost or a password-protected staging environment.\nYour WAF/CDN rate-limits or blocks third-party scrapers.\nThe scraper ingests your <nav>, <footer>, and cookie banner into the output.\nHere is a clean, local-first workflow to generate, structure, and serve /llms.txt and /llms-full.txt in a Next.js App Router project.\n/llms.txt (Required index): A compact Markdown table of contents following llmstxt.org—one # H1 title, one > blockquote summary, curated ## H2 link lists with concise factual descriptions, and an ## Optional section for secondary pages.\n/llms-full.txt (Optional full bundle): Concatenated clean Markdown of your primary docs so an agent can ingest the entire core reference in one request.\n/llms-ctx.txt (Optional XML context): Prompt-friendly XML-wrapped context for direct LLM pasting.\n/llms.txt\n\n\n\n\n\n# AcmeSDK\n\n> TypeScript SDK for real-time webhook verification and idempotent event queues.\n\n## Core Documentation\n- [Quickstart](https://docs.example.com/quickstart): Install the SDK and verify your first webhook signature in 5 minutes.\n- [Authentication](https://docs.example.com/auth): API key scoping, rotation, and HMAC-SHA256 header verification.\n\n## API & SDK Reference\n- [Queues API](https://docs.example.com/api/queues): Enqueue jobs, configure retry backoff, and inspect dead-letter queues.\n- [Error Codes](https://docs.example.com/api/errors): HTTP status codes and retryable vs. terminal error payloads.\n\n## Optional\n- [Changelog](https://docs.example.com/changelog): Release notes and migration guides.\n\nThree mistakes to avoid: never use relative paths (always use full https:// canonical URLs), avoid vague link titles like \"Click here\" or \"Learn more,\" and strip marketing superlatives from descriptions so every token carries technical signal.\n/llms.txt Cleanly in Next.js App Router\n\n\nYou can drop static files straight into public/llms.txt, or serve them via a route handler with explicit text/plain; charset=utf-8 headers and CDN caching:\n// app/llms.txt/route.ts\nimport { NextResponse } from 'next/server';\n\nconst LLMS_TXT = `# AcmeSDK\n\n> TypeScript SDK for real-time webhook verification and idempotent event queues.\n\n## Core Documentation\n- [Quickstart](https://docs.example.com/quickstart): Install the SDK and verify your first webhook signature in 5 minutes.\n- [Authentication](https://docs.example.com/auth): API key scoping, rotation, and HMAC-SHA256 header verification.\n\n## Optional\n- [Changelog](https://docs.example.com/changelog): Release notes and migration guides.\n`;\n\nexport async function GET() {\n  return new NextResponse(LLMS_TXT, {\n    status: 200,\n    headers: {\n      'Content-Type': 'text/plain; charset=utf-8',\n      'Cache-Control': 'public, max-age=3600, s-maxage=86400',\n    },\n  });\n}\n\nrobots.txt Cross-Check\n\n\nBefore deploying, confirm two things in /robots.txt:\nYou aren't accidentally disallowing /llms.txt or /llms-full.txt.\nIf you add bot-specific User-agent: rules (to allow search citation bots while blocking training crawlers), repeat your global Disallow: paths (/admin/, /api/private/) inside each allowed bot block so RFC 9309 doesn't override your wildcard protections.\nIf you want to paste a local Sitemap XML or raw HTML pages (automatically stripping <nav>, <script>, and <footer>), check BPE token counts across GPT/Claude/Gemini/DeepSeek, lint both llms.txt and robots.txt together, and export ready-to-paste Next.js routes without sending private docs to an external crawler, KivaroTools' in-browser llms.txt studio handles the whole pipeline locally with no sign-up. You can also browse the main KivaroTools browser suite if you prefer local-first developer utilities.\nVerify curl -I https://yourdomain.com/llms.txt returns 200 OK and text/plain; charset=utf-8.\nKeep primary links concise and move changelogs/archive pages into ## Optional.\nCheck that robots.txt allows /llms.txt and repeats protected Disallow: routes inside any custom bot blocks.",
-      "publishedAt": "2026-11-24T08:24:23.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "8d2670b445b5f22ef30503c2d60e74713965439d086ceb82405ba720d3adf9f7",
-      "title": "[アップデート] AWS CodeDeploy で、デプロイ中の EC2 Auto Scaling プロセスを中断できるようになりました",
-      "url": "https://dev.classmethod.jp/articles/aws-codedeploy-suspend-asg-processes/",
-      "description": "独自スクリプトで中断＆再開みたいなの組んでた人には良いアップデートかも",
-      "publishedAt": "2026-11-24T06:58:50.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "f785b16fb100c5af7fa0ec8e099d1ea3f5d572e2f46422bba71ae4063b835a38",
-      "title": "AWS と SAP のエージェント間（Agent-to-Agent）相互運用性",
-      "url": "https://aws.amazon.com/jp/blogs/news/a2a-interoperability-between-aws-and-sap/",
-      "description": "AWS と SAP は、オープンプロトコル A2A によるエージェント連携をサポートしました。Amazon Bedrock AgentCore 上のエージェントが SAP の agent gateway を介して Joule エージェントを検出・呼び出し、SAP Cloud Identity Services によりユーザーの ID と既存の SAP 権限のもとで安全に実行されます。さらに AWS Quick から MCP コネクタ経由で Joule エージェントを利用でき、ビジネスユーザーは1つの会話で SAP と SAP 以外のシステムを横断して作業できます。",
-      "publishedAt": "2026-11-24T06:51:26.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "3968876f6fbfe5eed12286d673789578d18ac4ac7e9f298a11740f54b6275bed",
-      "title": "Claude Code v2.1.331 の主要アップデート - Code Mode の Amazon Bedrock・Claude Platform on AWS 対応",
-      "url": "https://dev.classmethod.jp/articles/20261124-cc-updates-v2-1-331/",
-      "description": "Claude Code v2.1.331 で、Code Mode が Amazon Bedrock や Claude Platform on AWS のターミナルセッションに対応しました。東京リージョンの Bedrock で動かし、CloudWatch で呼び出しを確認した手順と、135 件の変更の要点を紹介します。",
-      "publishedAt": "2026-11-24T06:20:36.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "5f8b07a68ec922b70f22352dee3740f97396b179ec2bc0c5cf76f9d49e8cb3c7",
-      "title": "チャネルコーポレーションのアーキテクチャモダナイゼーション：Amazon DynamoDB 活用事例 パート 3 ユーザーとバッジ",
-      "url": "https://aws.amazon.com/jp/blogs/news/how-channel-corporation-modernized-their-architecture-with-amazon-dynamodb-part-3-user-and-badge/",
-      "description": "チャネルコーポレーションが Amazon DynamoDB でアーキテクチャをモダナイズした事例の第 3 弾です。約 16.8 億件・1.8 TB の User テーブルからバッジの機能を UserBadge テーブルに分離し、バッジの更新によるスロットリングと GSI のバックプレッシャーを解消した経緯を紹介します。DynamoDB の Export to S3 と Import from S3、AWS Glue を使ったオンライン移行で、移行時間を 128 時間から 5.5〜6 時間に短縮し、コストを 36% 削減しました。",
-      "publishedAt": "2026-11-24T05:47:06.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "333f232993dd5aeec516831b96e06e00ec6993337f9a16c4f0aac56dba7973c1",
-      "title": "ヴェレダ公式通販、クレカ情報4万件超が漏えいか　番号・名義・有効期限・セキュリティコードも",
-      "url": "https://japan.cnet.com/article/35255332/",
-      "description": "ヴェレダ・ジャパンは11月24日、公式オンラインショップへの不正アクセスで、個人情報19万8792件とクレジットカード情報4万5689件が漏えいした可能性があると発表した。対象者にはメールで個別に連絡し、届かなかった人には郵送で知らせるという。",
-      "publishedAt": "2026-11-24T05:34:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
       "id": "d77171d3895e469b1e560f9ff6743f2dad7719ffd78d1f666cee7c286628da8a",
       "title": "Gen AI Cost Optimization on AWS: A Technical Guide to Building Cost-Efficient AI Applications",
       "url": "https://dev.to/infimatrix/gen-ai-cost-optimization-on-aws-a-technical-guide-to-building-cost-efficient-ai-applications-3gaf",
@@ -135,222 +39,6 @@
       "description": "Microsoft（マイクロソフト）は、AIの安全性を高めるための取り組みにおける次の段階として、「AI透明性イニシアチブ」を発表した。顧客やパートナーとの協力により、モデルやプロバイダー全体にわた...",
       "publishedAt": "2026-11-25T06:14:00.000Z",
       "feedName": "EnterpriseZine"
-    },
-    {
-      "id": "f333e119a56335268132b5db4a3a43d14cb9f43c102b4ec0fb3399d5a4b77703",
-      "title": "[アップデート]AWS Continuum for Penetration Testingでコストの事前予測ができるようになりました",
-      "url": "https://dev.classmethod.jp/articles/aws-continuum-estimate/",
-      "description": "これまでコスト見積もりができなくて困っていた環境も、試してみてください。",
-      "publishedAt": "2026-11-25T04:36:06.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "aabc17093223e1f90e934cc94d615dff5e8d948d4440469c33d6979b9ffd4d4a",
-      "title": "米クラウドストライク、ゼットスケーラーを約7兆円で買収へ　AI時代のセキュリティー需要狙う",
-      "url": "https://japan.cnet.com/article/35255373/",
-      "description": "米サイバーセキュリティー企業のCrowdStrikeは11月23日、企業のネットワーク通信を保護する米Zscalerの買収で合意したと発表した。買収後は、パソコンやサーバーを守る同社のセキュリティー基盤「Falcon」に、端末とクラウドサービスなどの間の通信を守るZscalerの機能を組み込む。",
-      "publishedAt": "2026-11-25T02:50:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
-      "id": "2acf88ab2b499358774df1f24dccc50e26870a88e9c09740600734cfdbdea53c",
-      "title": "舞台裏からセッションまで！Vue Fes Japan 2026 イベントレポート",
-      "url": "https://techblog.lycorp.co.jp/ja/20261125a",
-      "description": "こんにちは！フロントエンドエンジニアのodanです。今回は2026年10月24日に開催された Vue Fes Japan 2026 の参加・協賛レポートをお届けします。スポンサーとしての参加に加え、今...",
-      "publishedAt": "2026-11-25T02:00:00.000Z",
-      "feedName": "LINEヤフー Tech Blog"
-    },
-    {
-      "id": "7d00db839bd35d17a63a67f55f699f840ac54d1dc2cc9cc4e9e0a595f717a497",
-      "title": "損保ジャパンはなぜ「脱COBOL」も「脱アセンブラ」もしなかった？　Azureへの脱メインフレームの裏側",
-      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2611/25/news015.html",
-      "description": "メインフレームの維持コストを抑えたいが、既存のプログラム資産を簡単には捨てられない――。そうした悩みに、損保ジャパンはどう向き合ったのか。COBOLやアセンブラを残しながらAzureへの移行を実現した方法とは。",
-      "publishedAt": "2026-11-25T00:45:00.000Z",
-      "feedName": "＠IT"
-    },
-    {
-      "id": "4a84b4c5d046c68ca8808272a6b2375bb4ea6cb7fdaa4ec95157affe82e92615",
-      "title": "C言語が危険なのではない。コンピュータが危険なのだ - keroxpのScrapbox",
-      "url": "https://scrapbox.io/keroxp/C%E8%A8%80%E8%AA%9E%E3%81%8C%E5%8D%B1%E9%99%BA%E3%81%AA%E3%81%AE%E3%81%A7%E3%81%AF%E3%81%AA%E3%81%84%E3%80%82%E3%82%B3%E3%83%B3%E3%83%94%E3%83%A5%E3%83%BC%E3%82%BF%E3%81%8C%E5%8D%B1%E9%99%BA%E3%81%AA%E3%81%AE%E3%81%A0",
-      "description": "PHP、Nginx、Ruby、Node.jsなど、あらゆる場所でCriticalな脆弱性の報告が止まらない そしてその多くが、C言語に起因する、『メモリ破壊』系のバグである 「もうCとか使わなきゃいいのに」と、多くのプログラマがため息交じりに呆れている だが待ってほしい。それは思考停止ではないのか C＝悪と刷り込まれすぎて、本質...",
-      "publishedAt": "2026-11-25T00:40:46.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "aa9242d183d19a49bf2e75d2361da8ff3476ec52fe0b9e14052095d8972d90d2",
-      "title": "[アップデート] AWS AppConfig で AI のモデル設定とプロンプトを管理できるようになったので使ってみた",
-      "url": "https://dev.classmethod.jp/articles/aws-appconfig-native-ai-model-invocation-prompt-configurations/",
-      "description": "専用のタイプが追加されました",
-      "publishedAt": "2026-11-25T00:15:56.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "ebce49e2392660d4f20eaa37339b5f56cd84b406e26b89bd04283c474164a92c",
-      "title": "AWS STS GetScopedCredentials で既存セッションの権限をスコープダウン",
-      "url": "https://aws.amazon.com/jp/blogs/news/scope-down-permissions-of-existing-sessions-using-aws-sts-getscopedcredentials/",
-      "description": "GetScopedCredentials は、既存の一時的なセキュリティ認証情報の権限をスコープダウンできる新しい AWS STS API です。AI エージェントやサブエージェントごとに、呼び出し元の IAM アイデンティティを維持したまま、権限の縮小やセッション期間の短縮を適用した認証情報を割り当てられます。この記事では、主なユースケース、IAM Policy Autopilot の活用を含むスコープダウンポリシーの作成方法、API の呼び出し方法、アクセスの管理方法を紹介します。",
-      "publishedAt": "2026-11-25T00:15:24.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "366b3b824d70e222cde306524672e2350eadfa5f5c8511005c46ea57436dd77b",
-      "title": "AWS Security Incident Response がセキュリティの検出結果をトリアージする仕組み",
-      "url": "https://aws.amazon.com/jp/blogs/news/how-aws-security-incident-response-triages-your-security-findings/",
-      "description": "AWS Security Incident Response は、Amazon GuardDuty と AWS Security Hub CSPM からの脅威の検出結果を継続的にトリアージしますが、その作業のほとんどはケースとして表に出ません。この記事では、取り込まれた検出結果がアーカイブ、プロアクティブケースのオープン、[Current] での保持のいずれに至るのかと、トリアージの精度が時間とともに向上する仕組みを説明します。また、Proactive response ダッシュボードや月次レポートでトリアージの状況を確認する方法も紹介します。",
-      "publishedAt": "2026-11-25T00:13:06.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "f6b7974fc45cb0ceffdbcba4e4b5b19cb320b6c03bbe8e18ba5d64a82497264c",
-      "title": "Greenlight Financial が Amazon Bedrock AgentCore で自律型 SOC ソリューションを構築した方法",
-      "url": "https://aws.amazon.com/jp/blogs/news/how-greenlight-financial-built-an-autonomous-soc-solution-on-amazon-bedrock-agentcore/",
-      "description": "Greenlight Financial が Amazon Bedrock AgentCore 上に構築した自律型 SOC ソリューションを紹介します。Tier 1 と Tier 2 のスーパーバイザーによる階層型マルチエージェントシステム、30 を超える専門エージェント、継続的な学習を支えるエピソード記憶を解説します。また、毎月最大 4,000 件のセキュリティおよびリスクのケースのうち 90% 超を人の介入なしに解決した成果、金融リスクのトリアージへの拡張、規制対象業界で役立つ教訓も説明します。",
-      "publishedAt": "2026-11-25T00:07:05.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "73b907d63d65b71e726eab85c3bf682305558d04702864b0d90b121472c39393",
-      "title": "モデルの性能が出ないのは AI ゲートウェイのせいかもしれない",
-      "url": "https://zenn.dev/google_cloud_jp/articles/7e29a9acf06557",
-      "description": "TL;DR\n\nClaude Code 等から AI ゲートウェイ経由で別プロバイダーのモデルを呼ぶと、HTTP 200 のまま思考のリセットやキャッシュ失効が起きることがある\n異変に気づくには応答品質やエラー率だけでなく、2 ターン目以降の思考トークン数・キャッシュヒット率や、プロバイダー純正のクライアント・API の組み合わせで直接動かしたときとの差を確認するのが有効\nネイティブ API を使える場合はゲートウェイの無変換パススルーを選び、変換を挟む場合はマルチターンの結合テストで状態維持を検証する\n\n\n 1. 期待した性能が出ないときの盲点\n新しいモデルを試したり、普段使っている...",
-      "publishedAt": "2026-11-24T22:22:23.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "3f89786b0f6b27a3e7bb59296ba25f2e2c59ebb70545de75ac068931357cc039",
-      "title": "AWSジャパン、半導体業界向け戦略「Vision 2030」発表　AIとクラウドで設計の生産性向上へ",
-      "url": "https://enterprisezine.jp/news/detail/25558",
-      "description": "アマゾン ウェブ サービス ジャパン（以下、AWSジャパン）は11月24日、半導体業界におけるクラウド・AI活用について記者説明会を開催し、同業界向け戦略「Vision 2030」を発表した。AIと...",
-      "publishedAt": "2026-11-24T22:00:00.000Z",
-      "feedName": "EnterpriseZine"
-    },
-    {
-      "id": "6c15839a245a9602593e35e04fc6ebd3a7ac16078dd0df96a2faeec0c55fc80b",
-      "title": "[Scrapling] Scrapling, a web scrape library!",
-      "url": "https://dev.classmethod.jp/articles/scrapling-test/",
-      "description": "I recently tested Scrapling, a trending web scraping library on GitHub, and wanted to share what this versatile tool can—and can't—do. From handling JavaScript pages to bypassing Cloudflare challenges!",
-      "publishedAt": "2026-11-24T22:00:00.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "bfe3052fe26f633e02dc59fe812d50c67a2bd3cacd5895f5ec7a631ba4a49040",
-      "title": "AI時代の実践・形式検証入門",
-      "url": "https://docs.google.com/presentation/d/1s-ie7b1rD47NUkwSIvdDYCJfrHzWOl-rt1c2hSgeerM/mobilepresent?slide=id.p1",
-      "description": "開発者のための実践ガイド ｜ TLA+・TLCによるモデル検査 AI時代の実践・形式検証入門 通常のテストでは見落としやすい「複雑な仕様やルールの穴」をAIと防ぐ方法",
-      "publishedAt": "2026-11-24T21:16:53.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "9d0447bfbd65c57e2a636e34bca311db2a1ba4b7984c577cb591b75cdada8709",
-      "title": "Global Accelerator が TLS リスナーの NLB でもクライアント IP を保持するようになったので試してみた",
-      "url": "https://dev.classmethod.jp/articles/global-accelerator-client-ip-nlb-tls/",
-      "description": "TLS リスナーを持つ NLB を、クライアント IP アドレスを保持する AWS Global Accelerator のエンドポイントに追加して試しました。ターゲットで見える送信元 IP は元のクライアント IP アドレスで、ターゲットのセキュリティグループのソースとしても利用できました。",
-      "publishedAt": "2026-11-24T16:31:54.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "10c59bed25cbab7262f7b44fec3f3134f56f37079b5b5187a7b3de74badee9b0",
-      "title": "AWS、DynamoDB互換データベースをローカルマシンで構築可能にするオープンソース「ExtendDB」がバージョン1.0に到達",
-      "url": "https://www.publickey1.jp/blog/26/awsdynamodbextenddb10.html",
-      "description": "AWS、DynamoDB互換データベースをローカルマシンで構築可能にするオープンソース「ExtendDB」がバージョン1.0に到達 Amazon Web Services（AWS）は、同社がクラウドサービスとして提供しているNoSQLデータベース「Amazon DynamoDB」の互換データベースを、Windows、Linux、macOSなどのOSに対応したユーザーのローカルマ...",
-      "publishedAt": "2026-11-24T16:30:34.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "9edfb59ad2419602bd63a23d6fdcede2e0bef18c3b862a02603f89cdc9ce842d",
-      "title": "jQuery 4.1正式版がリリース、内部実装をquerySelectorAllに統一でより高速に。jQuery 3.x系最後となるjQuery 3.8も同時リリース",
-      "url": "https://www.publickey1.jp/blog/26/jquery_41queryselectoralljquery_3xjquery_38.html",
-      "description": "jQuery開発チームは、JavaScriptライブラリ「jQuery」の最新版となる「jQuery 4.1」正式版のリリースを発表しました。 また同時にjQuery 3.x系の最後のリリースとなる「jQuery 3.8」も同時にリリースしました。 jQuery 4.x系は、基本的にはいわゆるモダンブラウザを対象としたJavaScriptライブラリであり、Internet Expl...",
-      "publishedAt": "2026-11-24T16:30:31.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "c44ed2a6fd1270260f09f8819f714ab14954a0e6d2d2a5a9f57351019e94d305",
-      "title": "[アップデート] AWS WAF に全 Web ACL を横断して調査できる Security analytics ダッシュボードが追加されました",
-      "url": "https://dev.classmethod.jp/articles/aws-waf-security-analytics-dashboard/",
-      "description": "AWS WAF に新しく追加された「Security analytics」ダッシュボードを、CloudFront と Regional 用の Web ACL で試してみました。ログ出力の設定なしで、アカウント内のすべての Web ACL のトラフィックを一元管理できる機能の使い方と、実際に見られる内容をご紹介します。",
-      "publishedAt": "2026-11-24T16:14:42.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "fc2789d646d321f62ac9479799f8df2f415beafef84b50ff79c4d21af5357530",
-      "title": "GA になった AWS CDK Blocks を試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-cdk-blocks-ga-hands-on/",
-      "description": "GA になった AWS CDK Blocks で、KVStore と AsyncJob を使うアプリを作り、ローカル実行から AWS へのデプロイ・撤去まで試しました。同じコードのままローカルでも AWS 上でも動かせ、sandbox のスタックは1コマンドで撤去できました。",
-      "publishedAt": "2026-11-24T15:46:30.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "33f4bbbdafa911ebde66fb438237d808d50d0ea81bf9273b9d6f07fbf4e56c68",
-      "title": "週刊生成AI with AWS – 2026/11/16 週",
-      "url": "https://aws.amazon.com/jp/blogs/news/weekly-genai-20261116/",
-      "description": "今週の「週刊生成 AI with AWS」は、株式会社 BTM 様がログ分析エージェントを Amazon Bedrock AgentCore で作り直した事例をはじめ、既存コードから AI 向け仕様書を起こす Reverse Spec Flow、Kiro for VS Code の一般提供、クラウドセッションの VPC 接続など 12 本の記事を紹介しています。 サービスアップデートでは、Amazon Bedrock の OpenAI GPT-6.2 Astra/Sol、AgentCore の Web 検索 5,000 件無料枠、Amazon S3 Vectors のハイブリッド検索、Amazon Polly の音声クローンなど 27 件と、Kiro の最新 changelog 9 件をまとめています。",
-      "publishedAt": "2026-11-24T14:59:54.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "9abba66e2413854c97478b6c88aa6c0bc5f9df70f2ac40f6ee86d6d3bff33a0b",
-      "title": "【開催報告】地方自治情報化推進フェア2026 AWS 出展報告",
-      "url": "https://aws.amazon.com/jp/blogs/news/jlis-fair-2026-aws-exhibition-report/",
-      "description": "2026 年 10 月 27 日・28 日に幕張メッセで開かれた「地方自治情報化推進フェア2026」の AWS 出展報告です。AWS ブースの 4 つのコーナーのデモ、協賛パートナー 11 社の展示、ブース内のミニシアターと、奈良市 CIO にご登壇いただいたベンダープレゼンテーション（ガバメントクラウドでの生成 AI 活用）の内容をご紹介します。",
-      "publishedAt": "2026-11-24T14:54:35.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "9619e5ad0a2589774eea421b1450b30d147ea6d58c6a2ab87808de450edbb33f",
-      "title": "学習記録アプリをSupabaseでDB化とGithabActionでCI/CD化して、FirebasHostingにデプロイしVitestでテストまで作成",
-      "url": "https://qiita.com/Tukirukiki/items/b5e37737535ce5fe3e86?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\n\n以前、React の学習がてら作った学習記録アプリを、Firebase Hosting にデプロイしました。さらに、GitHub Actions で CI/CD を組み、Vitest でテストを書くところまでやりました。\nその過程で苦労したこと、工夫したこ...",
-      "publishedAt": "2026-11-24T14:29:16.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "73fd37016f800c22a59b0bf613d1a2e8b88dfe0849616efb2f0250254d523384",
-      "title": "AWS DevOps Agent が AWS Organizations に対応したので OU 単位でスコープを設定してみた",
-      "url": "https://dev.classmethod.jp/articles/devops-agent-organizations-integration/",
-      "description": "AWS DevOps Agent が AWS Organizations と連携できるようになりました。これまで StackSets で手動運用していたマルチアカウント環境の設定が、OU 選択だけで自動化できるようになったのか、実際に検証してみた結果を共有します。",
-      "publishedAt": "2026-11-24T13:54:25.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "61561767a210099110bd8489609e435d91171b5f9ce1dde03ca17bdc6323d240",
-      "title": "cdkd deploy実行した時のリソースごとのデプロイ時間見たいなぁ...ん？見れるんかいっ！",
-      "url": "https://qiita.com/kuracchi_enj/items/2e911d5a8b1253dd4b6e?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "どうもこんにちは。\n最近のAWSの検証はなんでもかんでもcdkd。くらっちです。じゃん。\n先日ね、こんな記事を執筆しました。\n\nLWFにPythonきたぞっ！ってやつ。\nこの検証にもcdkdを使ってデプロイしておりまして。\ncdkdでのデプロイ、めっちゃ速いんですよね。...",
-      "publishedAt": "2026-11-24T13:46:10.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "7046ff783a3b9739d936beb2dadb39ce36c94739273eb966eac42f97b9991440",
-      "title": "AWS Sign-In のサインイン期間を最大90日まで設定できるようになったので試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-signin-configurable-duration/",
-      "description": "AWS Sign-In のサインイン期間を、IAM ユーザーと IAM ロールごとに最大90日まで設定できるようになりました。IAM ユーザーに90日を設定し、aws login で作ったセッションの有効期限が発行から90日後になることを確認しました。",
-      "publishedAt": "2026-11-24T13:30:12.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "b4c7cbd66d3554a42828fd80cc29d4d9133989d100ecfda92014592540402f0d",
-      "title": "Kiro Enterprise Management の設定変更を AWS CLI で試してみた",
-      "url": "https://dev.classmethod.jp/articles/kiro-enterprise-management-aws-cli/",
-      "description": "AWS CLI の kiro-em により、Kiro Enterprise Management の操作が可能になりました。ポリシーを YAML としてエクスポート、更新できることを確認しました。",
-      "publishedAt": "2026-11-24T10:48:33.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "778d258351c8c4e5d0cc45fe65cf0d434d9adfb8becf9c34ad4d588389256246",
-      "title": "週刊AWS – 2026/11/16週",
-      "url": "https://aws.amazon.com/jp/blogs/news/aws-weekly-20261116/",
-      "description": "Amazon S3 Vectors がベクトル検索と全文検索を組み合わせたハイブリッド検索をサポート、OpenAI GPT-6.2 Astra および GPT-6.2 Sol が Amazon Bedrock で一般提供開始、Amazon Bedrock AgentCore ランタイムインスタンスが privileged mode をサポート、Amazon SageMaker AI が生成 AI 推論エンドポイントのレスポンスタイム上昇、GPU 遊休、最適化漏れを検知、Amazon FSx for NetApp ONTAP が最大 3.6 倍の性能を持つ新世代ファイルシステムを発表 など",
-      "publishedAt": "2026-11-24T09:32:59.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "fad6e50d27cf90d2c8e1ffb9e8214db3172bcbac333cd3959a136e0f03821b97",
-      "title": "Lambda の GPU 関数で、vLLM のコールドスタートをどこまで削れるか試す",
-      "url": "https://zenn.dev/aws_japan/articles/lambda-gpu-vllm-coldstart",
-      "description": "AWS Lambda で GPU を使う関数(Lambda Managed Instances 上の GPU-accelerated Event Functions)が使えるようになりました。実行環境を 0 まで減らせるので、主に業務時間中にだけ使うようなサービスやシステムなら、夜間や休日は GPU インスタンスの料金を払わずに済みます。その代わり、0 の状態から呼んだときは、最初のトークンが返るまで待つことになります(コールドスタート)。\nLambda が提供している vLLM のベースイメージをもとに、イメージの構成、vLLM の設定、vLLM のソースを順に変え、コールドスタートの...",
-      "publishedAt": "2026-11-24T05:30:02.000Z",
-      "feedName": "Zenn"
     },
     {
       "id": "73eb79cab1b699668d95de31275374c98b4f83465b2245b6ffe2415c58a452c5",
@@ -646,22 +334,6 @@
       "description": "AIエージェントでは、過去の会話を記憶し、次の会話に活用するMemoryという仕組みが使われる。\n一方、従来のWebアプリケーションでも、セッション管理や業務DBによって情報を保持してきた。AIエージェントだからといって、専用のMemory機構が必要とは限らない。\n本記事では、社内の経費精算システムを例に、短期・長期Memoryの構成と既存の仕組みとの使い分けを整理する。さらに、何を記憶するか、情報の更新・削除やセキュリティをどう設計するかを考え、専用の長期Memory機構を採用する条件を明らかにする。\n\n 1. 短期Memoryと長期Memoryの違い\n例えば、利用者が次のように依頼す...",
       "publishedAt": "2026-11-25T05:23:27.000Z",
       "feedName": "Zenn"
-    },
-    {
-      "id": "4f671238c74676aa739d2c20a9512ff84ea27d4775f6f49e9e931f3c9fc09e8e",
-      "title": "Claude Code のセキュリティ、2026年11月時点のベストプラクティス（サンドボックス・権限・MCP）",
-      "url": "https://zenn.dev/happy_elements/articles/27e14ff6754044",
-      "description": "Claude に実行を任せた Bash コマンドは、Claude Code を起動したマシンの上で、自分のユーザー権限で動きます。Mac のターミナルで起動したなら、その Mac です。サンドボックスをオンにしても動く場所は同じで、変わるのは、実行中のコマンドがアクセスできるファイルと通信先の制限です。\n2026 年 11 月時点の公式ドキュメントと changelog をもとに、Claude Code CLI の権限ルール、Bash サンドボックス、MCP の設定をサンプルとチェックリストにまとめました。認証情報を使わずに、ダミーファイルで読み取り制限を確認する手順も載せています。\n実...",
-      "publishedAt": "2026-11-25T03:53:12.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "9f36a5803b0c88a524a2224df8ed05a0158e2f71637a9cb6827f81cab7289624",
-      "title": "Rails（Sidekiq＋Selenium）経験者向け：Node.jsのBullMQ＋Playwrightでバッチ処理を組むときのハマりどころ",
-      "url": "https://qiita.com/jinxin4869/items/7771db4dccb7ddf3ac4a?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nRailsでバッチ処理を書くときは、ジョブキューにSidekiq、ブラウザ操作にSeleniumを使うことがよくあります。\nでは、同じことをNode.js、TypeScriptでやるなら何を選べばいいのか。この記事では、ジョブキューにBullMQ、ブラウザ操作に...",
-      "publishedAt": "2026-11-24T15:37:54.000Z",
-      "feedName": "Qiita"
     },
     {
       "id": "98a817c1aed65a89666e11ea8f7b55626e3555b583dffe4b5cecd4e438d0d863",
@@ -5100,14 +4772,6 @@
       "feedName": "Zenn"
     },
     {
-      "id": "654b31545c4e775592d65081427b5f37b0c457f3589d8b989974624f3e24f4a1",
-      "title": "バッチアプリケーション設計の原則 | 技術評論社",
-      "url": "https://gihyo.jp/book/2026/978-4-297-16001-2",
-      "description": "概要 バッチ処理とは、複数のデータや処理を一括で実行する方式です。紙テープやパンチカードによるプログラミングが主流だった時代から存在する歴史ある処理方式ですが、現代でも利用される処理方式です。また近年では、クラウドサービスやKubernetesといったモダンな実行環境でのバッチアプリケーションの利用も拡大し...",
-      "publishedAt": "2026-11-24T09:13:09.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
       "id": "519f27fac0728178d02143f108b05014bce305e51d9484dfc4259ed217566d0c",
       "title": "Converting Word Files to PDF in Python with Headless LibreOffice (and the Edge Cases That Bite)",
       "url": "https://dev.to/huntpdf/converting-word-files-to-pdf-in-python-with-headless-libreoffice-and-the-edge-cases-that-bite-10jg",
@@ -8052,6 +7716,326 @@
       "description": "個人開発しているNext.jsのリポジトリ（TypeScriptのファイルが約8,000）で、型チェック・Lint・整形の道具をRust製に替えました。 手元の検査4つの合計が、6分11秒から1分25秒になりました 一番メモリを使う検査が、7.8GBから1.9GBになりました CIの型チェック・Lint・整形のジョブは、219秒から77秒になりました 型チェックは、TypeScript 6から7.1に上げるだけでも約8倍速く、メモリは半分になります。tsrsにするとさらに3倍速くなりました 一番簡単で効果が大きいのはPrettierからOxfmtへの移行です。コマンド3つで終わります E...",
       "publishedAt": "2026-12-22T07:37:36.000Z",
       "feedName": "Zenn"
+    },
+    {
+      "id": "68ec72d51f50d1343f9e66822146e60a20331131cfee4909d3f48abc183cd9a0",
+      "title": "Claude Code 2.1.347 vs 2.1.346: Upgrade, Fix Bash Rules",
+      "url": "https://dev.to/shamuddin/claude-code-21347-vs-21346-upgrade-fix-bash-rules-7mj",
+      "description": "Claude Code 2.1.347 is the better version to run. For interactive desktop users on macOS, Linux or WSL, the upgrade is safe, and the release now refuses to rm your home folder, the whole disk or a top-level system folder. The official changelog marks five entries as breaking. Teams running Claude Code from scripts, CI or the Agent SDK should audit those five items before moving off 2.1.346.\nThe release was published on 14 December 2026; the tag is on GitHub. Sections below cover what changed, who each change hits, a WSL test and an upgrade checklist.\nThe new rm guard works on macOS, Linux and WSL and refuses rm on your home folder, the whole disk or a top-level system folder, even in a script.\nFive entries are marked breaking: four hit everyone, one only self-hosted runners.\nBash allow rules such as Bash(rm *) no longer cover those commands when xargs runs them.\nSetting CLAUDE_CONFIG_DIR stops ~/.claude instructions from loading unless you reference them yourself.\nVerdict: upgrade interactive installs now; audit scripted runs first.\nCompared with 2.1.346 (covered in our earlier comparison), the changelog lists 62 bug fixes and 7 improvements. Three fixes matter in daily use: auto mode now respects what you tell it, WebFetch allow rules now cover subagent-fetched pages, and Claude no longer overwrites memories it had not read. Windows users also get faster startup for projects on mapped network drives.\nNew features include:\n/eval-builder, beta on paid plans: run /code-review against your past pull requests to see whether a REVIEW.md change helps.\nA prompt when auto mode blocks an action: ctrl+x y always, ctrl+x o once.\n/desktop and claude --desktop for API key or Console sign-ins, with a confirmation before your session copies to Claude Desktop.\nDevice-management sign-in via inferenceIdpOidc and ANTHROPIC_BASE_URL in managed settings, no apiKeyHelper script.\nMCP tasks in forks and subagents in VS Code and Claude Desktop; CLAUDE_CODE_DISABLE_MCP_TASKS=1 turns them off.\nThird-party coverage of these additions, including antonyan.dev's release summary, matches the changelog list above.\nThe table below restates the changelog entries and adds who is most likely to notice each one. The \"who it hits\" column is my reading of the entries, not wording from the changelog. An independent tally of the release at toolsnetwork counts the same four platform-wide breaking changes that this table covers.\n\n\n\nBreaking change\nWhat now happens\nWho it hits\n\n\n\n\nBash allow rules\n\nBash(rm *) and Bash(sed *) do not cover those commands when xargs runs them. Claude asks, or refuses in claude -p\n\nDesktop users with saved rules, scripted claude -p runs\n\n\nCLAUDE_CONFIG_DIR\n\n~/.claude instructions stop loading when the variable is set\nAnyone with a custom config folder, including some CI setups\n\n\nTLS certificates\nTrusted root and intermediate certificates not marked as a certificate authority, or limited to another use, are refused\nTeams behind a corporate proxy or gateway with a home-grown CA\n\n\nAgent SDK and GitHub Actions\nRead-only Bash commands with shell syntax (a $ or brackets) need app permission or a Bash allow rule\nCI maintainers, SDK integrators\n\n\n\n--nested-model-access with server-managed settings\nOlder Claude Code versions are refused\nSelf-hosted runner operators only\n\n\n\nThe rm guard is not marked breaking, but note its limits: it does not apply on self-hosted runners or with a temporary config folder. Do not treat it as protection in those environments.\nThe xargs change is the one most likely to surprise you, because an allow rule that worked silently on 2.1.346 may start prompting. This harmless check, built from the changelog description, works on WSL, macOS or Linux.\nCreate a throwaway file you do not mind losing:\n\n\n\n\n   mkdir -p ~/xargs-test && touch ~/xargs-test/scratch.txt\n\nMake sure your settings contain a rule such as Bash(rm *).\nAsk Claude Code to run this exact command:\n\n\n\n\n   echo ~/xargs-test/scratch.txt | xargs rm -f\n\nOn 2.1.347 you should see a permission prompt, because the allow rule no longer covers rm when xargs launches it. In claude -p the command should be refused instead.\nTo run it without a prompt, write an explicit rule for the xargs form, scoped as narrowly as you can.\nOnly ever point this test at a file you created for it.\nWith CLAUDE_CONFIG_DIR set, your ~/.claude instructions no longer load. To keep them, add @~/.claude/CLAUDE.md to the CLAUDE.md inside the custom folder, and link its rules to ~/.claude/rules:\nln -s ~/.claude/rules \"$CLAUDE_CONFIG_DIR/rules\"\n\nThe release also changed Claude's PATH to support the new rm check: if Bazel 8 or earlier rebuilds each time you and Claude take turns running builds, set --action_env=PATH= and --host_action_env=PATH= in your Bazel config.\nFor TLS, the fix is to reissue any trusted root or intermediate certificate that is not marked as a certificate authority, then remove the old copies. If your gateway sits in front of Claude Code, check this before rolling the upgrade to a team.\nRecord whether CLAUDE_CONFIG_DIR is set, and add the @~/.claude/CLAUDE.md reference and rules link if it is.\nReview Bash allow rules for rm, sed and anything piped through xargs.\nReissue any certificate your proxy presents that is not marked as a certificate authority.\nUpdate Agent SDK and GitHub Actions workflows: allow read-only commands that use $ or brackets.\nPin runner versions if you use --nested-model-access with server-managed settings.\nRun the xargs test above on one WSL machine before wider rollout.\nTeams that handle secrets in CI may also want the 2.1.346 notes on MCP secret redaction, and the 2.1.345 model-switch notes cover related ground. If you are weighing Claude Code against other tools, see our agent harness comparison; the Vite dev server RCE write-up shows why locking down developer machines matters.\nFor interactive use, yes. The auto mode, WebFetch and memory fixes remove real annoyances, and the worst outcome of the Bash rule change is an extra prompt. For scripted use, upgrade after an audit: a claude -p run that relied on an xargs pipeline, shell syntax or a custom certificate can now fail.\nThe rm guard is a useful safety net, but it has stated gaps on self-hosted runners and temporary config folders — keep your backup and permission habits.\nIndependent summaries, such as this security-focused write-up and the release notes breakdown at freeanswers, agree on the main points. The changelog remains the authority if details differ.\nQ: Is Claude Code 2.1.347 safe to install?\nA: For interactive use on macOS, Linux or WSL, yes. If you run Claude Code from scripts, CI, the Agent SDK or GitHub Actions, review the five breaking changes first.\nQ: What does the rm guard in Claude Code 2.1.347 block?\nA: It refuses to run rm on your home folder, the whole disk or a top-level system folder, even from a script. It does not apply on self-hosted runners or with a temporary config folder (changelog).\nQ: Why does Claude Code now ask before running rm through xargs?\nA: Allow rules such as Bash(rm *) no longer cover commands launched via xargs. Claude asks for permission, or refuses the command in claude -p.\nQ: Why did my CLAUDE.md instructions stop loading?\nA: With CLAUDE_CONFIG_DIR set, instructions in ~/.claude no longer load; add @~/.claude/CLAUDE.md to the custom folder's CLAUDE.md (GitHub release).\nQ: How do I fix the new TLS certificate errors?\nA: Claude Code refuses trusted root and intermediate certificates that are not marked as a certificate authority (changelog). Reissue them and remove old copies.",
+      "publishedAt": "2026-12-25T04:44:03.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "b72ad65e85dcb277ba5ba8e7d41bc24c034a5b12a30241169ae3bc3e6cc1411e",
+      "title": "How to Convert HEIC to JPG (and WebP, PNG, SVG) on Any Device",
+      "url": "https://dev.to/chalidade/how-to-convert-heic-to-jpg-and-webp-png-svg-on-any-device-538j",
+      "description": "To convert HEIC to JPG, open toowl's Convert Image Format, drop your iPhone photos onto the page, and choose **JPG* under Convert to. Each photo is converted as soon as it's added; press Download all to get them in one ZIP, or the download icon next to any single photo. The same page turns WebP, AVIF, PNG, GIF, BMP and SVG into JPG, PNG or WebP. Everything happens in your browser, so your photos never leave your device, and it works on Windows, Android and Chromebooks, where HEIC usually won't open.*\n\nThis guide converts three iPhone photos from HEIC to JPG, then a logo from SVG to a high-resolution PNG, and explains which format to pick when.\nOpen the tool Convert Image Format · Free · runs in your browser · nothing is uploaded\niPhones save photos as HEIC (High Efficiency Image Container) by default. It's a good format: about half the size of a JPG at similar quality. But outside Apple's world it's poorly supported:\nWindows needs paid or optional extensions to show HEIC, and many apps still can't open it.\nWebsites and forms (job portals, government sites, print shops, online stores) often accept only JPG or PNG and reject a .heic upload.\nAndroid phones and older software may show nothing at all.\nConverting to JPG makes the photo open everywhere. Doing it in the browser means you don't have to upload personal photos to a conversion site.\nOpen the tool at lab.covatom.com/convert-image/.\nDrop the photos onto the page, or press Choose a file and select several at once. You can add more later with Add.\nChoose Convert to: JPG. The conversion starts right away; the top bar says \"Converting…\" and then \"Ready\".\nAdjust Quality if you like. 90 (the default) looks identical to the original for photos; 80 makes noticeably smaller files with little visible difference.\nDownload. Download all (3) saves a ZIP named converted-images.zip; the arrow next to a photo saves just that one. Files keep their names with the new extension, IMG_5530.HEIC becoming IMG_5530.jpg.\n\nThree HEIC photos converted to JPG at full resolution. Each row shows the size before and after.\nThe JPGs have the same pixel dimensions as the HEIC originals (4000 × 3000 stays 4000 × 3000). Here they came out smaller than the HEIC files because the default quality is 90 and the sample photos are simple; with detailed photos, a JPG is usually larger than the HEIC it came from. That's the price of compatibility.\nSVG is a vector format: it can be drawn at any size without getting blurry. Many places (social media, Word, email signatures, app stores) need a PNG instead. When you drop an SVG, an extra SVG size choice appears:\n\nA 240 × 120 SVG logo drawn at 4× as a 960 × 480 PNG with a transparent background.\n1× draws the SVG at its own declared size; 2×, 4× and 8× multiply it. For a logo that will be shown large or on high-resolution screens, 4× is a good choice. Pick PNG or WebP to keep a transparent background; JPG fills it with white.\n\n\n\nFormat\nBest for\nTransparency\nFile size\n\n\n\n\nJPG\nPhotos, anything you'll upload to a form or print shop\nNo (turns white)\nSmall for photos\n\n\nPNG\nScreenshots, logos, text, graphics with sharp edges\nYes\nLarge for photos, small for flat graphics\n\n\nWebP\nWeb pages and apps, both photos and graphics\nYes\nSmallest of the three\n\n\n\nIf a site or person asks for \"an image\" without saying which, JPG for photos and PNG for everything else is the safe choice.\nInputs: HEIC and HEIF, WebP, AVIF, PNG, JPG, GIF, BMP and SVG. HEIC is decoded by a built-in decoder, so it works in every browser, not only Safari.\nAnimated GIF and WebP become a single still image (the first frame). To keep the animation, use GIF ⇄ MP4 or Compress GIF.\nLive Photos and HEIC bursts: only the main still image is converted. The video part of a Live Photo is a separate file.\nMetadata (camera, date, GPS location) isn't carried into the converted files, because each image is redrawn. That's usually welcome when sharing; keep the originals if you want the dates for your photo library.\nTransparency: PNG and WebP keep it; JPG can't, so transparent areas become white.\nA file that fails is marked \"Can't be read or converted\" and skipped; the rest still convert. This happens with damaged files or a format your browser can't decode.\nAre my photos uploaded? No. They're decoded and re-encoded in your browser. You can convert a whole camera roll of personal photos without them going anywhere.\nHow do I stop my iPhone from saving HEIC? Settings → Camera → Formats → Most Compatible. New photos will be JPG. When sending photos by email or AirDrop to a non-Apple device, iOS often converts them automatically too.\nHow many photos can I convert at once? As many as you like; they're converted one after another. Very large batches on a phone may take a while.\nCan I also resize them? Not here. To resize while converting, use Compress Images (its Max size setting), or Crop & Resize Image for one photo at exact pixels.\nOpen the tool Convert Image Format · Free · runs in your browser · nothing is uploaded\nOriginally published at lab.covatom.com.",
+      "publishedAt": "2026-12-25T04:43:44.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "d05b674e8a88a8ac28ea2eae4f1d9616fabf2c545264fa58e09faa7a325c44ec",
+      "title": "OpenPhysics-Bench Results: GPT-6.3 Astra 54.5 vs Fable 45.9",
+      "url": "https://dev.to/shamuddin/openphysics-bench-results-gpt-63-astra-545-vs-fable-459-4016",
+      "description": "The OpenPhysics-Bench results updated on 13 December 2026 put GPT-6.3 Astra first with a mean score of 54.5 out of 100, ahead of Claude Fable 5.2 at 45.9 and Claude Opus 5.5 at 42.0, according to the OpenRSI Foundation leaderboard. The benchmark was described in a paper submitted to arXiv on 11 December 2026.\nIt gives AI agents 50 physics research tasks and six hours each. For open-ended physics work, GPT-6.3 Astra is the clear winner on score. Opus 5.5 is half Astra's price per token, and GPT-6.2 Sol, which scores 46.8, costs a quarter as much.\nGPT-6.3 Astra leads at 54.5, then GPT-6.2 Astra at 50.9, GPT-6.2 Sol at 46.8, Fable 5.2 at 45.9 and Opus 5.5 at 42.0 (leaderboard).\nThe score is a mean of per-problem points, not a percentage solved. A score of 20 on a problem means the agent matched the best published result.\nThe paper reports 35 new scientific results confirmed by independent verification and literature comparison.\nAstra costs $8.00 input and $40.00 output per million tokens, about Rs 737.52 and Rs 3,687.60 at Rs 92.19 to the dollar.\nThe harness is open source and the tasks are gated, so you can reproduce a run if you have Linux, Docker and an API key.\nThe table lists the top seven entries. \"Lite\" is the score on the cheaper 20-task subset; the leaderboard lists it for the top entries, and the paper page on Hugging Face shows the same values for the top five.\n\n\n\nRank\nModel (harness)\nMean score\nLite score\n\n\n\n\n1\nGPT-6.3 Astra (Codex CLI 0.177.3, persistent)\n54.5\n64.8\n\n\n2\nGPT-6.2 Astra (Codex CLI, max)\n50.9\n63.2\n\n\n3\nGPT-6.2 Sol (Codex CLI, max)\n46.8\n59.7\n\n\n4\nClaude Fable 5.2 (Claude Code, max)\n45.9\n57.5\n\n\n5\nClaude Opus 5.5 (Claude Code, max)\n42.0\n53.3\n\n\n6\nGPT-6.1 Sol\n41.8\nnot listed\n\n\n7\nGemini 4 Neon\n41.4\nnot listed\n\n\n\nSource for every score in the table: OpenRSI Foundation leaderboard, 13 December 2026. The same page lists 21 entries in total, ending with Nemotron 3 Ultra at 6.1 and DeepSeek V4.1 Flash at 20.7. The paper evaluated 20 model-harness configurations, so the extra row is probably the GPT-6.3 Astra run added after submission.\nNote that each vendor's model ran inside its own coding agent. The ranking compares model-plus-harness pairs, not bare models.\nEach task has a programmatic verifier, either a deterministic checker or the Lean 4 proof assistant, and answers are scored against the best published result (GitHub repository). A problem earns 0 for no gain, 20 for matching the published record and 100 for the full target. Milestone caps limit partial credit at 10, 15, 20 and 50 for the lower levels. The leaderboard averages over runs and never reports the best run.\nSo 54.5 does not mean Astra solved 54.5 percent of problems. It means the average run landed well above the \"match the record\" line on many tasks while still falling short of the full target on most. The foundation's figures make this concrete: GPT-6.3 Astra beat the published result on 31 problems, including 10 reproductions, and reached the pre-set Level 4 goal on 12, including 9 reproductions (OpenRSI Foundation).\nOf the 41 problems eligible for new records, 29 had no qualifying Level 4 run from any entry.\nThe run counts differ slightly between the paper and the foundation site, which most likely reflects the later Astra runs.\nMost benchmarks hold a hidden answer key, so a model can only match what someone already knows. Here, 41 of the 50 tasks are open research problems, and the paper says agents advanced beyond established references on 30 of them. Scores can therefore exceed the known record, and the verifier has to judge a result nobody has seen before.\nThe examples in the paper are specific: optimal distances for seven entries of a quantum error-correcting code table, a rigorous proof that certain periodic three-body orbits exist, and a configuration of five equal positive charges with more equilibrium points than Maxwell conjectured. The foundation's discoveries page adds a candidate counterexample, a periodic packing of identical spheres in seven dimensions at density 0.4525, against a conjectured minimum of 0.4937 that had stood since 2007 (OpenRSI Foundation).\nThe caveat is that \"verified\" means checked by a program and by literature comparison. It does not mean peer review has finished.\nPrice per token is not price per task, because the sources do not publish token use per run. Still, the list prices change the picture. Converted at Rs 92.19 per US dollar on 15 December 2026:\n\n\n\nModel\nScore\nInput per 1M tokens\nOutput per 1M tokens\n\n\n\n\nGPT-6.3 Astra\n54.5\n$8.00 (Rs 737.52)\n$40.00 (Rs 3,687.60)\n\n\nClaude Fable 5.2\n45.9\n$8.00 (Rs 737.52)\n$40.00 (Rs 3,687.60)\n\n\nClaude Opus 5.5\n42.0\n$4.00 (Rs 368.76)\n$20.00 (Rs 1,843.80)\n\n\nGPT-6.2 Sol\n46.8\n$2.00 (Rs 184.38)\n$10.00 (Rs 921.90)\n\n\n\nPrices come from the OpenAI pricing page for Astra and Sol, the Anthropic model overview for Opus 5.5, and a third-party listing for Fable 5.2, which I could not confirm against a vendor page. Scores are from the leaderboard. Gemini 4 Neon pricing was not verified, so it is left out.\nAt identical list prices, Astra beats Fable 5.2 by 8.6 points. Against Opus 5.5 the lead is 12.5 points for twice the token price. GPT-6.2 Sol outscores both Claude models at a quarter of Astra's price, though it may use more tokens per run. For a wider cost view, see our cost-per-task comparison of GPT-6.3 Astra, Claude Fable 5.2 and Gemini 4 Neon.\nThe harness is Apache-2.0 licensed, and the task packages are gated to keep them out of training data. The steps below follow the GitHub README:\nRequest access to the gated dataset on Hugging Face. Approval is automatic.\nLog in with huggingface-cli login and your HF_TOKEN.\nClone the repository, enter RSI-Harness and run uv sync --frozen.\nRun scripts/fetch_tasks.py, adding --lite for the 20-task subset.\nSet RSI_AGENT, RSI_MODEL and RSI_AGENT_API_KEY, then run rsi-harness run tasks/<task-id>.\nScore with scripts/leaderboard_points.py.\nYou need Linux, Docker, Python 3.12 or 3.13 and uv. Each run gets six hours on 8 CPU cores with no human help. The licence forbids training on tasks, checkers, solutions or trajectories, and forbids redistribution. Public run logs are on Hugging Face.\nIndian researchers are part of it. The foundation lists 34 institutions, including IISER Thiruvananthapuram and the University of Hyderabad, alongside Johns Hopkins, UCSD, Stanford and Berkeley. The related Physics Commons collection holds 1,915 curated open problems, 666 of which already have machine checkers, and it is open to anyone.\nFor an Indian lab, the practical cost is API spend. One million Astra output tokens is about Rs 3,687.60 at list price, against Rs 921.90 for Sol (OpenAI pricing). A Lite run on a cheaper model is the sensible first test.\nThe leaderboard is a few days old, and the paper is a first version. The ranking mixes models with harnesses. Several entries come from the foundation's own runs, and 29 of 41 record-eligible problems still lack a qualifying top-level run. For other agent comparisons, see our Bug Hunt Bench coverage of GPT-6.3 Astra and Fable 5.2, the accounting benchmark results, the PSIVal long-horizon agent benchmark and the DeepSeek V4.1 Flash checkpoint verdict.\nQ: Which model tops the OpenPhysics-Bench results?\nA: GPT-6.3 Astra, run in Codex CLI, leads with a mean score of 54.5 on the 13 December 2026 leaderboard. Claude Fable 5.2 is the best Anthropic entry at 45.9.\nQ: Does a score of 54.5 mean 54.5 percent of problems solved?\nA: No. Points run from 0 to 100 per problem, with 20 meaning the agent matched the best published result, and the score is a mean over runs (GitHub repository).\nQ: How many new results did the agents find?\nA: The arXiv paper reports 35 new scientific results verified independently and against the literature. Agents advanced past the published reference on 30 of the 41 open problems.\nQ: How much does GPT-6.3 Astra cost in rupees?\nA: It costs $8.00 input and $40.00 output per million tokens (OpenAI). At Rs 92.19 per dollar, that is Rs 737.52 and Rs 3,687.60.\nQ: Can I run the benchmark without a large budget?\nA: Yes, partly. The --lite option in the harness fetches a 20-task subset, and access to the gated dataset is approved automatically.",
+      "publishedAt": "2026-12-25T04:43:43.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "80c4387f75af065e25f8a8a7f18c04254a01b43ee19393d28630dea3299b44fa",
+      "title": "Vite CVE-2026-140097: _sw_rpc kit vs LILITH_VITE_V3",
+      "url": "https://dev.to/shamuddin/vite-cve-2026-140097-swrpc-kit-vs-lilithvitev3-4hg9",
+      "description": "Vite CVE-2026-140097 is a critical dev-server remote code execution flaw (CVSS v4.0 9.1 per the Vite advisory). CISA added it to its Known Exploited Vulnerabilities catalogue on 11 December 2026 and set a federal patch deadline of 14 December. VulnCheck reports attacks from more than 700 IP addresses. The aim is to harvest Claude Code, Codex and other AI tool logins.\nThe verdict: upgrade to a fixed release and stop exposing dev servers to the network. The newer _sw_rpc kit is the family to hunt first: it persists and leaves no command server to block.\nOnly Vite dev servers started with --host or server.host are reachable. vite build output is not affected.\nFixed releases: 6.4.6, 7.3.8, 8.1.7, 8.2.5, 8.3.7, and vite-plus 1.5.1.\nExploitation began 1 December, a day after the CVE was issued; mass scanning followed on 5 December.\nTargets: Claude Code, Codex, Antigravity and Gemini CLI credentials, plus cloud and SSH keys.\nNo group or country is attributed; two separate families are tracked.\nIf a server was exposed, patching alone is not enough — rotate credentials.\nAccording to the Vite security advisory, published on 10 November 2026, the dev server builds two virtual modules: __vite-browser-external:<suffix> and __vite-optional-peer-dep:<suffix>. It builds them by placing a URL-supplied module ID into generated JavaScript without escaping it. The CVE record classes this as CWE-116, improper encoding or escaping of output.\nAn unauthenticated HTTP request can therefore inject code into modules Vite trusts. Two consequences follow. Injected imports pass the server.fs check, which allows reads outside permitted files. And because Vite evaluates import.meta.glob and new Worker arguments, injected code can run inside the Node process.\n\n\n\nBranch\nAffected\nFixed release\n\n\n\n\n4.x and 5.x\nYes, from 4.0.0\nNo fix on these lines; move to 6.4.6 or later\n\n\n6.x\nUp to 6.4.5\n6.4.6\n\n\n7.x\nThrough the 7.x line\n7.3.8\n\n\n8.1\nYes\n8.1.7\n\n\n8.2\nYes\n8.2.5\n\n\n8.3\nUp to 8.3.6\n8.3.7\n\n\nvite-plus\n1.5.0 and earlier\n1.5.1\n\n\n\nSource: Vite advisory GHSA-p4f5-76q4-ffq7.\n9 to 10 November: patch released, advisory published.\n15 November: first exploitation of the LILITH_VITE_V3 family, per Lupovis.\n30 November: CVE published. VulnCheck's Patrick Garrity reports the first exploitation on 1 December, a backdoor on 2 December, and mass scanning from 5 December.\n10 December: Palo Alto Networks' Unit 42 published its findings: a chain ending in a Rust loader, cellbudget.exe, staged from a server with the payload hidden inside a fabricated battery-chemistry data table, decrypting in memory into a customised Havoc Demon implant whose HTTPS traffic resembles Kubernetes API requests.\n11 December: CISA listing, with the forensic-triage flag set.\n12 December: the _sw_rpc kit starts, and Lupovis records three payload versions within seven hours.\nUnit 42 does not attribute the activity to a group, and neither does anyone else we reviewed.\nLupovis tracks two distinct families on this bug; the comparison below uses only what that report documents.\n\n\n\n\nLILITH_VITE_V3\n_sw_rpc kit\n\n\n\n\nFirst seen\n15 November 2026\n12 December 2026, 15:41:53 UTC\n\n\nTrigger\nFake X-Amzn-Trace-Context header\nPOST /_sw_rpc\n\n\nFootprint\nMarker file in /tmp\n\nHooks Node's HTTP server emit\n\n\n\nRelay addresses\n27 addresses (per Lupovis)\n48 across 39 networks in 20 countries\n\n\nEscalation\nNone seen\nPasswordless sudo, or Docker socket to a sudoers file\n\n\nPersistence\nA marker file in /tmp\n\nOperator SSH key added; victim's private key harvested\n\n\n\nThe _sw_rpc kit wins on danger. Its first credential-stealing request landed 37 seconds into its first wave, and it shipped three payload versions at 15:41, 19:14 and 22:34 UTC, so any signature written at lunchtime was stale by evening, per Lupovis. It runs deflate-compressed bodies as JavaScript inside the dev server and returns results in the same HTTP response, so there is no command server to block.\nIt also ignores SIGINT, SIGTERM and SIGHUP, which means pressing Ctrl+C on the dev server does nothing. Of its 48 relays, 33 run web applications of their own — Lupovis suggests these are compromised developer or small-business machines rather than rented servers, though it could not prove how they were taken.\nLILITH_VITE_V3 is older and simpler; check for it after the newer kit.\nA developer VM running a dev server usually holds a logged-in AI coding tool, cloud access and repository access on one account. A stolen AI login is resellable as subscription or API quota and often unlocks company systems.\nPer Lupovis and VulnCheck, the files sought include:\nClaude Code: ~/.claude/.credentials.json, ~/.claude.json and the macOS Keychain item \"Claude Code-credentials\"; Codex: ~/.codex/auth.json; Antigravity: state.vscdb and acp_token.json; Gemini CLI: oauth_creds.json.\nRelay and proxy configurations, .env files, ~/.aws, ~/.kube/config, and Docker Compose, Supabase, Firebase and Cloudflare Workers configuration.\nVulnCheck describes the targets as OpenAI, Anthropic and Gemini keys alongside AWS, GCP, Kubernetes and GitHub tokens.\nYes, for any team running a dev server on a public IP. Lupovis lists five of the 48 relay addresses in India, on Atria Convergence, Microsoft Azure India and Spectra Technologies India; some Indian-hosted machines are already relaying attacker traffic, presumably after compromise. We are not aware of a CERT-In advisory for this CVE as of 14 December 2026; do not wait for one.\nThe pattern resembles recent exposure incidents we covered in the IIS zero-day emergency patch, the FortiManager zero-day indicators and the Exchange OWA zero-day. The difference: this weakness sits in a developer tool that should never face the internet.\nLupovis suggests these checks on any server that was exposed:\nSend a POST to /_sw_rpc on a test basis. A live implant replies RCE_B64:YWxpdmU=.\nSearch authorized_keys for the operator key fragment published by Lupovis.\nList /etc/sudoers.d/99-* for NOPASSWD entries you did not create.\nReview docker events since 12 December 2026.\nGrep access logs for __vite-browser-external: injection requests and POST /_sw_rpc.\nKill the dev server with kill -9, since normal signals are ignored.\nRemove the operator SSH key and regenerate every SSH key on the host.\nRe-authenticate Claude Code, run codex logout, and revoke Google app permissions for Antigravity and Gemini CLI.\nRotate .env values and cloud, Supabase, Firebase, Stripe, GitHub and GitLab tokens.\nUpgrade to a fixed release, then bind the server to localhost or place it behind a VPN or authenticating proxy.\nFor federal agencies, CISA's listing requires forensic triage under BOD 26-04.\nA patch fixes the flaw, not the exposure — binding to localhost would have removed this surface regardless of which CVE arrived.\nToday's KEV patch window shows how tightly these deadlines cluster:\n\n\n\nCVE\nProduct\nAdded to KEV\nFederal due\n\n\n\n\nCVE-2026-140097\nVite dev server\n11 December 2026\n14 December 2026\n\n\nCVE-2026-147577\nFortinet FortiAnalyzer and FortiManager\n10 December 2026\n13 December 2026\n\n\nCVE-2026-136858\nJetBrains TeamCity\n10 December 2026\n13 December 2026\n\n\nCVE-2026-105519\nMicrosoft Windows (IIS)\n10 December 2026\n13 December 2026\n\n\nCVE-2026-0342\nPalo Alto Networks PAN-OS\n10 December 2026\n24 December 2026\n\n\n\nQ: Is Vite CVE-2026-140097 being exploited right now?\nA: Yes. CISA added it to the KEV catalogue on 11 December 2026 on evidence of active exploitation, and Unit 42, VulnCheck and Lupovis each report in-the-wild attacks.\nQ: Does it affect production sites built with Vite?\nA: No. The Vite advisory limits the issue to dev servers exposed to the network through --host or server.host. Output from vite build is not affected.\nQ: Which Vite version should I install?\nA: Use the fixed release for your branch: 6.4.6, 7.3.8, 8.1.7, 8.2.5 or 8.3.7, or vite-plus 1.5.1 (4.x and 5.x lines must upgrade).\nQ: Is the attack linked to a known group?\nA: No attribution has been published. Lupovis tracks two separate families, and Unit 42 reports a Havoc Demon implant without naming an actor.\nQ: Do I need to rotate keys after patching?\nA: If the server was ever network-reachable, yes — patching does not revoke stolen tokens, so rotate SSH, AI tool, cloud and repository credentials.\nQ: Why did the Ctrl+C not stop the dev server?\nA: Per Lupovis, the _sw_rpc implant ignores SIGINT, SIGTERM and SIGHUP — use kill -9 and investigate the host.\nOne house measurement for scale: we priced 710 keywords in the AI and developer-tooling space using DataForSEO volume and difficulty data (n=710, measured 2026-12-14); only 72, 10.1%, cleared a winnable bar of 150-6,000 monthly searches, difficulty 20 or below, a genuine technical term and at least three words.\nCISA KEV alert, 11 December 2026\nVite advisory GHSA-p4f5-76q4-ffq7\nCVE record\nUnit 42 threat intelligence note, 10 December 2026\nLupovis analysis of the _sw_rpc backdoor\nVulnCheck, Patrick Garrity",
+      "publishedAt": "2026-12-25T04:43:02.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "5c3e9179d7c67551037e136f5dcbc866e3e82ecd6fc22114acd5866a9cb26350",
+      "title": "Kiro と Amazon Bedrock AgentCore で Amazon Aurora DSQL へのデータベース移行を加速する",
+      "url": "https://aws.amazon.com/jp/blogs/news/accelerate-database-migration-to-amazon-aurora-dsql-with-kiro-and-amazon-bedrock-agentcore/",
+      "description": "Amazon Aurora DSQL は、あらゆる規模で最高レベルの可用性とパフォーマンスを実現するように設計された、サーバーレスの分散 SQL データベースです。Aurora DSQL は最速のマルチリージョン読み取りと書き込みを提供するため、リージョンをまたいだ低レイテンシーのアクセスが必要なグローバル分散アプリケーションに最適です。PostgreSQL や MySQL のデータベースから Aurora DSQL への移行を検討している多くのお客様から、スキーマ分析、互換性評価、データ移行を自動化できるインテリジェントなツールが必要だという声をいただいています。このニーズに応えるため、本記事では Aurora DSQL 移行アシスタントを紹介します。これはエージェントベースのリファレンス実装で、Kiro と Amazon Bedrock AgentCore を Strands Agents と組み合わせて使い、複雑な移行を合理化・自動化されたワークフローに変える方法を示します。",
+      "publishedAt": "2026-12-25T04:30:58.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "0a7480e6ea54dcb6163f00bd7a03de906a361a21a2c1105798cae79f6f08a48d",
+      "title": "セカンドストリート通販、クレカ全桁とセキュリティコード流出　5万件超",
+      "url": "https://japan.cnet.com/article/35257009/",
+      "description": "セカンドストリートの通販サイトへの不正アクセスでクレジットカード情報や個人情報5万4059件が流出。カード番号全桁、名義、有効期限、セキュリティコードも含まれる。",
+      "publishedAt": "2026-12-25T04:20:00.000Z",
+      "feedName": "CNET Japan"
+    },
+    {
+      "id": "69b3f6d7fa1dc9dcfaa4c2549ba1df887880c9627b7c8cfe58a34b57da932cad",
+      "title": "AI 駆動開発の時代に、アジャイルソフトウェア開発宣言を読み直す🎄── サンタさん、そのおもちゃ本当に欲しかったものですか？ - ぐるなびをちょっと良くするエンジニアブログ",
+      "url": "https://developers.gnavi.co.jp/entry/agile-manifesto-ai-driven-development/",
+      "description": "メリークリスマス🎄 Platform Service Dev Group の村田です。 アドベントカレンダー 25 日目、大トリを担当します。 AI エージェントがよくできたコードを一晩で書いてくれる今、アジャイルソフトウェア開発宣言を読み直してみました。 DDD（ドメイン駆動設計、Domain-Driven Design）やクリーンアーキテクチャの本質で...",
+      "publishedAt": "2026-12-25T04:09:03.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "06057810d69869629448d9500c5dfb295b3704de63d31128acff1debac63a891",
+      "title": "セカスト通販、クレカ情報5.4万件漏えい　全ケタ＋セキュリティコードも　ログに6カ月間記録「適切でなかった」",
+      "url": "https://www.itmedia.co.jp/news/article/2612/25/2000004406/",
+      "description": "セカンドリテイリングは12月25日、中古品の買取・販売を手掛ける「セカンドストリート」の公式サイトが不正アクセスを受け、通販サイトを利用した顧客のクレジットカード情報と個人情報5万4059件が外部に漏えいしたと発表した。 漏えいした情報には、クレジットカード番号（全ケタ）、カード名義、有効期限、セキュリテ...",
+      "publishedAt": "2026-12-25T03:59:08.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "22c939c5ae06c16b5e08b7a5f0965feaa89abee0d6d436718b96857d7d7f787f",
+      "title": "セカンドストリートで5万4059件の情報漏えい　カード番号全桁やセキュリティコードがログに残存",
+      "url": "https://ascii.jp/elem/000/004/464/4464342/",
+      "description": "セカンドリテイリングは12月25日、「セカンドストリート」の通販サイトへの不正アクセスにより、注文時に入力されたクレジットカード情報や個人情報5万4059件が漏えいしたと発表した。対象者にカードの再発行を求め、費用は同社が負担する。 対象は2026年6月22日0時から12月21日9時10分までに、セカンドストリートの通販...",
+      "publishedAt": "2026-12-25T03:54:38.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "4e71657a02a428f5a9ec21bdf3d437c57b0dfdcf0b12249b44c506a7cc4b5365",
+      "title": "積水化学、約80のAWSアカウントでリスク是正──国産CNAPP「Cloudbase」導入",
+      "url": "https://enterprisezine.jp/news/detail/25875",
+      "description": "Cloudbaseは12月24日、クラウドセキュリティプラットフォーム（CNAPP）「Cloudbase」について、積水化学工業の導入事例を公開した。積水化学グループでは、AWSの利用者自身が設定ミ...",
+      "publishedAt": "2026-12-25T03:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "d80fc07230d188189c78522d63b8710c005737926dfda503fda1aa022bb3ed0a",
+      "title": "個人的2026年のAWS運用のClaude活用を振り返ってみる",
+      "url": "https://dev.classmethod.jp/articles/claude-ops-improvement-2026-year-in-review/",
+      "description": "2026年にClaudeと試したAWS運用の業務改善を、月ごとの構成図と所感で振り返ります。",
+      "publishedAt": "2026-12-25T01:39:20.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "e161b3bfc7f7d84b804178edb7fb07b706fb1415f9f8d359fca247ac3fa86888",
+      "title": "政府の緊急対策が突きつけた「コード脆弱性」という経営課題　発注企業とSIerはどう点検するか",
+      "url": "https://enterprisezine.jp/article/detail/25720",
+      "description": "2026年9月の大型連休以降、国内では不正アクセスによる情報漏洩が相次いだ。政府は11月6日に「サイバーセキュリティ緊急対策パッケージ」を決定し、前日に出た事業者向けの注意喚起とあわせて、コードの脆弱性への対策を繰り返し求めている。AIによって脆弱性の悪用が加速する状況下、この問題は開発現場の品質管理にとどまらず、経営が向き合うべき課題になりつつある。では、ユーザー企業だけではなく、開発・運用を受託するSIerを含めてどう取り組めばよいのか。コードセキュリティプラットフォーム「SonarQube」を提供するSonarSource Japan 日本代表の内田雅彦氏に聞いた。",
+      "publishedAt": "2026-12-25T01:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "6ef9648ec969850d398f4fdb967f8fe12e04e059cf1b2a368a206eb77fa494a0",
+      "title": "PR： 「つないでいないから安全」は通用しない　仮想化基盤の“内側”を守る方法",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/24/news001.html",
+      "description": "パッチ適用が追い付かない間にも、攻撃者に侵入された環境では横展開で被害が広がってしまう。セキュリティ部門ではカバーしにくい仮想化基盤の内側を、ITインフラ担当者が守り切るには。実機検証から見えた効果と運用のポイントを探る。",
+      "publishedAt": "2026-12-25T01:00:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "828ebadfa1542587be98c13eae457914906311e901ffa1dda343054a79b5bcc2",
+      "title": "AWS Organizations の SCP で拒否した操作を一部 IAM ロールが実行できている理由を教えてください",
+      "url": "https://dev.classmethod.jp/articles/tsnote-organizations-scp-deny-iam-role-allowed-reason/",
+      "description": "AWS Organizations の SCP でリージョン制限を設定したのに、制限対象のリージョンで IAM ロールのアクションが実行されている理由と、その原因がサービスリンクロールにあることを解説します。",
+      "publishedAt": "2026-12-25T00:40:06.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "7b273740746f43bdc90b6b7428779ade192b2b98ce259c9959c3dfb4d1685eb1",
+      "title": "ソフトバンク、スマホなど9機種のソフトウェア更新を一時停止　セキュリティ強化のため",
+      "url": "https://japan.cnet.com/article/35256984/",
+      "description": "ソフトバンクは12月24日、京セラとシャープの携帯電話計9機種で、25日からソフトウェアの更新を一時停止すると発表した。停止期間は2027年1月8日までの予定。通話やメールなど、更新以外の機能は引き続き利用できる。",
+      "publishedAt": "2026-12-25T00:15:00.000Z",
+      "feedName": "CNET Japan"
+    },
+    {
+      "id": "39d7d446cf59444fe434ccd2712d43a4df493596a7fdaa8d3ddf22e76bd4038b",
+      "title": "フィジカルAIでサンタのおもちゃ工場 〜Kiroの代わりにClaude Codeを置き、Production Designerのプランナーとコード生成を手元で動かした〜",
+      "url": "https://dev.classmethod.jp/articles/santa-toy-factory-physical-ai-production-designer/",
+      "description": "AWSのPhysical AI Production Designerに同梱されているプランナーU3とコード生成ツールを手元のMacで動かし、2台のKUKAロボットがブリキのおもちゃを溶接する計画を立てました。胸にCの文字を打つまでを含めた17点の溶接点すべてに対応する計画が作れ、そこから生成したPLCコードとロボットのプログラムもシミュレーションで正常に動作することが確認できました。",
+      "publishedAt": "2026-12-25T00:08:02.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "6cff5ed75d6e00de54b778534c6bdf21bba78223cda7b947b660a6fcbab5ab23",
+      "title": "自作の駄目コード、AIに「1から作らせる」べきか「引き継がせる」べきか",
+      "url": "https://developer.mamezou-tech.com/blogs/2026/12/25/takeover-vs-rewrite-with-ai-agent/",
+      "description": "これは豆蔵デベロッパーサイトアドベントカレンダー2026第25日目の記事です。\nはじめに\n#\n趣味で書いたまま放置しているコードはありませんか？\n私には、3年前の学生時代に作っていた強化学習用のプログラムがあります。当時は自由奔放にPythonを書いていて、神クラス・スパゲッティコード・密結合・低凝集の、お手本のような駄目コードでした。これを、AIの力＋新卒2年目の力（ほぼいらなかった）で書き直していきます。\nAIに直してもらうとして、頼み方は2つあります。\n作り直し: 既存のコードは渡さず、1から作ってもらう\n引き継ぎ: 既存のコードを渡し、問題を整理したうえで作り直してもらう\n今回は、過去に作った格闘ゲームを強化学習するAIのコードを上の2通りで直してもらい、どちらが楽で、どちらが良いものになるのか比べます。\n -->\n Information\n題材は、PC上で動く格闘ゲームをAIに操作させるための環境です。ゲームの名称と固有の情報は伏せます。掲載するコードは、名前を置き換え、一部を省略しています。\n題材\n#\n格闘ゲームとAIをつなぐ「環境」部分を作ります。\n強化学習\n#\n以下が強化学習の典型的な構成です。AIは環境に行動を送り、環境は報酬を返す。この繰り返しでAIは学習します[1]。\nflowchart LR\n    AI[\"強化学習のAI<br>行動を決める\"]\n    ENV[\"環境<br>(今回作る部分)\"]\n    GAME[\"格闘ゲーム<br>止まらずに進む\"]\n\n    AI -- \"1. 行動\" --> ENV\n    ENV -- \"4. 状態・報酬\" --> AI\n    ENV -- \"2. キー入力\" --> GAME\n    GAME -- \"3. 座標、ダメージなど\" --> ENV\n\n    style ENV fill:#C6F6CE,stroke:#2F855A,stroke-width:3px,color:#222\nAIは最初、どの行動が良いのかを知らず、でたらめに動きます。対戦を何度も繰り返し、報酬が増える行動を少しずつ選ぶようになることで、強くなっていきます。\n環境は、AIとゲームの間に立ってこのやり取りを仲介します。AIから行動を受け取ると、対応するキー入力をゲームのウィンドウに送ります。キー入力が反映されるのを待ってからゲームのメモリを読み、座標やダメージなどの値を取り出します。そして、KOの有無やダメージの増減から報酬を計算し、状態と一緒にAIへ返します。どちらかがKOされたら対戦を区切り、次の対戦を始められる状態に整えます。\n環境づくりの難しさ\n#\n今回扱うゲームには改造や外部からの操作のための基盤が用意されていません。状態の読み取りもキー入力も自前で作り込むため、次のような理由で、バグを生まずに書くには少し難しい題材のはずです。作り直しと引継ぎがそれぞれどれだけつまづくか観察しましょう。\n読み取った値の意味や更新のタイミングが、どこにも説明されていない\nゲームは止まってくれないので、「いつ読むか」「何フレーム待つか」で結果が変わる\n値がおかしくてもエラーは出ず、実際に動かすまで気づきにくい\n実験\n#\nどちらもClaudeにチャットで依頼しました。\n作り直しでは、最初に目標と実行環境を伝え、この指示から始めます。\n引き継ぎは、次の指示から始めます。\n\n作り直し\n引き継ぎ\n\n\n\n\nモデル\nClaude Opus 5.5\nClaude Opus 5.5\n\n\n既存のコード\n渡さない\nリポジトリごと渡す\n\n\n参考に渡したもの\n状態の読み取りの見本コード\nリポジトリ\n\n\n最初に作った文書\n要件定義\n現状のクラス図と修正方針\n\n\n\n\n3年前に作ったので、細かい実装はだいぶ忘れた状態で「作り直し」をします。また、「引き継ぎ」作業で得た知識を「作り直し」時に使わないよう、「作り直し」を先に実験します。\n状態の取得にはゲームの解析の結果が必要です。「作り直し」でこれは行わず事前知識を渡しています。\n結果\n#\n手間の比較\n#\n\n作り直し\n引き継ぎ\n\n\n\n\nAIの作業時間\n約15分\n約11分\n\n\n人が送ったメッセージ\n8回\n6回\n\n\n実機を動作させた時間\n約2時間\n約30秒\n\n\n\nいずれもひととおり動作するものが短時間で完成しました。\nクラス図\n#\n修正前\n「作り直し」完成後\n「引き継ぎ」完成後\nのクラス図を順に並べます。\n修正前\nclassDiagram\n    direction TB\n    class Env_param {\n        設定値\n        +per_reward_func()\n    }\n    class Env {\n        +get_game_Handles()\n        +reset()\n        +step(action)\n        +legal_actions()\n        +close()\n        +TrainingMode_reset()\n        +TrainingMode_enemy_activate()\n        +TrainingMode_enemy_deactivate()\n        -get_observation()\n        -calc_reward()\n        -get_delay()\n    }\n    class Env_dummy {\n        使われていない\n        +reset()\n        +step(action)\n    }\n    class Env_local {\n        AI側のリポジトリにある\n        +reset()\n    }\n    class ReadMemory {\n        +peek_collected_param()\n    }\n    class Controller {\n        +keyPress(value)\n        +TrainingMode_reset()\n        +TrainingMode_enemy_activate()\n        +TrainingMode_enemy_deactivate()\n    }\n    class KeyValue {\n        <<constants>>\n        キーの定数\n    }\n    class windbg {\n        <<module>>\n        Windows APIの呼び出し\n    }\n    class MemoryBasicInformation {\n        +is_readable()\n    }\n    class defines {\n        <<module>>\n        型の別名\n    }\n    class config {\n        <<module>>\n        読み取り位置の設定\n    }\n    class utils {\n        <<module>>\n        +get_motion_variable()\n        +get_motion_variable2()\n        +get_label()\n        +window_name_reset()\n    }\n    class label_csv {\n        <<data>>\n        動作のラベル\n    }\n\n    Env_param <|-- Env : 設定を継承\n    Env_param <|-- Env_dummy : 設定を継承\n    Env <|-- Env_local : 足りない処理を追加\n    Env *-- ReadMemory : 状態の読み取り\n    Env *-- Controller : キー入力\n    Env ..> windbg : ゲームの検索\n    Env ..> utils : 終了時に名前を戻す\n    Env_param ..> utils : 動作の対応表\n    Env ..> KeyValue : 行動をキーに変換\n    Controller ..> KeyValue\n    ReadMemory ..> windbg : 読み出し\n    ReadMemory ..> config\n    windbg ..> MemoryBasicInformation\n    windbg ..> defines\n    utils ..> label_csv\n    utils ..> windbg\n\n    style Env fill:#FED7D7,stroke:#C53030,stroke-width:3px,color:#222\n -->\n Claudeによる指摘\nEnvが何でもやっている: 対戦の進行、観測の組み立て、報酬の計算、行動からキーへの変換、メニュー操作、ゲームの検索と接続の6つを、1つのクラスで抱えています。どれを変えるにもEnvを直すことになり、ゲームを起動しないとテストもできません。\n設定値を継承で受け取っている: Envは「設定の一種」ではありません。値を使いたいだけなら、継承せずに引数で渡せば済みます。\n作っただけでは使えない: Envを作ったあとにget_game_Handles()を呼んで、初めてゲームにつながります。呼び出す順番を、使う側が覚えておかなければなりません。\n責務の境界があいまい: メニュー操作のTrainingMode_reset()が、EnvとControllerの両方にあります。さらに、初期配置に戻るまで待つ処理は、AI側でEnvを継承したEnv_localにあります。環境の動きを知るのに、2つのリポジトリを読む必要があります。\n部品の整理もできていない: utilsには、動作の対応表を作る処理と、ウィンドウの名前を元に戻す処理が同居しています。使われていないEnv_dummyも残ったままです。\n; ;\n「作り直し」完成後\n%%{init: {\"class\": {\"nodeSpacing\": 16, \"rankSpacing\": 36, \"padding\": 8}}}%%\nclassDiagram\n    direction TB\n    class FightEnv {\n        +reset()\n        +step(actions)\n        -_observe()\n        -_reward()\n    }\n    class Respawn {\n        +update()\n    }\n    class actions {\n        <<module>>\n        +keys_for()\n    }\n    class GameClient {\n        +read_state()\n        +set_keys()\n    }\n    class GameState {\n        <<dataclass>>\n        座標など\n    }\n    class win32 {\n        <<module>>\n        Windows API\n    }\n\n    FightEnv *-- Respawn : 復帰待ち\n    FightEnv ..> actions : キーに変換\n    FightEnv *-- GameClient : 接続\n    GameClient ..> GameState : 生成\n    GameClient ..> win32\n\n    style FightEnv fill:#C6F6CE,stroke:#2F855A,stroke-width:3px,color:#222\n\n\n「引き継ぎ」完成後\n%%{init: {\"class\": {\"nodeSpacing\": 16, \"rankSpacing\": 36, \"padding\": 8}}}%%\nclassDiagram\n    direction TB\n    class FightEnv {\n        +reset()\n        +step(action)\n    }\n    class FeatureBuilder {\n        観測の組み立て\n    }\n    class reward {\n        <<module>>\n        報酬の計算\n    }\n    class actions {\n        <<module>>\n        +keys_for()\n    }\n    class Game {\n        <<interface>>\n        +read_state()\n        +set_keys()\n    }\n    class GameClient {\n        このPCに接続\n        +key_down()\n        +key_up()\n    }\n    class RemoteGame {\n        別PCに接続\n    }\n    class GameState {\n        <<dataclass>>\n        座標など\n    }\n    class win32 {\n        <<module>>\n        Windows API\n    }\n    class utils {\n        <<module>>\n        動作の番号付け\n    }\n\n    FightEnv *-- Game : 接続\n    FightEnv ..> actions : キーに変換\n    FightEnv ..> reward : 報酬\n    FightEnv *-- FeatureBuilder : 観測\n    Game <|.. RemoteGame\n    Game <|.. GameClient\n    GameClient ..> GameState : 生成\n    GameClient ..> win32\n    FeatureBuilder ..> utils\n\n    style FightEnv fill:#C6F6CE,stroke:#2F855A,stroke-width:3px,color:#222\n\n\n「作り直し」と「引き継ぎ」でほぼ同じ構成となりました。\n違いとしては、「引き継ぎ」側が、\n元の仕様を守るためのBuilderクラスを作っている\n「作り直し」側で作り忘れてた、RemoteGame機能（別PCで動くゲームとの接続機能）がついている\n考察\n#\n「作り直し」の結果から\n#\n過去に縛られず、仕様から見直せた\n\n設計が必要最小限にまとまった\n元の実装に無かった、1Pと2Pの同時操作の機能を加えられた\n渡さなかったものは作られない\n\n元の実装にはあった、別PCで動くゲームとの接続機能を作っていなかった\n1KOに対して2回死亡判定をしてしまうバグの修正のために、実機テストに2時間かかりました。予見は難しいので作り直しの欠点といえます。とはいえ雑な指示でほぼ完成に近いものが出てきてしまいました（「都度修正が必要になる」みたいな考察を入れたかったのですが）。\n「引き継ぎ」の結果から\n#\n過去の仕様を守った\n\n元の仕様を守るためにBuilderクラスが加わった\n「作り直し」時にひっかかったバグを元の実装はうまいこと回避していて、それを引き継いだ\nバグも引き継いだ\n今回、環境内部の構造や型を守る必要はあまり無いので、元の仕様の維持のためにクラスが増えたのは少し無駄ですね。\n実機で動作させた時間は、作り直しの約2時間に対し、引き継ぎは約30秒でした。動いていた仕組みをそのまま使えるのは引き継ぎの強みです。\n一方で、よく見てみると引き継ぎ側に不具合が見つかりました。キャラクターの動作の種類に番号を振る処理です。\nconverter = list(set(motion_variable.values()))\nmotion_variable = {k: converter.index(v) for k, v in motion_variable.items()}\n\n\n  \n\nPythonのsetの並び順は決まっておらず、プロセスを起動するたびに変わりえます[2]。これではキャラクターの動作のデータは無意味となります。エラーは出ず、ただ弱くなるだけなので、気づきにくい不具合です。\n全体の結果から\n#\n作り直しが向く場合\n引き継ぎが向く場合\n\n\n\n\n利用者が自分だけで、互換性が要らない\n利用しているコードやデータがほかにある\n\n\n必要な知識を箇条書きで渡せる\n仕様が文書になく、コードだけが頼り\n\n\n仕様から見直したい\n細かい機能を落としたくない\n\n\n\n作り直しでは要件の漏れを、引き継ぎでは残ったバグを自分で探すことになります。\nまとめ\n#\n本事例（1000行程度）は、作り直しでよかったです。\nただ、作り直し側にも過去のゲーム解析の成果を渡しているので、古いプロジェクトが無駄だったわけではないです。作り直しも引き継ぎも、現在/過去の自分が要件をまじめに考えていたかが重要だと思いました。\n本来はゲーム部分も環境のうちですが、説明の関係で分離させてます。 ↩︎\n文字列のハッシュ値は、既定でプロセスごとにランダム化されます。環境変数PYTHONHASHSEEDで固定できます。 ↩︎",
+      "publishedAt": "2026-12-25T00:00:00.000Z",
+      "feedName": "豆蔵デベロッパーサイト"
+    },
+    {
+      "id": "4298ab3c459c14e8a68ae55d62d5cd409fca12f2a8dec295c97d94b3abf9b543",
+      "title": "Strands Box の紹介: Dogwood を活用した AI エージェント向けサンドボックス",
+      "url": "https://aws.amazon.com/jp/blogs/news/introducing-strands-box-ai-agent-sandboxes-powered-by-dogwood/",
+      "description": "AI エージェントの自律性を活かしながら、危険なコマンドの実行や認証情報への意図しないアクセスをどう防ぐか。本記事では、AWS がデベロッパープレビューとしてリリースしたオープンソースのサンドボックス Strands Box を紹介します。OS レベルの分離と Dogwood で記述するきめ細かなポリシーを組み合わせ、過去のアクションも考慮してエージェントを制御する仕組みを、Slack への投稿回数を制限する例や設定方法とともに解説します。",
+      "publishedAt": "2026-12-24T23:09:19.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "09222652adac93cd83bb212a232c7f0ba5935b0207ca646304f0334f1443e42f",
+      "title": "Dogwood Local Engine の紹介: 時系列条件に基づくエージェントアクションのガバナンス",
+      "url": "https://aws.amazon.com/jp/blogs/news/introducing-the-dogwood-local-engine-temporal-governance-for-agent-actions/",
+      "description": "Dogwood Local Engine は、AI エージェントのツール呼び出しを、過去のアクションの結果や順序、タイミングといった時系列条件に基づいて許可または拒否するオープンソースのエンジンです。本記事では、「直近 15 分以内にテストが成功し、それ以降に失敗したテスト実行がない場合に限り git push を許可する」といったポリシーの例を使って、ハーネスとの統合、並行リクエストのクラッシュセーフな評価、動的なポリシー更新の仕組みを解説します。評価時間を抑えるスキーマとポリシーの設計のポイントも紹介します。",
+      "publishedAt": "2026-12-24T23:08:05.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "f74508f303eceb9c1244f84b29c20be076660eef09bdc621dca29532f0541e18",
+      "title": "Dogwood の紹介: AI エージェントの実行時検証",
+      "url": "https://aws.amazon.com/jp/blogs/news/introducing-dogwood-runtime-verification-for-ai-agents/",
+      "description": "AWS は、AI エージェントとそのツール向けに設計されたオープンソースのガバナンス言語 Dogwood をリリースしました。Dogwood は既存の Cedar ポリシーと互換性があります。過去のイベント履歴を参照する時系列条件によって、ツール呼び出しの順序、事前承認、レート制限などのルールを表現し、エージェントの動作を実行時に検証できます。本記事では、株式取引エージェントの例を通じて時系列ポリシーの記述方法を示し、基盤となる時相論理、AgentCore Policy でのサポート、今後の展望を紹介します。",
+      "publishedAt": "2026-12-24T23:04:03.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "b0193af87f9dd2c36b186691bd52f63262f3deb854f5e2509f910a3bea3a4b57",
+      "title": "未曾有の変化に直面したセキュリティ界──戦いの最前線を張る6人のリーダーに、2027年の抱負を聞く",
+      "url": "https://enterprisezine.jp/article/detail/25484",
+      "description": "2026年、セキュリティの世界はかつてない変化と試練に直面しました。4月にClaude Mythosが登場したかと思えば、7月には自律的に脆弱性を発見し、マシンスピードでサイバー攻撃を完遂できてしまうARTEXが出現。攻撃のハードルも大幅に下がり、AIを悪用した攻撃や不正が、あらゆる規模・業種の組織を標的として大規模に展開されています。そして、9月頃から同時多発的に観測された情報漏洩、ランサムウェア攻撃ラッシュ、さらには10月のPHP脆弱性の発見など、世界中の人々に衝撃をもたらし、緊急対応を強いることになった出来事も印象的でした。日本でも、名だたる企業や重要インフラ、さらには政府機関までもが被害に遭っています。そんな激動の2026年を、今年は6人のセキュリティリーダーに振り返っていただきました。また、こうした脅威と本格的に対峙していくことになる2027年の展望についても伺っています。",
+      "publishedAt": "2026-12-24T23:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "06ebc15310eb2acd32b237ed7edb9f4eb6818e1f267bc670851fdd840e6d031a",
+      "title": "CISOに技術リスク管理を任せるべきではない理由",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/25/news008.html",
+      "description": "CISOはサイバーセキュリティにとどまらず、幅広い技術リスクの管理まで求められるようになっている。だが、技術リスクとサイバーセキュリティリスクは本来異なるものであり、責任をCISOに集中させるとかえって組織のリスク管理を弱体化させかねない。CISOが本来の役割を果たすために、組織は責任範囲をどう見直すべきなのだろうか。",
+      "publishedAt": "2026-12-24T20:00:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "a1306ba314f0296ef3e4876da11a6db6572eb6665b8c6dce9173aed7d2104b16",
+      "title": "セキュリティ投資を重ねても被害は止まらず、日本企業は何を見落としているのか？　シスコ幹部に聞いた",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/25/news032.html",
+      "description": "生成AIの悪用でサイバー攻撃の裾野が広がり、これまで標的になりにくかった企業にも危機が迫る。脆弱性を修正したくても業務を止められず、関連会社や委託先まで守り切れない。シスコシステムズの幹部は、日本企業からの問い合わせが急増していると明かす。AI時代に企業が見落としている防御の盲点とは何か。",
+      "publishedAt": "2026-12-24T20:00:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "ca8f2662c339553bf30d82d1649dd0752e1ce53b9d417117bee3df7dc802f3c0",
+      "title": "脆弱性診断の画面を「真っ赤」にしたくない　日本企業を蝕む「見たくないリスク」",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/25/news041.html",
+      "description": "「脆弱性診断で画面が大量の警告で埋め尽くされる。全てを修正できないなら、いっそ見ない方がいい」。そんな判断が企業のセキュリティを危うくしている。Tenable幹部が日本企業の根本的な課題に踏み込んで警鐘を鳴らした。",
+      "publishedAt": "2026-12-24T20:00:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "8fbcdcf2196b63ab3aeff6959514cb6f2d6c16213a0ff2949009bb6cb93ab369",
+      "title": "Museでおうちのセキュリティを強化しよう｜アイマスP",
+      "url": "https://note.com/freeturn/n/n4107e5f1ace0",
+      "description": "みなさん、Museは使っていますか？ 私も最近ハマっちゃって、今はパソコンを動かしてもらって、セキュリティの向上を色々やってます！ 以下これまでの作業です。 12/20 - 改善案まとめを作成し、セキュリティ優先項目を実施（不要機能・古いサービスの無効化、共有のゲスト書き込み停止、監視プロトコルの既定値変更、フ...",
+      "publishedAt": "2026-12-24T15:42:41.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "100e83e2eee28b5fadb5d6011300e1c47515f81d3df8a0d1c5879e280dfba97e",
+      "title": "[レポート] Best of AWS re:Invent - Amazon Neptune と AWS Context のオントロジーで説明可能なエージェントを作る #AWSreInvent",
+      "url": "https://dev.classmethod.jp/articles/20261219-aws-reinvent-2026-dat449/",
+      "description": "AWS ContextとAmazon Neptuneのオントロジーで、AIエージェントの正確性・一貫性・説明可能性を高める方法を、AWS re:Invent 2026のセッションから解説します。曖昧なルールの正答率が文書で渡す場合より最大25ポイント上がった検証結果、COAとの使い分け、BMWと三菱UFJの事例も紹介します。",
+      "publishedAt": "2026-12-24T14:57:29.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "f592460b74461b2f360447a93efcf8bcded0cd26192e8372a830ea28d2639f39",
+      "title": "クリスマスなので猫動画を量産する仕組みを SageMaker AI で作って YouTuber になってみた",
+      "url": "https://dev.classmethod.jp/articles/shoma-christmas-mass-produce-cat-videos-sagemaker-ai-become-youtuber/",
+      "description": "AIを駆使して猫の動画を自動生成し、YouTuberになるための仕組みをAWS上に構築してみました。SageMaker AIのGPUで複数の生成AIモデルを組み合わせ、台本から撮影・編集まで、ほぼ全自動で60秒のショート動画を作れるようにしています。",
+      "publishedAt": "2026-12-24T14:10:20.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "72cb6b1ff263c265617ded1362e3a305d372a4aa5840d135f968ca0ebaac6318",
+      "title": "GitHub Copilot Evals 入門：自作の Agent Skills を VS Code でテストする",
+      "url": "https://qiita.com/shahin0809/items/662f4ddafac261257a78?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\nこんにちは！一人アドカレ24日目のロホマン シャヒンです！\nこの記事は、次の Advent Calendar 2026 の 24 日目です。\n\nVS Code × GitHub Copilot × GitHub の DevOps Tips・最新アップデート検証 ...",
+      "publishedAt": "2026-12-24T13:51:01.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "6ffa2625e5e117a4aeddced12b7ab30d86afc59f1e19b108c71e8ae3ab03b736",
+      "title": "[レポート] Amazon Leo で考える回線が途切れるエッジのためのレジリエンスパターン #ARC322 #AmazonLeo #AWSreInvent",
+      "url": "https://dev.classmethod.jp/articles/amazon-leo-disconnected-edge-resilience-patterns-arc322-awsreinvent-medium/",
+      "description": "re:Invent 2026 の ARC322 のレポートです。Amazon Leo の衛星回線で、Leo が自動で対処することと利用者が設計で決めることを、拠点の冗長化や AWS との接続、事例とあわせて紹介します。",
+      "publishedAt": "2026-12-24T09:50:20.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "526da2778fbf8474ec5359278bb4fd977f416123d64adbe06b210c63ba688229",
+      "title": "E2Eテストを書いて見えた、トレードオフとエンジニアリングのこと",
+      "url": "https://tech.uzabase.com/entry/2026/12/24/175508",
+      "description": "はじめに イベント基盤のE2Eテストを用意していた E2Eで何を検証するか テストピラミッドと、取捨選択 実装で出てきた課題と、何を取って何を捨てたか 課題1：視聴ログの定期送信は、60秒待たないと確かめられない 課題2：次回イベントの申込みは、メールがいつ届くか分からない 課題3：視聴ルームのテストは、書けば書く程、申込みが増えてしまう 試した解決策：どうにかしてCookie共有の仕組みを用意する 最終的に取った案：テストをなるべく束ねる テストの外から考える：仕様の側を変えるという選択肢 おわりに はじめに この記事はNewsPicks Advent Calendar 2026の24日目の…",
+      "publishedAt": "2026-12-24T08:55:08.000Z",
+      "feedName": "Uzabase for Engineers"
+    },
+    {
+      "id": "f8cc97c80ec5c4419a827bde8eec4ba291cfb02d34c7c1caf1626cb03936f718",
+      "title": "既存の Azure アカウントを別の組織のサブスクリプションに紐付ける手順",
+      "url": "https://dev.classmethod.jp/articles/azure-subscription-guest-access/",
+      "description": "すでに Azure のアカウントを持っている人を別の組織に招待し、サブスクリプションを使えるようにする手順を画像でまとめました。Microsoft Entra ID での外部ユーザーの招待と承諾、共同作成者ロールの割り当て、招待された人の画面での表示確認までを、順を追って説明します。",
+      "publishedAt": "2026-12-24T07:42:18.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "c95346f2911b725405ef0ddfb612bea4ad55f7772bcd8d7e9124836e0c3e1799",
+      "title": "Azure Blob Storageで誤って削除したファイルを論理削除機能で復元する",
+      "url": "https://dev.classmethod.jp/articles/azure-blob-soft-delete/",
+      "description": "Azure Blobの論理削除を有効にしてから、同じBlobを削除し、通常一覧と削除済み一覧の違いを確かめました。バージョン管理なしの構成でundeleteを実行し、元の内容と一致するまでを紹介します。ポータルでは保持設定を確認しています。",
+      "publishedAt": "2026-12-24T07:01:51.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "8a9d006719c654fd075903634d3e8b912d5072f9d51fd750b42d44129e333afd",
+      "title": "Azure Blob Storageで古い編集による上書きをETagで防ぐ",
+      "url": "https://dev.classmethod.jp/articles/azure-blob-etag-if-match/",
+      "description": "Azure Blob Storageの同じファイルを2人が編集すると、後の保存で先に保存した変更が消えることがあります。Azure CLIでETagを条件に保存し、古いETagを指定したREST APIの応答がHTTP 412になり、先の変更が残ることを確かめました。",
+      "publishedAt": "2026-12-24T06:54:57.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "726adc58a0a60154db9908bf6ce0d141d976044ecabcb1f50f265ac373dd19c2",
+      "title": "AI駆動開発でエンジニアは仕様・実装・テストを垂直統合する：品質とスピードを両立させる開発体制",
+      "url": "https://zenn.dev/sompojapan_dx/articles/c09a4b996cc856",
+      "description": "こんにちは、SOMPO Digital Labの穴原です。SOMPOグループ内の損保ジャパンでは変革プロジェクト（SJ-R）を進めています。私はその中核的な取り組みである保険金サービス部門の変革で大規模開発の仕様策定とQAを担当しています。 私たちのチームでは実装するエンジニアのほとんどが仕様書も書いています。テストケースを作るエンジニアも増えてきました。この記事ではそうなるまでの経緯と変わったこと、そのうえで明らかになった課題を書きます。 先に要点だけ知りたい方へ。 エンジニアが仕様・実装・テストを通して担当すると特定の人に頼らずに開発をスケールできる 仕様書どうしの不整合をAIが指摘...",
+      "publishedAt": "2026-12-24T00:00:07.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "a3ede01bf6f5bd8d7eeb13546aaa4c195a5b2492cec1cfa0b33688464ad4bd7c",
+      "title": "[OracleDB セキュリティ対策] 毎月30分のDB停止で買える社会的信頼",
+      "url": "https://qiita.com/nisshii0/items/2808566083365fc78a0d?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "「パッチは戻せる。漏れたものは戻せない。」\n\nOCI BaseDB 月次パッチの実測値から考えるパッチ運用\n\n結論を先に書くと、「30分/月の計画停止」は、ケチって起きる事象の対応に比べれば圧倒的に安い、というのが本記事の主張です。\n言い換えれば、月30分のDB停止で買...",
+      "publishedAt": "2026-12-23T23:54:31.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "7e3739f30e0071d0f6aba6d589f3518ad9fea5685b2d6522900a14b2f3004abf",
+      "title": " 【2026年版】もう迷わない！最新動向を踏まえたAWSネットワーク基本接続パターンバイブル",
+      "url": "https://qiita.com/k2-irie/items/fced893ab24f75bc3fd3?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\n私は現在AWS上の金融系WEBシステムのインフラ維持管理を担当しています。\nネットワークは全ての業務処理の前提となる重要なインフラ基盤です。しかし普段の業務ではネットワーク構成を大きく変える案件は少なく、最近のネットワーク技術動向のキャッチアップは優先度が下がり...",
+      "publishedAt": "2026-12-23T22:14:44.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "a3938906990b3f917aba343ee8e4b0ddcf1c60b45561b2bc325f51f70788cf6f",
+      "title": "Claude Codeに設計書を渡すだけでは足りなかった 〜実装・レビュー・テストで気づいたAIへの伝え方〜",
+      "url": "https://qiita.com/hotaru_sinrei/items/aac8be1421a1a7bbfdf8?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\nシステムアイ Advent Calendar 2026 に参加しています。\n「この処理、もうあるんだけどな……」\nClaude Code に実装をお願いしたときのことです。設計書どおりに動くものの、コードを読んでみると、既存の共通メソッドとそっくりなメソッドがも...",
+      "publishedAt": "2026-12-23T22:07:50.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "89b249a057c2302408c5bee4e8011f1374f196b98d288cad9c4feab70f6bf1cc",
+      "title": "Kubestronautへの道のり～5つの資格で広がったKubernetesの視野",
+      "url": "https://qiita.com/dsol_rin/items/58e7d21a5edee33bc8ee?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "この記事は NTTドコモソリューションズ Advent Calendar 2026 の 24 日目の記事です。\n\nはじめに\nNTTドコモソリューションズのリンです。\n普段は、Kubernetesやコンテナを中心に社内で技術支援・ナレッジ蓄積を行っています。\nこの記事では、私...",
+      "publishedAt": "2026-12-23T22:04:44.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "ea84386296449e52c8d4019dd0fedb8b1a99b0176cc74bf66b202ae421c5861c",
+      "title": "Spannerを初めて使って分かった、普通のRDBとは違う癖をまとめてみた",
+      "url": "https://qiita.com/k-nakatani/items/806293d454190e72ee92?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "Cloud SpannerはSQLで操作できるので、最初は普通のRDBと同じ感覚で書き始めていました。ところが開発を進めると、INSERTがなぜかエラーになったり、関係のないCIのテストが急に落ちたりと、「Spannerだとそうなるのか」という場面に何度も出会いました。\nこ...",
+      "publishedAt": "2026-12-23T06:11:58.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "0bfc86f6456211a3a0b04461df3f2144468433ae721e8ea5892111dfccbe12ba",
+      "title": "Spannerのトランザクションの中と外に何を書くべきか、自動の再実行から考える",
+      "url": "https://qiita.com/k-nakatani/items/94abc7a6207942e75a2f?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "Cloud Spannerを使ったバックエンドで、同じ処理が同時に2つ走らないように、期限付きのロックを実装したことがありました。テーブルにロックの期限の列を用意して、「期限が空か、過ぎていればロックを取れる」というシンプルなものです。\nテストも通っていたのですが、レビュー...",
+      "publishedAt": "2026-12-23T04:48:08.000Z",
+      "feedName": "Qiita"
     }
   ]
 }
