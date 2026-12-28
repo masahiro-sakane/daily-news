@@ -1,54 +1,6 @@
 {
   "articles": [
     {
-      "id": "98a817c1aed65a89666e11ea8f7b55626e3555b583dffe4b5cecd4e438d0d863",
-      "title": "Kagelin v1.54.0: a keyboard-first focus timer and pickers that survive midnight",
-      "url": "https://dev.to/oneakira/kagelin-v1540-a-keyboard-first-focus-timer-and-pickers-that-survive-midnight-4gj5",
-      "description": "Kagelin is a local-first task, habit and calendar app built on Next.js 16 with Supabase for sync. v1.54.0 removes friction from three common actions: starting a focus session, picking a date, and editing offline. Most of the work is only visible when it is missing.\nThree changes are worth a closer look.\nThe focus screen used to have one large play button and a lot of empty space. It now has a full shortcut set, handled by one window-level listener:\nif (e.code === \"Space\" || e.key === \" \") {\n  e.preventDefault();\n  if (state.isRunning) pause();\n  else start();\n  return;\n}\n\nif (e.key.toLowerCase() === \"s\" && !e.shiftKey) {\n  e.preventDefault();\n  skip();\n  return;\n}\n\nif (e.key.toLowerCase() === \"r\" && e.shiftKey && isSessionActive) {\n  e.preventDefault();\n  setStopConfirmOpen(true);\n  return;\n}\n\nif (e.key === \",\" && !e.shiftKey) {\n  e.preventDefault();\n  setSettingsOpen(true);\n}\n\nThe handler bails out when focus is inside an input, textarea, select, or contenteditable, and when a dialog or popover is open. Space also yields to a focused button so it does not double-fire. The rest is conventional: s skips, Shift+R opens a stop confirmation, , opens settings, Esc leaves focus mode.\n\nThe bigger bug was how the timer calculated its total duration. Progress was computed from the current settings:\nconst totalSeconds = {\n  focus: settings.focusDuration,\n  shortBreak: settings.shortBreakDuration,\n  longBreak: settings.longBreakDuration,\n}[state.mode] * 60;\n\nThat works until someone changes the focus duration while a session is paused. The finish line moves, the progress bar jumps, and a paused session can look like it has more time left than it started with. The store now stamps the session length when the session starts:\nsessionDurationSeconds:\n  s.state.sessionDurationSeconds ??\n  getDurationForMode(s.state.mode, s.settings),\n\nand every consumer reads that stamp:\nconst totalSeconds =\n  state.sessionDurationSeconds ?? getDurationForMode(state.mode, settings);\n\nconst isPausedMidSession =\n  !state.isRunning &&\n  (state.sessionDurationSeconds != null ||\n    state.remainingSeconds < totalSeconds);\n\nSettings changes now only adjust the displayed duration when the timer is genuinely idle. A paused mid-session timer keeps its original length, shows a PAUSED badge, and gets a muted progress fill instead of the brand colour.\nThe countdown also moved into the tab title. Running sessions show the remaining time and mode; paused sessions get a prefix:\nif (isPausedMidSession) {\n  document.title = `Paused (${formatMmSs(state.remainingSeconds)}) · Kagelin`;\n}\n\nThe tab title makes the timer usable from another tab. Accessibility was the bigger gap: the old screen had no live region, so a screen reader user could not tell when a session started or when five minutes remained. There is now a polite live region that announces start, pause, five minutes left, one minute left, and completion. It deliberately does not announce every tick.\n\nThe old picker disabled the Time tab until a date was selected. That is backwards for the common case: you know you want 3pm, and the date is the easy part. The Time tab is now always available, and opening it without a date defaults to noon today:\nif (nextStep === \"time\" && !tempDate) {\n  const todayNoon = new Date();\n  todayNoon.setHours(12, 0, 0, 0);\n  setTempDate(todayNoon);\n}\n\nThe date step also gained four presets in a 2x2 grid, each with the weekday or time printed on the button: Today, Tomorrow, Next Week, Evening. The hint is generated, not hard-coded, so it stays correct as the week rolls over:\n{ label: \"Today\", hint: format(new Date(), \"EEE\"), onClick: ... },\n{ label: \"Tomorrow\", hint: format(addDays(new Date(), 1), \"EEE\"), onClick: ... },\n{ label: \"Next Week\", hint: format(addDays(new Date(), 7), \"EEE\"), onClick: ... },\n{ label: \"Evening\", hint: \"6pm\", onClick: ... },\n\n\nOn phones, the calendar event editor now uses a responsive dialog instead of a popover. The same DateTimeWizard component renders in both, but the mobile path gets a bottom sheet with a real title for assistive tech. A popover anchored to a field near the bottom of a phone viewport fights the virtual keyboard. The sheet does not.\n\nTwo smaller correctness fixes came with it. Changing an event's start date now preserves its duration instead of resetting the end to an hour later. And an end date before the start is clamped at submit time, so a bad range cannot be saved:\nconst clampedEndDate =\n  safeEndDate.getTime() < safeStartDate.getTime()\n    ? getDefaultEndDate(safeStartDate)\n    : safeEndDate;\n\nThe time picker itself was rebuilt around accessible spinbuttons. Arrow keys increment and decrement hours and minutes, typing a digit moves focus between fields, and AM/PM is a real focus target. The old control was two styled boxes that looked like inputs but were not.\nThe offline queue was the least visible change and the one most likely to lose data. Mutations were persisted and replayed as a loose pool. A create and an edit of the same row could run in either order, so the edit could hit a row that did not exist yet, or the create could overwrite the edit.\nTanStack Query already has the primitive for this: mutation scopes. Each mutation now declares a scope, and replays within a scope are serialized:\nclient.setMutationDefaults([\"createTask\"], {\n  mutationFn: taskMutations.create,\n  scope: { id: \"tasks\" },\n});\n\nThe same is done for habits and calendar events. Creates also stamp a stable client ID at the moment the user acts, not when the network returns:\nconst tempId = input._clientId || crypto.randomUUID();\ninput._clientId = tempId;\n\nThat ID is reused as the row ID, so a retried create is idempotent. Without it, a create that succeeded on the server but failed on the response would be retried and produce a duplicate.\nThe second bug was dates. Habit start dates used to be filled in inside the mutation function:\nstart_date: input.start_date || new Date().toISOString().split(\"T\")[0]\n\nTwo problems. toISOString() is UTC, so a local evening in a negative-offset timezone can already be tomorrow in UTC. And the value was computed at replay time, so a habit created at 23:55 and replayed at 00:05 got the wrong day even in UTC. The date is now captured when the mutation is enqueued, using the local calendar:\nconst today = format(new Date(), \"yyyy-MM-dd\");\ninput.start_date = input.start_date ?? today;\n\nTasks, habits, habit entries and calendar events all have regression tests that create and edit offline, cross midnight, reconnect, and assert the original local date survived. The tests matter as much as the fix. The next person to touch the queue will otherwise reintroduce the bug.\nVim selection used to be a border that vanished against some surfaces. It is now an inset ring plus a lighter row background, applied consistently to list rows and board cards.\n\nThere is a branded 404 page instead of the framework default (but needs more work), and production responses now send Strict-Transport-Security: max-age=63072000; includeSubDomains. Telemetry consent and any queued events are cleared on sign-out and account switch, so a shared device does not inherit the previous person's choice.\n\nThe focus shortcuts are the part I most want stress-tested: Space while a button is focused, s inside an input, Esc with a dialog open, a paused session across a reload. The offline queue is the other: create something offline, edit it, cross midnight, reconnect. If the order or the date is wrong, I want the reproduction.\nApp: app.kagelin.app (guest mode works, no account needed)\nSource: Achyuth072/kagelin\n\nFull changelog: Settings, then What's new",
-      "publishedAt": "2026-11-27T06:48:24.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "4a27896f1e25f7aee5950a366b08cc3553f5a8d8d685abd44513b06fcfff35fd",
-      "title": "How to analyze any Substack newsletter's archive with Python (likes, comments, posting rhythm)",
-      "url": "https://dev.to/sumitrmardy/how-to-analyze-any-substack-newsletters-archive-with-python-likes-comments-posting-rhythm-57p4",
-      "description": "Want to know which posts made a newsletter grow? Every Substack has a public archive, and each post carries its like count, comment count, restacks and word count. Put them in a table and a newsletter's whole history becomes something you can sort.\nThis walkthrough pulls a full archive into Python. Then it answers three questions you can't easily answer by scrolling:\nWhich posts got the most likes and comments?\nHow often does the writer publish, and did the rhythm change?\nDo long posts beat short ones?\nDisclosure: I built the scraper used below (Substack Scraper on Apify). It costs $0.50 per 1,000 posts, and Apify's free plan includes $5 of credit a month, so everything in this post runs for free. The analysis part works the same on any CSV with these columns.\nOne row per post, always the same keys:\n\n\n\nfield\nexample\n\n\n\n\ntitle\n\"Varieties Of Discourseposting\"\n\n\npostDate\n2026-11-18T...\n\n\nlikes\n220\n\n\ncomments\n152\n\n\nrestacks\n9\n\n\nwordCount\n1552\n\n\nisPaid\nfalse\n\n\ncontentText\nfull text, when includeContent is on\n\n\n\nIt works with name.substack.com and with custom domains (for example https://www.lennysnewsletter.com). No login is needed: it reads the same public pages a visitor sees, and paid posts return only their free preview.\npip install apify-client pandas\nexport APIFY_TOKEN=...   # Apify Console > Settings > API & Integrations\n\nimport os\nimport pandas as pd\nfrom apify_client import ApifyClient\n\nclient = ApifyClient(os.environ[\"APIFY_TOKEN\"])\nrun = client.actor(\"sumitr_mardy/substack-scraper\").call(run_input={\n    \"newsletters\": [\"astralcodexten\"],\n    \"maxPostsPerNewsletter\": 500,\n    \"includeContent\": False,      # metadata only: faster, and enough for this analysis\n})\ndf = pd.DataFrame(client.dataset(run[\"defaultDatasetId\"]).iterate_items())\ndf = df[df[\"status\"] == \"ok\"]   # a newsletter that fails returns one free row with another status\ndf[\"postDate\"] = pd.to_datetime(df[\"postDate\"])\nprint(len(df), \"posts\")\n\nTo skip code entirely, open the actor page, paste the newsletter URL and press Start. Then download the results as CSV or Excel and continue from pd.read_csv.\nLikes reward agreement. Comments reward controversy. Rank on both:\ndf[\"engagement\"] = df[\"likes\"] + 2 * df[\"comments\"] + 3 * df[\"restacks\"]\ntop = df.sort_values(\"engagement\", ascending=False)\nprint(top[[\"postDate\", \"title\", \"likes\", \"comments\", \"restacks\"]].head(10).to_string(index=False))\n\nThe weights are a judgement call. A restack puts the post in front of someone else's audience, so it counts for more than a like. Try weights of your own.\nFilter out the recurring threads (Open Thread, Links For, and so on) before ranking. They collect comments every week and push the essays down the list:\nessays = df[~df[\"title\"].str.contains(r\"Open Thread|Links For|Highlights From\", regex=True)]\n\nper_month = df.set_index(\"postDate\").resample(\"MS\").size()\nprint(per_month.tail(18))\n\nA jump or a drop here usually lines up with something the writer announced, such as a paid tier, a book or a break. Lay the dates over the engagement column to see whether the audience followed.\ndf[\"length_bucket\"] = pd.cut(df[\"wordCount\"], [0, 500, 1500, 3000, 6000, 100000],\n                             labels=[\"<500\", \"500-1.5k\", \"1.5k-3k\", \"3k-6k\", \"6k+\"])\nprint(df.groupby(\"length_bucket\", observed=True)[[\"likes\", \"comments\"]].median())\n\nUse the median, not the mean. One viral post can drag a whole bucket's mean up.\nPass several newsletters in one run. The output carries a newsletter field, so a groupby compares them side by side:\nrun = client.actor(\"sumitr_mardy/substack-scraper\").call(run_input={\n    \"newsletters\": [\"https://www.lennysnewsletter.com\", \"astralcodexten\", \"noahpinion\"],\n    \"maxPostsPerNewsletter\": 100,\n    \"sort\": \"top\",\n})\n\nWith sort: \"top\" you get each newsletter's most-liked posts first, which is the fastest way to see what has worked in a niche before you write in it.\nSet includeContent: true and each row also gets contentText (clean text) and contentHtml. That is enough to:\nsummarise a competitor's best 20 posts\npull out recurring topics\nbuild a small retrieval index over a newsletter you read\nPaid posts only include their free preview.\nActor: https://apify.com/sumitr_mardy/substack-scraper\n\nExamples repo (Python, Node.js, cURL): https://github.com/sumitrmardy/substack-scraper-api\n\n\n\nIf you try this on a newsletter and the numbers surprise you, I'd like to hear which one.",
-      "publishedAt": "2026-11-27T06:47:41.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "7f3f575b82982312ace4054e2c3a1734c7ce0b9c40e0d9c84bb9ac172ea3e8ae",
-      "title": "I planted 15 bad pull requests to test my AI code reviewer. Here is what broke.",
-      "url": "https://dev.to/sweety717/i-planted-15-bad-pull-requests-to-test-my-ai-code-reviewer-here-is-what-broke-4m98",
-      "description": "An AI code reviewer told me \"Merge After Fixes.\"\nMy tests said the PR was broken.\nThat gap is why I built CodeGuard AI, a self-hosted pull-request reviewer for Java and Spring Boot. The idea is simple: an AI opinion is not evidence.\nEvery finding is labeled: verified by rule, rule-based heuristic, AI finding with the code located, or AI inference.\nAn unverified AI claim cannot score above 60/100, however confident the model sounds.\nThe merge verdict comes from a policy you configure, not from the model.\nWith sandbox validation on, it runs the project's tests in Docker on the PR head and the base branch, so a failure is labeled \"new in this PR\" or \"already there.\"\nThis post is not a sales pitch. It is about what happened when I stopped adding features and tried to break it.\nI wrote 15 pull requests against a small Java project: SQL injection, command injection, path traversal, SSRF, XXE, a broken build, fake tests, and a few pieces of safe code that must not be flagged (a prepared statement, a path guard, a hardened XML parser). Then I ran every one through the real app, with a real AI provider and real Docker.\nIt found more problems in my own work than months of reading my own code. Here are five.\nThe policy said Do Not Merge. The AI's summary, written before the policy ran, still said \"Safe to Merge.\" Both were technically correct. Together they were useless.\nThe fix was a small reconciler: when the final recommendation is stricter than the AI's, the summary gets a line saying so and why.\nCodeGuard decision: Do Not Merge. 5 finding(s) meet the blocking policy\n(severity >= High, confidence >= 80, VERIFIED, category in [Security, Bug, Team Rule]).\nThe AI's own summary, written before the policy check and not a verdict: ...\n\nLesson: when a model and a rule engine both speak, the user needs to know who has the last word.\nOne rule flags tests that assert a value the test itself stubbed:\nPriceService prices = mock(PriceService.class);\nwhen(prices.total(10.0, 2)).thenReturn(20.0);\nassertEquals(20.0, prices.total(10.0, 2)); // can never fail\n\nThe analyzer first collects fields and locals that are mocks. To avoid counting a mock that is later reassigned to a real object, it used a \"shadow\" pattern roughly like this:\n\"\\\\s*=\\\\s*(?!(?:Mockito\\\\.)?mock\\\\s*\\\\()\"   // assigned to something that is not a mock\n\nLook at = mock(. The greedy \\s* can backtrack and give back the space, so the lookahead then sees mock( (with a leading space), which is not mock(, and the negative lookahead passes. The mock was classed as shadowed and dropped. The tautology went unflagged.\nThe fix is one character:\n\"\\\\s*=\\\\s*+(?!(?:Mockito\\\\.)?mock\\\\s*\\\\()\"  // possessive: no backtracking\n\nI only found this because I had planted that exact test and it did not fire. A happy-path demo would never have shown it.\nMost of a four-minute review was the sandbox downloading dependencies, because each review starts a fresh docker run --rm. I added an opt-in named volume:\ncodeguard.validation.dependency-cache-volume=codeguard-deps\n\nwhich becomes -v codeguard-deps-maven:/root/.m2 for maven: images (and the Gradle equivalent). Typical review time dropped to roughly one to two minutes.\nIt is opt-in on purpose: a shared cache means code in one PR could influence the dependencies of a later run. That is a trust decision for the person running it, not for me.\nA review failed with a generic message. The log showed a 413 from the AI provider: on Groq's free tier, input tokens plus the reserved output tokens count against a per-minute cap. A big diff plus a 4,500-token reservation blew past 8,000.\nTwo fixes: the real cause now appears in the review message, and the docs explain the limit and the knobs (a smaller input budget, another model, or a paid tier). Errors that name their cause are a feature.\nWhen a PR does not compile, the finding now quotes the compiler output, parsed from Maven's [ERROR] lines: file, line, and the missing symbol.\nsrc/main/java/com/lab/CheckoutService.java:12: cannot find symbol (symbol: variable taxRate)\n\nFixing five bugs is easy to undo by accident, so I added a frozen benchmark: 73 cases, split into a development set, a held-out set and a set of known gaps. A JUnit test replays the real pipeline (diff parser, deterministic checks, security flow analysis, test-quality rules, ranker, merge policy) with no AI and no Docker, and fails the build if a rule regresses or a compliant case gets blocked.\nWhen I added the new security cases, it immediately caught a false positive of mine: \"SELECT COUNT(*) FROM \" + TABLE was flagged as SQL concatenation even though only a constant was joined. Fixed the same day, with a test.\nThe analysis is static and name-based, so it can miss indirect cases.\nThe benchmark uses planted cases. It proves the rules behave as designed. It does not measure accuracy on real-world code.\nAI findings and fixes are advisory.\nIt is a source-code product you run yourself, not a hosted service.\nPlant known-bad cases and known-good ones. False alarms get a tool muted.\nTest through the real app at least once. My unit tests passed while the product contradicted itself.\nFreeze a benchmark and make the build fail on regression, so improvement cannot quietly undo itself.\nMake failures explain themselves.\nCodeGuard AI is self-hosted Java 21 and Spring Boot with full source. There is a public preview (README, screenshots, one real module with tests) on GitHub: https://github.com/ISabiTech16/CodeGuard-AI\nIf you review Java PRs: what would you want an AI reviewer to prove before you trusted it?",
-      "publishedAt": "2026-11-27T06:46:44.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "bb3baae7285e032118e9d5527597e7e53da7dad5b0b4ae185447165ef00b5fe0",
-      "title": "Building an Async‑First FastAPI Service: Architecture, Patterns, and Production‑Ready Code",
-      "url": "https://dev.to/aman179102/building-an-async-first-fastapi-service-architecture-patterns-and-production-ready-code-5e9",
-      "description": "Introduction\n\n\nFastAPI has become the de‑facto framework for building high‑throughput HTTP APIs in Python, thanks to its native async/await support, automatic OpenAPI generation, and type‑driven validation. When you couple FastAPI with modern async libraries—asyncpg for PostgreSQL, aioredis for caching, and httpx for outbound calls—you can construct a service that scales horizontally with minimal thread‑pool overhead.\nThis article walks through a production‑ready architecture for an asynchronous FastAPI service. We’ll examine each component, illustrate the data flow with an ASCII diagram, and present a fully functional codebase that includes:\nStructured dependency injection\nCentralized exception handling\nConnection pooling for PostgreSQL and Redis\nBackground tasks for fire‑and‑forget workflows\nGraceful startup/shutdown hooks\nThe goal is to give you a reusable template you can drop into a CI/CD pipeline and ship to Kubernetes, AWS ECS, or any container runtime.\nBelow is a high‑level ASCII diagram that captures the runtime data path from an external client to the persistent store, including optional side‑cars such as a message broker and a cache layer.\n+-----------+      HTTP/2       +----------------+      Async      +-------------------+\n|  Client   |  <------------->  |  API Gateway   |  <------------> |   FastAPI App     |\n+-----------+   (TLS termination) +----------------+   (uvicorn)   +-------------------+\n                                          |                     |\n                                          |                     |\n                                          |                     |\n                                          v                     v\n                                 +----------------+    +-------------------+\n                                 |  Auth Service  |    |  Rate‑Limiter      |\n                                 +----------------+    +-------------------+\n                                          |                     |\n                                          |                     |\n                                          v                     v\n                               +----------------+   +-------------------+\n                               |   Redis Cache  |   |   PostgreSQL DB   |\n                               +----------------+   +-------------------+\n                                          |                     |\n                                          |                     |\n                                          v                     v\n                                 +----------------+    +-------------------+\n                                 |   Kafka Topic   |   |   Background Jobs |\n                                 +----------------+    +-------------------+\n\nClient – Any HTTP/2‑capable consumer (web, mobile, service mesh).\nAPI Gateway – Terminates TLS, performs request routing, and can inject tracing headers.\nFastAPI App – The core service, running under uvicorn with the --workers flag to spawn multiple event‑loop processes.\nAuth Service / Rate‑Limiter – External micro‑services invoked asynchronously via httpx.\nRedis Cache – Short‑lived data (session tokens, query results) accessed via aioredis.\nPostgreSQL DB – Main relational store accessed via asyncpg with a connection pool.\nKafka Topic – Event streaming for eventual consistency or analytics.\nBackground Jobs – Executed via FastAPI’s BackgroundTasks or a dedicated worker (e.g., celery with async broker).\nEach arrow represents an asynchronous, non‑blocking I/O operation, ensuring the event loop never stalls on I/O.\nfastapi.Depends\n\n\nFastAPI’s Depends system lets us declare per‑request and application‑lifetime resources. By defining a single get_db_pool coroutine that yields an asyncpg.Pool, we guarantee that every endpoint receives a ready‑to‑use connection without manual acquisition.\nA custom ExceptionHandler subclass captures both validation errors and unexpected exceptions, logs them with structured JSON, and returns a sanitized JSON response. This pattern prevents stack traces from leaking to clients while preserving observability.\nBoth asyncpg and aioredis expose pool objects that internally manage a set of open sockets. Pool size is tuned based on the number of workers and expected concurrency, avoiding the “too many connections” pitfall.\nFastAPI’s BackgroundTasks is ideal for fire‑and‑forget actions like publishing a Kafka message after a successful transaction. By delegating to a coroutine that runs after the response is sent, we keep request latency low.\nThe @app.on_event(\"startup\") and @app.on_event(\"shutdown\") hooks ensure resources are allocated once per process and released cleanly, which is critical for container orchestration platforms that rely on SIGTERM handling.\nBelow is a minimal yet complete implementation that embodies the patterns described. The code is self‑contained—you can copy it into a repository, run uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4, and start issuing requests.\n# main.py\nimport os\nimport json\nimport logging\nfrom typing import AsyncGenerator\n\nimport asyncpg\nimport aioredis\nimport httpx\nfrom fastapi import FastAPI, Depends, HTTPException, Request, status, BackgroundTasks\nfrom fastapi.responses import JSONResponse\nfrom pydantic import BaseModel, Field, ValidationError\n\n# ----------------------------------------------------------------------\n# Logging configuration (JSON for log aggregation)\n# ----------------------------------------------------------------------\nlogging.basicConfig(\n    level=logging.INFO,\n    format='%(asctime)s %(levelname)s %(name)s %(message)s',\n)\nlogger = logging.getLogger(\"fastapi-async-service\")\n\n# ----------------------------------------------------------------------\n# Configuration via environment (fallback defaults for demo)\n# ----------------------------------------------------------------------\nPOSTGRES_DSN = os.getenv(\"POSTGRES_DSN\", \"postgresql://user:pass@localhost:5432/appdb\")\nREDIS_URL = os.getenv(\"REDIS_URL\", \"redis://localhost\")\nKAFKA_ENDPOINT = os.getenv(\"KAFKA_ENDPOINT\", \"http://localhost:9092/produce\")\nAUTH_SERVICE_URL = os.getenv(\"AUTH_SERVICE_URL\", \"http://localhost:8001/validate\")\n\n# ----------------------------------------------------------------------\n# Pydantic models\n# ----------------------------------------------------------------------\nclass ItemCreate(BaseModel):\n    name: str = Field(..., min_length=1, max_length=100)\n    description: str | None = Field(None, max_length=500)\n\nclass ItemResponse(BaseModel):\n    id: int\n    name: str\n    description: str | None\n\n# ----------------------------------------------------------------------\n# FastAPI app initialization\n# ----------------------------------------------------------------------\napp = FastAPI(title=\"Async FastAPI Service\", version=\"1.0.0\")\n\n# ----------------------------------------------------------------------\n# Dependency: PostgreSQL connection pool\n# ----------------------------------------------------------------------\nasync def get_pg_pool() -> AsyncGenerator[asyncpg.Pool, None]:\n    pool = await asyncpg.create_pool(dsn=POSTGRES_DSN, min_size=5, max_size=20)\n    try:\n        yield pool\n    finally:\n        await pool.close()\n\n# ----------------------------------------------------------------------\n# Dependency: Redis client\n# ----------------------------------------------------------------------\nasync def get_redis() -> AsyncGenerator[aioredis.Redis, None]:\n    redis = await aioredis.from_url(REDIS_URL)\n    try:\n        yield redis\n    finally:\n        await redis.close()\n\n# ----------------------------------------------------------------------\n# Dependency: HTTPX async client (for auth & external calls)\n# ----------------------------------------------------------------------\nasync def get_http_client() -> AsyncGenerator[httpx.AsyncClient, None]:\n    async with httpx.AsyncClient(timeout=10.0) as client:\n        yield client\n\n# ----------------------------------------------------------------------\n# Centralized error handling\n# ----------------------------------------------------------------------\n@app.exception_handler(ValidationError)\nasync def validation_exception_handler(request: Request, exc: ValidationError):\n    logger.warning(\"Validation error\", extra={\"path\": request.url.path, \"errors\": exc.errors()})\n    return JSONResponse(\n        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,\n        content={\"detail\": exc.errors()},\n    )\n\n@app.exception_handler(Exception)\nasync def generic_exception_handler(request: Request, exc: Exception):\n    logger.error(\"Unhandled exception\", exc_info=exc, extra={\"path\": request.url.path})\n    return JSONResponse(\n        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,\n        content={\"detail\": \"Internal server error\"},\n    )\n\n# ----------------------------------------------------------------------\n# Helper: Publish event to Kafka (fire‑and‑forget)\n# ----------------------------------------------------------------------\nasync def publish_event(item_id: int, client: httpx.AsyncClient):\n    payload = {\"event\": \"item_created\", \"item_id\": item_id}\n    try:\n        resp = await client.post(KAFKA_ENDPOINT, json=payload)\n        resp.raise_for_status()\n        logger.info(\"Event published\", extra=payload)\n    except Exception as e:\n        logger.error(\"Failed to publish event\", exc_info=e, extra=payload)\n\n# ----------------------------------------------------------------------\n# Endpoint: Create an item (async DB + cache + background)\n# ----------------------------------------------------------------------\n@app.post(\"/items\", response_model=ItemResponse, status_code=status.HTTP_201_CREATED)\nasync def create_item(\n    item: ItemCreate,\n    background: BackgroundTasks,\n    pg_pool: asyncpg.Pool = Depends(get_pg_pool),\n    redis: aioredis.Redis = Depends(get_redis),\n    http_client: httpx.AsyncClient = Depends(get_http_client),\n):\n    # 1️⃣ Validate auth token (simulated)\n    auth_header = \"Bearer dummy-token\"\n    try:\n        auth_resp = await http_client.get(AUTH_SERVICE_URL, headers={\"Authorization\": auth_header})\n        auth_resp.raise_for_status()\n    except httpx.HTTPStatusError as e:\n        raise HTTPException(status_code=401, detail=\"Unauthorized\") from e\n\n    # 2️⃣ Insert into PostgreSQL\n    async with pg_pool.acquire() as conn:\n        row = await conn.fetchrow(\n            \"INSERT INTO items (name, description) VALUES ($1, $2) RETURNING id, name, description\",\n            item.name,\n            item.description,\n        )\n    if not row:\n        raise HTTPException(status_code=500, detail=\"Failed to insert record\")\n\n    # 3️⃣ Cache the newly created item (TTL 300s)\n    cache_key = f\"item:{row['id']}\"\n    await redis.set(cache_key, json.dumps(dict(row)), ex=300)\n\n    # 4️⃣ Schedule background event publishing\n    background.add_task(publish_event, row[\"id\"], http_client)\n\n    return ItemResponse(**row)\n\n# ----------------------------------------------------------------------\n# Endpoint: Retrieve an item (cache‑first strategy)\n# ----------------------------------------------------------------------\n@app.get(\"/items/{item_id}\", response_model=ItemResponse)\nasync def get_item(\n    item_id: int,\n    pg_pool: asyncpg.Pool = Depends(get_pg_pool),\n    redis: aioredis.Redis = Depends(get_redis),\n):\n    cache_key = f\"item:{item_id}\"\n    cached = await redis.get(cache_key)\n    if cached:\n        logger.info(\"Cache hit\", extra={\"item_id\": item_id})\n        return ItemResponse(**json.loads(cached))\n\n    async with pg_pool.acquire() as conn:\n        row = await conn.fetchrow(\"SELECT id, name, description FROM items WHERE id = $1\", item_id)\n\n    if not row:\n        raise HTTPException(status_code=404, detail=\"Item not found\")\n\n    # Populate cache for next request\n    await redis.set(cache_key, json.dumps(dict(row)), ex=300)\n    logger.info(\"Cache miss – fetched from DB\", extra={\"item_id\": item_id})\n    return ItemResponse(**row)\n\n# ----------------------------------------------------------------------\n# Application lifecycle events\n# ----------------------------------------------------------------------\n@app.on_event(\"startup\")\nasync def on_startup():\n    logger.info(\"Application startup – establishing connection pools\")\n    # Pools are lazily created on first request; you may eagerly create them here if desired.\n\n@app.on_event(\"shutdown\")\nasync def on_shutdown():\n    logger.info(\"Application shutdown – cleaning up resources\")\n    # FastAPI automatically closes dependencies that use `yield`.\n\n# ----------------------------------------------------------------------\n# Health check endpoint (useful for orchestrators)\n# ----------------------------------------------------------------------\n@app.get(\"/healthz\")\nasync def health_check():\n    return {\"status\": \"ok\"}\n\n\n\n\nConcern\nImplementation\n\n\n\n\nTyped request/response\nPydantic models (ItemCreate, ItemResponse) enforce schema at runtime and generate OpenAPI docs.\n\n\nAsync DB/Cache\n\nasyncpg.Pool and aioredis provide non‑blocking I/O with connection pooling.\n\n\nExternal service calls\n\nhttpx.AsyncClient handles auth validation and Kafka publishing without blocking the event loop.\n\n\nError handling\nCentralized handlers for validation and generic exceptions return consistent JSON payloads and log structured data.\n\n\nObservability\nAll major actions emit structured logs (JSON‑compatible) that can be scraped by EL",
-      "publishedAt": "2026-11-27T06:46:28.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "ef3c4014ab88023a282bcdf6cc009abd218dfb4c1beda7af3ce743de9f43d2ff",
-      "title": "How to Create a Shopify App in 2026 (Shopify CLI Step by Step for Beginners)",
-      "url": "https://dev.to/fayyaz_ahmed_59771a838089/how-to-create-a-shopify-app-in-2026-shopify-cli-step-by-step-for-beginners-p23",
-      "description": "How to create a Shopify app in 2026, step by step with Shopify CLI: install, create the app, run it in a real development store and make your first Admin API call. Shopify app development tutorial for beginners — everything shown is real, nothing skipped.\n  \n  \n\n\n\n  \n  \n  What you'll learn\n\n\n\nInstall Shopify CLI and check your setup\nCreate a new app from the official template\nRun it with shopify app dev in a dev store\nUnderstand the folder structure\nMake your first real Admin API call\nHow to create a Shopify app in 60 seconds with Shopify CLI — one command, running in a dev store.\n▶ 60-second video: https://youtube.com/shorts/njpPG_n1EJQ\nShopify app development: the folders in a new Shopify CLI app and which ones you actually edit.\n▶ 60-second video: https://youtube.com/shorts/zAf1DqTH87Q\nShopify app development: make your first real Admin API call from a Shopify CLI app.\n▶ 60-second video: https://youtube.com/shorts/6-daprtWDD0\n0:00)\n\n\nThis is a real Shopify app, running inside my store's admin, and I built it in this video from an empty folder. If you've been wondering how to create a Shopify app in 2026, this is the exact path, step by step, with every error I hit along the way. It even talks to Shopify.\nOne click, and it creates a real product through the Admin API. That's the result. Now let's build it from zero.\nEverything you'll see is real: real commands, real errors, and a real development store. Nothing is skipped or faked. By the end, you'll have your own app running in your store, and you'll know what every important file does.\nThis is a Shopify app development tutorial for beginners, so we start with what you need. First, Node. Type node dash v, and you should see a version number.\nMine says twenty six. Second, the Shopify CLI. Shopify version prints five point one.\nThe CLI is Shopify's command line tool. It creates apps, runs them locally, connects them to your store, and later deploys them. If you don't have it, one npm install command adds it, and the official docs show it for every system.\nAnd third, a development store, a free test store from your Shopify account, where you can try everything without touching real customers. You also need a Shopify account that can create apps. In 2026 that's done through the Dev Dashboard, and the CLI logs you in the first time you run it.\n1:35)\n\n\nNow the main command. Shopify app init creates a new app from Shopify's official template. I add a name, the React Router template, JavaScript, and my organization ID so it skips the account menu.\nWithout those flags, the CLI simply asks you. The React Router template is what Shopify recommends for new apps right now. It gives you a full web app with login, a database, and the admin design system already set up.\nThe organization is the account that owns the app. If you work for clients, pick your own, so the app doesn't end up in a client's account. It downloads the template and installs everything with npm.\nThis takes a couple of minutes, so let's skip ahead. And here's my first real error. App name cannot contain Shopify.\nShopify doesn't let app names include its own brand name. I called it my shopify app, so that's on me. Same command, new name: my store helper.\nCreating the app also registers it with Shopify, so it gets its own client ID, like an ID card for your app. Notice it says initializing project with npm. You can switch to yarn or pnpm with the package manager flag.\nAnd there it is. My store helper is ready for you to build. It even prints the next steps: change into the folder, generate extensions later, and run shopify app dev to see it.\n3:02)\n\n\nBefore we run it, let's look inside, because most of these files you'll never touch. The app folder is your actual app. Inside, routes holds your pages.\nEach file is one screen of your app. App underscore index is the home page. App additional is a second page.\nThe webhook files are where Shopify sends events. Shopify server.js sets up login and the API connection for you, so you don't write any of that yourself. Then shopify.app.toml.\nThis is your app's settings file: the name, the client ID, and the scopes. Scopes are permissions. The template asks for write products, which is why it can create products later.\nWhen a store installs your app, the merchant approves exactly these scopes. Ask only for what you really need, because merchants and Shopify's review both check it. Now the home page file.\nTwo parts matter. The loader runs when the page opens and checks the merchant is logged in with authenticate admin. If you know React, think of the loader as getting data before the page shows, and the action as handling a form submit.\nAnd the action runs when you click the button. It calls admin.graphql with a productCreate mutation. That's your Admin API call.\nOne more thing: the template now ships with agent files for AI coding tools. We'll use that in the next episode.\n4:35)\n\n\nTime to run it. Change into the folder, then shopify app dev, with my store. This command starts a local server, connects it to Shopify, and installs the app on the store you name.\nIt reads the toml file and shows what it will use: my organization, my app, and my development store. It also says it will update the URLs. While you develop, the CLI points your app at your computer automatically, so you never edit those by hand.\nAnd if you ever connect the wrong store or app, the hint at the bottom matters: add dash dash reset to choose again. And then, error number two. Could not start Cloudflare tunnel.\nA timeout. The CLI creates a tunnel so Shopify can reach the app on your computer. Sometimes that network call just times out.\nThe message gives two options: run the command again, or use localhost. I tried localhost first. Same command, plus dash dash use localhost.\nRead this note carefully: localhost doesn't work with features where Shopify calls your app, like webhooks. It also needs a local certificate, so I say yes, and it uses mkcert to make one. Windows asks once to trust that certificate.\nThat's normal for local development. And error number three. The template subscribes to productUpdate events, and Shopify can't deliver those to localhost.\nThat's exactly what the note warned about. So localhost is out for this template. Back to option one: run the plain command again.\nThis time the tunnel connects. Ready, watching for changes in your app. Keep this terminal open while you work.\nIf you close it, the app in your admin stops loading. You get two shortcuts: P opens the app preview, G opens GraphiQL to test Admin API queries. GraphiQL is a playground where you can try any Admin API query against your store before you put it in your code.\nMy advice: if the tunnel fails, just run it again before changing anything else. It usually works the second time.\n6:43)\n\n\nNow open the preview link. It goes straight into the Shopify admin of my development store. Because it's a development store and we used the store flag, the app installs itself.\nThere it is in the sidebar. On a real merchant's store, they would see an install screen with your scopes and approve it first. This is the home page from that app underscore index file.\nLet's press generate a product. That button runs the action we looked at. The app sends a productCreate mutation to the Admin API.\nAnd the real response comes back as JSON: an orange snowboard, its ID, handle, status, and variant. Shopify even shows a product created message at the top. This product now really exists in my store.\nEdit product opens it in the admin, so you can see it's a normal product, created by your app. That's the whole loop: page, button, API call, real data. Every Shopify app works this way.\nWant to read orders instead? Change the query. Want to update prices?\nUse a different mutation. The pattern stays the same.\n7:52)\n\n\nLast step: make it yours. I search for the page title in the home page file and change it to my store helper. Then the first card: my first Shopify app is running.\nSave. The dev server is still running and watching for changes. This is the workflow from now on: change code, save, and check the admin.\nYou'll do this hundreds of times. Back in the admin, the new title and heading are already there. No restart, no redeploy.\n8:21)\n\n\nBefore the recap, the three mistakes that cost me time today, so they don't cost you. One: putting Shopify in your app name. The CLI refuses it after the install, so you lose a couple of minutes.\nTwo: panicking when the tunnel times out. It's usually a temporary network problem. Run the command again first.\nThree: using localhost with an app that has webhooks. The template has them, so localhost fails. Use the tunnel, or a tunnel URL of your own.\n8:59)\n\n\nSo, how to create a Shopify app: Node and the Shopify CLI, app init with a name that doesn't include Shopify, then shopify app dev on your development store. If the tunnel times out, run it again. And if you use localhost, remember webhooks won't work.\nYou now have a real app that talks to the Admin API, and that's the base for every feature we build in this series. Your app is still a development app. Nobody else can install it until you deploy it and choose how to distribute it, which we'll cover later in the series.\nIdeas to practise right now: change the button text, show the shop's name on the home page, or list your five newest products. Next episode, I build a real feature in this same app with an AI coding agent, step by step, and show what it gets right and wrong. If you're building a Shopify app and want help, I'm a Shopify developer, and the link to work with me is in the description.\nSee you in the next one.\n📖 The full written tutorial with every episode: https://www.wixob.com/how-to-create-a-shopify-app-tutorial/\nhttps://www.wixob.com/shopify-app-development-2026/\nhttps://www.youtube.com/@fayyaz-ahmed-shopify-developer?sub_confirmation=1\nQuestions about the Shopify GraphQL Admin API? Ask in the comments — I answer every one.",
-      "publishedAt": "2026-11-27T06:45:49.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "a0257818cfdac77133d9f1b1de7dc60b4a256724eae479a4cd5ea7a4604b6aef",
-      "title": "商品を持ったまま店を出るだけで支払い完了--ローソン、広島の病院に職員専用店",
-      "url": "https://japan.cnet.com/article/35255497/",
-      "description": "ローソンは11月26日、県立広島病院（広島市）に、商品を持って店を出るだけで支払いが済む職員専用店「Lawson Go」を12月1日に開くと発表した。24時間営業で、同社が病院内の店舗にこの決済方式を導入するのは初めて。",
-      "publishedAt": "2026-11-27T06:10:00.000Z",
-      "feedName": "CNET Japan"
-    },
-    {
       "id": "597cd4e008c3c2720543a2a54f11f8ef5e4b6bbd02834e0ec71c4b6a99da7cc1",
       "title": "How I Made My WordPress Site Readable to AI Assistants (llms.txt + JSON-LD)",
       "url": "https://dev.to/jagdeepsinghrana/how-i-made-my-wordpress-site-readable-to-ai-assistants-llmstxt-json-ld-59a4",
@@ -87,158 +39,6 @@
       "description": "PromQL を使わない理由がどんどん消えていく",
       "publishedAt": "2026-11-28T05:56:47.000Z",
       "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "1d048b0575b6cbf395bb0d5889ac6aeb37038793d637dcc8c2ef89c1c178a16e",
-      "title": "AWS re:Invent 2026 を日本から学び、楽しむ方法 ― ライブ配信の登録、日本時間のスケジュール、振り返りイベントまで #AWSreInvent",
-      "url": "https://dev.classmethod.jp/articles/20261128-aws-reinvent-2026-from-japan/",
-      "description": "現地に行かなくても AWS re:Invent 2026 は日本から学べます。無料のライブ配信「Live from re:Invent」の登録手順、日本時間のキーノートと配信スケジュール、日本語で質問できる AI でのセッション探し、Black Belt 速報や re:Growth、JAWS-UG などの振り返りイベントをまとめました。",
-      "publishedAt": "2026-11-28T04:49:59.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "71c902e77fb323c8c6b10152b3263556191fccad7450ce66ea8938daa856ee7e",
-      "title": "Elastic Load Balancing for Envoy の ddos_protection と AWS WAF 連携を試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-elb-for-envoy-syn-cookie-waf/",
-      "description": "ddos_protection の SYN cookie mode を continuous にすると、SYN-ACK の形が変わり、不正な ACK に SYN-ACK を再送しなくなりました。AWS WAF の Block ルール（IP 指定、レートルール）による遮断も確認できました。",
-      "publishedAt": "2026-11-27T14:58:20.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "76255b772cdd950f281d8ebece9511440e330c34ddfc497251d5a000f3426ffc",
-      "title": "【2027 Japan All AWS Credentials Engineers】 Microcredentialsを受験して、バッジを取得してみた！",
-      "url": "https://dev.classmethod.jp/articles/202611-mitsuguchi-awsexam-microcredentials-serverless/",
-      "description": "2027年から AWS 認定に加えて Microcredentials の取得が条件になります。実際に「AWS サーバーレスの実証」を受験して合格しましたので、流れや難易度、受験してみた感覚をお届けします！",
-      "publishedAt": "2026-11-27T14:47:57.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "869e271af31806d71e28283cf003ba692db3883db4dbf6254c367b844abd0805",
-      "title": "CodeCommit のマージ方式（Fast Forward / 3-way / Squash）の違い、複数人が続けてマージするとエラーになる理由",
-      "url": "https://dev.classmethod.jp/articles/codecommit-merge-methods/",
-      "description": "複数人が AWS CodeCommit の main ブランチへ続けてマージするときに、2人目以降がエラーになった経験はありませんか？Fast Forward、3-way、Squash の3つのマージ方式の違いと、それぞれの使い分けについて図を交えて解説します。",
-      "publishedAt": "2026-11-27T14:09:33.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "7b2c634ae4c279011f206283129f65f91836d52b48df0b2a84ad10dac0ddb312",
-      "title": "AI の安全性は緊急ブレーキ頼みではなく、より優れたエンジニアリングで実現",
-      "url": "https://aws.amazon.com/jp/blogs/news/aws-ceo-ai-safety-engineering/",
-      "description": "AI の安全性は、緊急ブレーキだけに頼るのではなく、エンジニアリングで確保すべきです。信頼できる AI システムを構築するための実践的なツールは既に存在します。本記事では、AWS CEO の Matt Garman が、AI エージェントへの独自のアイデンティティの付与、最小権限、封じ込めの境界、監視対象から独立した監視、自動推論による制御の検証など、実績のあるセキュリティの基本原則を AI に適用する方法を紹介します。また、Nitro や Firecracker を活用し、モデルとは独立してインフラストラクチャレベルで分離を強制する AWS の取り組みも解説します。",
-      "publishedAt": "2026-11-27T12:24:32.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "687653afbf0ec42028489f2d963e65558f2e9110eb9af067d06befc538f7ab39",
-      "title": "AWS のセキュリティ新機能: API と AI エンドポイントの検出から保護までを実現",
-      "url": "https://aws.amazon.com/jp/blogs/news/introducing-api-and-ai-security-on-aws-from-discovery-to-protection/",
-      "description": "AI エージェントが API を直接呼び出すようになった今、API と AI エンドポイントを検出して保護するために AWS が 2026 年 11 月に一般提供を開始した 3 つの新機能を紹介します。Amazon API Gateway の API Portal は、シャドー API を含む各種 API と、MCP サーバーなどの AI エンドポイントを同じインベントリにまとめます。AWS WAF の API Security マネージドルールグループは、トークン改ざんやオブジェクトレベルの認可の不備 (BOLA) などの不正使用に対応します。AI Security マネージドルールグループは、MCP と A2A のプロトコル違反を検出し、Amazon Bedrock Guardrails と連携してプロンプト攻撃をチェックします。ラベルを使った独自ルールの作成方法も解説します。",
-      "publishedAt": "2026-11-27T12:23:09.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "bc760e6de80182eafb962ffe9284eed355f0ac70955f7a503ac700f32429d32c",
-      "title": "Enterprise-Managed Authorization で実現する AI エージェントによる AWS への安全なアクセス",
-      "url": "https://aws.amazon.com/jp/blogs/news/secure-agentic-access-to-aws-with-enterprise-managed-authorization/",
-      "description": "AWS サインインが、ID-JAG を使用した Enterprise-Managed Authorization (EMA) のサポートを開始しました。Okta などの既存のエンタープライズ IdP を通じて、AI エージェントによる AWS MCP Server へのアクセスを一元的かつ安全に認可できます。ユーザーが追加の長期的な認証情報を管理する必要はありません。この記事では、EMA と ID-JAG の仕組み、Okta と IAM ロールを使った設定手順、AWS CloudTrail による認可アクティビティの確認方法、セキュリティのベストプラクティスを紹介します。",
-      "publishedAt": "2026-11-27T12:22:24.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "4e3dce771bd0702d2e4dcdfa7a30dd8f717c4338140028c5dafb162b3c19f82a",
-      "title": "AWS Network Firewall で自動インターネットファイアウォールモード (プレビュー) の提供を開始",
-      "url": "https://aws.amazon.com/jp/blogs/news/aws-network-firewall-introduces-automated-internet-firewall-mode-preview/",
-      "description": "AWS Network Firewall の自動インターネットファイアウォールモード (プレビュー) では、一元的に定義したルールを各 VPC のインターネットゲートウェイで適用します。アウトバウンド専用の IPv4 接続には、組み込みの NAT を使用します。VPC ごとにファイアウォールエンドポイントや NAT ゲートウェイをデプロイする必要はありません。この記事では、仕組みとサブネットの接続タイプ、AWS Network Security Manager でのポリシー管理、監視モードから始める導入手順、既存の VPC の移行方法を紹介します。",
-      "publishedAt": "2026-11-27T12:21:30.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "b87dc52980a49fc31e95973102571152826f6ed2f091e07c6a9035994442a515",
-      "title": "AWS Network Firewall のコンテキスト対応ルールのご紹介: IP アドレスではなく AWS リソースに基づくトラフィック照合",
-      "url": "https://aws.amazon.com/jp/blogs/news/introducing-context-aware-rules-for-aws-network-firewall/",
-      "description": "AWS Network Firewall がコンテキスト対応ルールをサポートするようになりました。このルールは、IP アドレスではなく送信元や送信先の AWS リソースに基づいてトラフィックを照合します。VPC、サブネット、セキュリティグループ、Transit Gateway アタッチメントを指定でき、VPC に接続された Lambda 関数がスケールアウトする場合など、短期間しか存在しないワークロードにもルールが追随します。この記事では、コンテキストストアとトランジットゲートウェイによる仕組み、複数のアカウントにわたる設定手順、ログに記録されるコンテキストを紹介します。",
-      "publishedAt": "2026-11-27T12:20:58.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "9cfe3b119b319fd6e0610fb7c363e95f550469d7092512de470c135a9e566dd5",
-      "title": "AWS Network Firewall の Next Generation ポリシーの紹介: アクセス制御と脅威防御を個別のエンジンで実現",
-      "url": "https://aws.amazon.com/jp/blogs/news/introducing-aws-network-firewall-next-generation-policy/",
-      "description": "AWS Network Firewall の Next Generation ポリシーでは、アクセス制御を担うファイアウォールエンジンと脅威防御を担う IPS エンジンが分離され、それぞれが独自のルール容量を持ちます。この記事では、Classic ポリシーとの違い、ファイアウォールエンジンがフックとアクションスコープを使ってトラフィックを評価する仕組み、各エンジンが記録するログの読み方、監視モードでの検証方法を説明します。さらに、ドメイン許可リストと脅威防御を組み合わせたポリシーの作成例も紹介します。",
-      "publishedAt": "2026-11-27T12:20:13.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "317ff7a8323061ba72c7e99fd1c8e0c24adc13889e853b10a53b639c0da7b03c",
-      "title": "AWS-LC でポスト量子暗号の更新を日常的な作業にするアプローチ",
-      "url": "https://aws.amazon.com/jp/blogs/news/make-post-quantum-cryptography-updates-routine-with-aws-lc/",
-      "description": "ポスト量子暗号 (PQC) への移行を見据え、暗号アルゴリズムの更新を日常的な作業にするための考え方を紹介します。AWS が保守する暗号ライブラリ AWS-LC が、互換性、保証、パフォーマンスという 3 つの特性をどのように実現しているかを説明します。OpenSSL 互換の API、形式的検証、ML-KEM と ML-DSA の最適化に加え、ハイブリッドポスト量子鍵交換と ML-DSA 証明書が TLS ハンドシェイクに与える影響の測定結果も紹介します。",
-      "publishedAt": "2026-11-27T12:19:13.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "3cdc13b5fedcc90c0acf6ce3b53463886031293fabfb5cebfc1e3ee2208ef9bd",
-      "title": "Amazon Cognito の Plus 機能プラン: 99.99% のサービスコミットメントを踏まえた可用性計画",
-      "url": "https://aws.amazon.com/jp/blogs/news/planning-for-99-99-percent-availability-with-the-amazon-cognito-plus-feature-plan/",
-      "description": "AWS は、Amazon Cognito の Plus 機能プランのユーザープールについて、2026 年 11 月 1 日から月間稼働率に関する SLA のサービスコミットメントを従来の 99.9% から 99.99% に引き上げました。既に Plus を利用しているユーザープールには自動的に適用されます。この記事では、引き上げの理由、サービスクレジット、5 分単位の区間で可用性を測定する方法、2025 年 11 月から 2026 年 10 月までの可用性の実績を紹介します。あわせて、AWS マネジメントコンソールなどでユーザープールを Plus に切り替える手順も説明します。",
-      "publishedAt": "2026-11-27T12:17:52.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "5700d0efc6c59025665010775cddf3d6822b383a2897bf6ce8fa7e430c071c1d",
-      "title": "Amazon Cognito のポイントインタイムリカバリ (PITR) によるアイデンティティデータの保護",
-      "url": "https://aws.amazon.com/jp/blogs/news/protect-identity-data-with-point-in-time-recovery-in-amazon-cognito/",
-      "description": "Amazon Cognito ユーザープールのポイントインタイムリカバリ (PITR) を使用して、誤った一括操作の後にユーザープールを復旧し、アイデンティティデータを保護する方法を紹介します。リカバリの開始、プレビューでの影響件数の確認、承認またはキャンセルという 3 つのステップを説明します。あわせて、sub 識別子やアプリケーションの統合が変わらない点や、開始と承認の権限分離などのセキュリティに関する考慮事項も解説します。",
-      "publishedAt": "2026-11-27T12:17:00.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "57d14905461eb46ff06cff31c8e388803bb35006e9b442a47207418a4ee92f3e",
-      "title": "AWS Nitro System がお客様の最も機密性の高いデータを保護する仕組み",
-      "url": "https://aws.amazon.com/jp/blogs/news/aws-nitro-system-customer-data-privacy/",
-      "description": "AWS Nitro System は、新しい世代のすべての Amazon EC2 インスタンスを支える独自のハードウェアとソフトウェアです。AWS のオペレーターがお客様のデータにアクセスする手段を一切持たないように設計されています。本記事では、Xen ハイパーバイザーから Nitro Card への処理の移行と、転送中の暗号化やメモリ暗号化などの保護機能を紹介します。さらに、分離を担う Nitro Isolation Engine の仕組みと、AWS が形式的検証によって証明したその 4 つの性質を解説します。",
-      "publishedAt": "2026-11-27T12:15:56.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "a780bcc44a3f54118ecbcc3cb70d43ac4aaf5c00e939fabffde150f6e6167fa9",
-      "title": "【資料公開】コードを書くAI、アーキテクチャーを決める組織",
-      "url": "https://www.ryuzee.com/contents/blog/14629",
-      "description": "みなさんこんにちは。@ryuzeeです。 2026年11月27日に開催されたアーキテクチャConference 2026で、「コードを書くAI、アーキテクチャーを決める組織」というテーマで登壇したので、資料を公開します（同じテーマでの社内講演依頼もお気軽にどうぞ！）。 AIがコードを書くのがあたりまえになって、コードを書くコストは...",
-      "publishedAt": "2026-11-27T11:42:28.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "486bce7c835c2bb8018f6244948fac5236cd8d51d88f67ddccc8c428b5c52c30",
-      "title": "AWSのAI-DLC v2に学ぶ AIにドメイン境界を守らせる設計",
-      "url": "https://speakerdeck.com/j5ik2o/archcon2026",
-      "description": "AIに正しさの基準を与えるのはドメインモデルです。今日はAWSのAI-DLC v2を解剖し、まず標準の基盤だけでタスク管理APIを作らせます。そのうえで自作プラグインを通じ、設計の形・入口の境界・層の依存の向きがどう変わったかを実例で整理します。検証対象は1つのAPIの中までとし、今後の拡張余地と人間が…",
-      "publishedAt": "2026-11-27T10:26:22.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "bd1ea5c715932d9431b201785ec8b74673f18f5fadb3f352ccddbdd23dda97f3",
-      "title": "[アップデート] AWS CloudFormation でも ELB for Envoy を作成できるようになりました",
-      "url": "https://dev.classmethod.jp/articles/cloudformation-elb-envoy/",
-      "description": "話題の ELB for Envoy が早速 CloudFormation に",
-      "publishedAt": "2026-11-27T08:46:36.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "e400ca3fe846dd7b65798afc6992f4306dca9e8144e7ff295a2aad7eba5d4f0d",
-      "title": "価格.comのAI駆動による全面刷新の現在地と振り返り",
-      "url": "https://speakerdeck.com/tkyowa/kakaku-com-ai-driven-system-renewal-202611",
-      "description": "アーキテクチャカンファレンス2026の登壇資料です。 価格.comでは、約960万行のC#／Classic ASPで構築されたシステムを、AIを活用して全面刷新する「DODAIプロジェクト」を進めています。本発表では、2026年6月の発表から約半年が経過したプロジェクトの現在地と、実践を通じて見え…",
-      "publishedAt": "2026-11-27T07:25:50.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "9990bcd7f64bb8a28ad2daa38a57fe0648625163035155f00e49e5fc0d482f7e",
-      "title": "ExastroをDocker Composeでインストールし、初期設定まで進める手順",
-      "url": "https://qiita.com/Exastro-community/items/e96452d6ab248958a987?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "本記事について\n\n対象読者は、Linux 環境で Exastro を試したいインフラエンジニアです。\n前提知識として、Linux のコマンド操作と、Docker の基本（コンテナやイメージ）を知っていることを想定しています。\n動作を確認したバージョンは、Exastro I...",
-      "publishedAt": "2026-11-27T06:00:27.000Z",
-      "feedName": "Qiita"
     },
     {
       "id": "f22ca46c3b600f64c4c6a73e0cab3c0327e3ea2270999a82895123c3e15e8995",
@@ -375,62 +175,6 @@
       "description": "はじめに\n初めて AWS re:Invent へ現地参加します！\n今回は、個人ではなく所属する会社の一メンバーとして参加することになっています。\nまずは、このような素晴らしい機会をいただいたことに感謝したいです、ありがとうございます。\nre:Invent 及び、いわゆる「...",
       "publishedAt": "2026-11-28T07:50:01.000Z",
       "feedName": "Qiita"
-    },
-    {
-      "id": "b76ae8185a9fd5282d82d26e760c447f51bf300cb2df489342560a032c333408",
-      "title": "価格.comのAI駆動による全面刷新の現在地と振り返り",
-      "url": "https://speakerdeck.com/tkyowa/kakaku-com-ai-driven-system-renewal-202611?slide=41",
-      "description": "アーキテクチャカンファレンス2026の登壇資料です。 価格.comでは、約960万行のC#／Classic ASPで構築されたシステムを、AIを活用して全面刷新する「DODAIプロジェクト」を進めています。本発表では、2026年6月の発表から約半年が経過したプロジェクトの現在地と、実践を通じて見え…",
-      "publishedAt": "2026-11-28T04:48:16.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "977534744562f71426b47f8059fa1fb33b296328ed4bb003ab7cf7304a9a5dd8",
-      "title": "Amazon CloudFrontで固定IPあるいは証明書を持つユーザーのみのアクセスを許可する構成",
-      "url": "https://zenn.dev/aws_japan/articles/cloudfront-mtls-ip-or-cert",
-      "description": "社内向けや取引先向けの Web アプリケーションを、セキュリティグループの IP 許可リストで守っていることは多いと思います。ところが、在宅勤務や外出先の利用者のように送信元の IP を固定できない人が増えると、IP 制限だけでは運用がしんどくなります。そこで、登録済みの IP からの接続か、クライアント証明書を持っているかのいずれかの条件で通信を許可するという要件を考えます。 クライアントにも証明書を出させて検証する TLS を mTLS（相互 TLS）と呼び、Amazon CloudFront では利用者と CloudFront の間の mTLS を viewer mTLS として使...",
-      "publishedAt": "2026-11-28T02:37:47.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "358b55667c5f4b7c400623850c92f8fe3c755a314896ec5d5f3938492ea84c55",
-      "title": "iPhoneやアンドロイドは脆弱…！「最強のOS」の名前",
-      "url": "https://gendai.media/articles/-/173207",
-      "description": "iPhoneやアンドロイドのOSは脆弱…！世界のサイバーセキュリティ界で認められた「最強のOS」の名前 サイバー業界で議論を巻き起こす「亜種OS」「これがそうですよ。使い始めて3年ぐらいになります」 そう言いながら、投資家の一人が差し出したのは1台のスマートフォン。一見するとごく普通の携帯電話だが、持ち主いわく、...",
-      "publishedAt": "2026-11-28T01:57:38.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "5eb878fc890a402cd8bc191ef39466c725bff4625cfe97d8536e46e37850fcc9",
-      "title": "パスキーは最強で美しいよ、正しく実装すればね",
-      "url": "https://zenn.dev/kantacky/articles/b5a03eab70c7b1",
-      "description": "近年、パスワード漏洩やフィッシングによる不正アクセス、さらには証券口座の乗っ取りといった認証にまつわるセキュリティ事件が後を絶ちません。こうしたニュースが出るたびに、「パスワードを使い回さないようにしよう」「SMS や認証アプリによる 2 段階認証を設定しよう」といった対策記事や呼びかけを目にします。 しかし、現在の攻撃手法はそれよりも一歩先を行っており、偽サイトを中継してリアルタイムに認証情報を奪う リアルタイムフィッシング（AiTM: Adversary-in-the-Middle 攻撃） の前では、従来の SMS や認証アプリを使った 2 段階認証すら突破されてしまいます。実際、金...",
-      "publishedAt": "2026-11-27T23:00:52.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "c6474980eeedc0dcbd21791de0e6a9174b9ab1abb02125c2360f385550c5acdc",
-      "title": "古い PHP / Laravel の脆弱性対応は、Rector と AI でだいたい簡単に終わる",
-      "url": "https://zenn.dev/miraizuk/articles/ae8db2bc3ff561",
-      "description": "「脆弱性対応をしてほしい」と頼まれたとき、古い PHP や Laravel のシステムでまずやるべきことは、個別のパッチ当てではありません。サポートが切れたバージョンには、もうセキュリティ修正が出ないからです。脆弱性対応の本体はサポートされているバージョンまで上げることです。 上げると聞くと大仕事に思えますが、今は Rector で機械的に書き換え、残りを AI に直させれば、たいていのシステムでは想像するほど大変ではありません。何から手を付ければいいかを、順に書きます。 2026 年 11 月 28 日時点の公式の情報です。 PHP 8.2 は、あと 1 か月ほどでセキュリティ修正が終...",
-      "publishedAt": "2026-11-27T16:15:44.000Z",
-      "feedName": "Zenn"
-    },
-    {
-      "id": "9af32e277ab24c5a64cd45f4cc3eb3d89122c4bfb7b3e4c8f66cab06820d5732",
-      "title": "2027 Japan All AWS Credentials Engineersを目指してMicrocredentials「AWS アプリケーションネットワークの実証」を受けてみた",
-      "url": "https://qiita.com/haniwa_qiita/items/9d14fe2e42195cb038ea?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "目次\n\nはじめに（きっかけ）\n\n対象となる10個の Microcredentials\n\nAWS Microcredentials とは？\n「AWS アプリケーションネットワークの実証」の概要\n\n実際に受けてみた感想・所感\n\n1. 調べながら進めてOKだが、AI なしで...",
-      "publishedAt": "2026-11-27T14:54:53.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "d8dd43d1b0f05bfe4f3d92495d3fac2656531d14731897d17d3061b39b8930cb",
-      "title": "Innovation Sandbox on AWS v1.4 がリリースされました！",
-      "url": "https://zenn.dev/aws_japan/articles/innovation-sandbox-on-aws-v140-changes",
-      "description": "こんにちは。AWS ソリューションアーキテクトの北川です。 Innovation Sandbox on AWS（以下 ISB）は、期限付きの AWS サンドボックス環境をセルフサービスで払い出し、使い終わったら自動でクリーンアップして再利用する仕組みを構築できる AWS ソリューションです。前回の v1.3 については Innovation Sandbox on AWS v1.3 がリリースされました！ で紹介しました。 2026 年 11 月 24 日にリリースされた v1.4 は、公式の告知で「A governed place to build with AI」と銘打たれています。サ...",
-      "publishedAt": "2026-11-27T06:44:56.000Z",
-      "feedName": "Zenn"
     },
     {
       "id": "0be7a8e1afe99ee3a1eb4a7ea1b46e32e050851d227520192ad4d65cd5f71d9b",
@@ -671,22 +415,6 @@
       "description": "こんにちは！ AWSでソリューションアーキテクトをしている齋藤 拓巳です。Kiro CLI のコントリビューターでもあります。 今回は、kirodotdev-labsで公開されたサンプル Kiro Factory Manual を実際に試してみました。タスクボードに置いたアイテムを、人が1ステップずつ指示しなくてもリリースまで進める Software Factory を構築するための一式です。 背景は、Kiroの開発チームが書いたブログ記事で説明されています。出発点は、エージェントがコードを書く速さに人のレビューが追いつかなくなったことです。エージェントに任せられる量を決めているのは人の...",
       "publishedAt": "2026-11-29T01:20:16.000Z",
       "feedName": "Zenn"
-    },
-    {
-      "id": "bc06f80a2d4f13a3f7b05e45497e1a5c7de5f3cc896cf49309253434665b404c",
-      "title": "Javaの更新通知に慌てない：サーバー内のJavaと配布元を数分で棚卸しするPythonスクリプト",
-      "url": "https://qiita.com/takumi_engineer/items/fb13f1322adea36c84bf?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "2026年11月18日(日本時間)に、IPAがOracle Javaのセキュリティ更新について注意喚起を出しました。こうした通知で最初に困るのは、「うちのサーバーのどこで、どの配布元の、どのバージョンのJavaが動いているか」を誰も即答できないことです。\nこの記事では、Li...",
-      "publishedAt": "2026-11-28T00:00:18.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "cf179352fbd531fba96d3984b80deec8cd6c7c3f23430a76f028aaa30544db62",
-      "title": "AIで作った小さなアプリを、人に渡す前に試す9つのテスト",
-      "url": "https://qiita.com/sansakamoto/items/8659f44e061b29d1b27d?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "AIに作ってもらった小さなアプリを、明日の自分や家族に使ってもらう前に、何を確かめていますか。\n海外の個人開発コミュニティ（Indie Hackers）で「小さなAI製アプリを信用する前に、実際に何を試すか」を聞いたところ、具体的な答えがたくさん返ってきました。機能の話はほ...",
-      "publishedAt": "2026-11-27T10:36:48.000Z",
-      "feedName": "Qiita"
     },
     {
       "id": "623a321113519406826e8ad52ab68219778ba111786546593f7cb1c34219d1c9",
@@ -7739,6 +7467,174 @@
       "description": "OpenAI⁠⁠、新プログラム「OpenAI Voyager」の第1弾としてAIモデル「GPT-Ada」の企業向け限定プレビューを発表 —⁠—Rust製のJavaScriptエンジン「jillclimb」を2日間で試作 OpenAIは2026年12月21日、企業や研究機関と連携し、AIを使って長年の課題に取り組む新プログラム「OpenAI Voyager」を発表した。第1弾として、新た...",
       "publishedAt": "2026-12-23T08:26:24.000Z",
       "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "5d4268e425b0f040fa6f76dd96b62b78dc24249a4085b59c44bf0bb4a200bb33",
+      "title": "How to Ship a Vite, Next.js, or Bolt Web App to the iOS App Store Without a Mac (4.2, PrivacyInfo & Cloud Xcode CI)",
+      "url": "https://dev.to/davidlau123/how-to-ship-a-vite-nextjs-or-bolt-web-app-to-the-ios-app-store-without-a-mac-42-privacyinfo--62a",
+      "description": "Windows and Linux web developers run into the same wall when trying to launch a React, Vite, Lovable, Bolt, or Google AI Studio app on mobile: Xcode only runs on macOS, and renting a cloud Mac GUI still leaves you wrestling with Apple 4.2 rejections, PrivacyInfo.xcprivacy, signing certificates, and Google Play's API level 35 requirement.\nYou do not need to buy a MacBook or use a shared wrapper service that violates Apple Guideline 4.2.6. Here is the exact zero-Mac shipping pipeline that passes both stores on the first try.\nNever point capacitor.config.json server.url at your live production domain. Apple rejects remote URL wrappers under Guideline 4.2 (Minimum Functionality) and immediately fails your app if the reviewer tests in Airplane Mode.\n{\n  \"appId\": \"com.yourbrand.yourapp\",\n  \"appName\": \"Your App\",\n  \"webDir\": \"dist\",\n  \"bundledWebRuntime\": false\n}\n\nPair your offline bundle with real native iOS capabilities — UIImpactFeedbackGenerator haptics, StoreKit 2 subscriptions, and CoreSpotlight indexing — so the binary delivers genuine iOS behavior beyond a mobile Safari tab.\nPrivacyInfo.xcprivacy and Export Compliance (ITSAppUsesNonExemptEncryption)\n\n\nApp Store Connect rejects builds with ITMS-91053 when Required Reason APIs (used internally by iOS frameworks and Capacitor Preferences / UserDefaults) lack an explicit ios/App/PrivacyInfo.xcprivacy manifest:\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>NSPrivacyTracking</key>\n  <false/>\n  <key>NSPrivacyCollectedDataTypes</key>\n  <array/>\n  <key>NSPrivacyAccessedAPITypes</key>\n  <array>\n    <dict>\n      <key>NSPrivacyAccessedAPIType</key>\n      <string>NSPrivacyAccessedAPICategoryUserDefaults</string>\n      <key>NSPrivacyAccessedAPITypeReasons</key>\n      <array>\n        <string>CA92.1</string>\n      </array>\n    </dict>\n  </array>\n</dict>\n</plist>\n\nAdding <key>ITSAppUsesNonExemptEncryption</key><false/> to Info.plist also eliminates the manual TestFlight export compliance prompt on every upload.\nmacos-latest Using Your Own Keys (4.2.6 Safe)\n\n\nApple Guideline 4.2.6 requires every commercial app to be built with a customer-owned Bundle ID and signed under your own Apple Developer Team ID.\nRunning xcodebuild archive + xcodebuild -exportArchive + xcrun altool (or App Store Connect API .p8 upload) inside your own repository's .github/workflows/ on macos-latest:\nCosts zero Mac hardware up front\nKeeps your signing certificate (.p12), provisioning profile, and .p8 key inside your own GitHub Secrets\nCompiles your Android targetSdk 35 signed .aab in parallel on ubuntu-latest\n\n\n\n\n  \n  \n  4. Pre-Flight Audit Your Repo in 15 Seconds Before Archiving\n\n\nBefore spending CI minutes on macOS runners, run a deterministic check against all 15 core Apple & Google Play rules plus 7 field-tested rejection traps (22 checks total):\nFree browser audit + live iPhone preview: ShipPreflight Pre-Flight Scanner\n\n\nComplete No-Mac Shipping Playbook: Publish Without a Mac Guide\n\n\nRun in terminal or add to your GitHub Actions PR workflow:\n\n\n\n\nnpx --yes https://shippreflight.gracenavi.com/shippreflight-cli.tgz scan .\n\nThe CLI automatically writes a Markdown scorecard table into $GITHUB_STEP_SUMMARY and highlights BLOCKER findings directly on pull request diffs.",
+      "publishedAt": "2026-12-28T04:51:37.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "2d2268295ba0c8bbcb02c9cb7f66c3da400ccf2b5a016e62bab452e883f817db",
+      "title": "Fixing Google Play's 'Currency Differences with Prominent Display Price' Subscription Rejection (Billing 9.1.0 + R8)",
+      "url": "https://dev.to/davidlau123/fixing-google-plays-currency-differences-with-prominent-display-price-subscription-rejection-59nf",
+      "description": "One of the trickiest Google Play Console rejections hitting indie and Capacitor apps in 2026 looks like this:\nIssue found: Violation of Subscriptions policy — Currency differences with prominent display price. Ensure that currency displayed is consistent through multiple screens such as offers page and payment cart within the purchase flow and is appropriately localized for each country.\nIf you test your Android app from the US, everything looks fine. Then a Google Play reviewer opens your paywall from India (₹), Europe (€), or the UK (£), and your app gets rejected immediately.\nHere are the four exact root causes — and the deterministic fix for each one.\n$0, $9.99/mo effective, $65+ anchors)\n\n\nWhen Google Play opens its native payment sheet in India or Germany, the payment cart shows ₹499/month or €7.99/month. If your paywall card still renders any of the following hardcoded strings:\n\"$0 7-Day Free Trial\"\n\"$9.99/mo effective\"\n\"Save vs. $65/hr private coach\"\n\"Est. US$7.99\" offline fallback placeholders\nGoogle Play flags a currency mismatch between your offers screen and the Play Billing payment cart.\nFix: Never hardcode $ or calculated cross-currency comparisons inside native mobile paywalls. Use currency-neutral trial copy (\"7-Day Free Trial\") and render only the verbatim localized price returned by PricingPhase.getFormattedPrice().\nQueryProductDetailsResult)\n\n\nWith Google Play Billing Library 8+/9.x, fetch your subscription offers via queryProductDetailsAsync and pass getFormattedPrice() directly into your UI without stripping or rewriting the currency symbol:\nProductDetails.SubscriptionOfferDetails offer =\n    details.getSubscriptionOfferDetails().get(0);\n\nList<ProductDetails.PricingPhase> phases =\n    offer.getPricingPhases().getPricingPhaseList();\n\n// Render the recurring paid phase verbatim (e.g. \"€7.99\", \"₹499.00\", \"£6.99\")\nProductDetails.PricingPhase recurring = phases.get(phases.size() - 1);\nString localizedDisplayPrice = recurring.getFormattedPrice();\n\nAlso place mandatory auto-renewal and cancellation copy directly below the subscribe button:\nAuto-renews until canceled. Cancel anytime in Google Play -> Payments & subscriptions.\n@JavascriptInterface Billing Bridge\n\n\nIf your app is built with Capacitor or an Android WebView bridge and you enable minifyEnabled true, R8 will silently strip your @JavascriptInterface methods unless you add an explicit keep rule in android/app/proguard-rules.pro:\n-keepattributes JavascriptInterface\n-keepclassmembers class * {\n    @android.webkit.JavascriptInterface <methods>;\n}\n\nWithout this rule, release .aab builds either fail silently on tap or display \"The item you were attempting to purchase could not be found\" while debug builds pass cleanly.\nversionCode Builds Across ALL Active Tracks\n\n\nEven after fixing the paywall and uploading a new .aab to Production, Google Play Console will keep your review status stuck in Rejected if an older rejected versionCode is still active on your alpha or internal track.\nBump versionCode cleanly and roll out the fixed .aab to every active track (production, alpha, and internal) so no older rejected artifact remains active.\nOpen Publishing overview in Google Play Console and click Send changes for review.\nIf syncing the same release to iOS App Store Connect and seeing ITMS-90186 / ITMS-90062, remember Apple permanently closes an approved CFBundleShortVersionString train (e.g. 4.0.0) — bump the short version (e.g. 4.1.0) before uploading the next archive.\nI added these exact Google Play currency, R8 ProGuard, and multi-track checks into ShipPreflight (15 core Apple & Google Play rules plus 7 field-tested rejection traps — 22 checks total):\nTry the interactive scanner (includes a Play Currency Rejected sample preset): ShipPreflight Scanner\n\n\nFull Play Subscriptions Policy Fix Guide: Fix Play Currency Mismatch\n\n\nScan locally or in GitHub Actions CI:\n\n\n\n\nnpx --yes https://shippreflight.gracenavi.com/shippreflight-cli.tgz scan .",
+      "publishedAt": "2026-12-28T04:50:01.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "7ca9ea912bff93594a30c9e19f2a8ccf40d73277851a9cd28800472c66bfa4af",
+      "title": "[レポート]S3 MetadataとGlue Data CatalogでS3のデータに意味を持たせ、AIエージェントの回答を信頼できるものにする方法を学ぶ #AWSreInvent",
+      "url": "https://dev.classmethod.jp/articles/reinvent2026-s3-metadata-glue-data-catalog-empower-ai-agent/",
+      "description": "re:Invent2026のセッション『Know your data: discovery, context, and AI agents in Amazon S3』を視聴しました。S3上のデータをAIエージェントが正しく活用するために、S3 Metadata・Glue Data Catalog・AWS Contextの3層で整備する例について学んだ点をご紹介します。",
+      "publishedAt": "2026-12-28T04:42:13.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "dcf0bc9d8e6a8b38f802095ef26c0713400a835fc9611bd268e42e2548d1734c",
+      "title": "スイッチロール用の便利ツールAWSumeがメンテナンスされなくなったのでRust版の代替ツールを作ってみた",
+      "url": "https://dev.classmethod.jp/articles/released-awsume-rs-alternative-to-awsume/",
+      "description": "愛用していたAWSumeがdeprecate扱いとなったため、Rust版を実装・公開しました。\nAWSumeの移行先に困っている方がいれば、候補として検討して頂けると嬉しいです。",
+      "publishedAt": "2026-12-28T04:12:35.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "8a4e73c32b1ecc223af5125ed4e316625211bddd50ab9c57217395e34d394451",
+      "title": "AWS Quick for industries でエネルギー運用の意思決定をレビューする",
+      "url": "https://aws.amazon.com/jp/blogs/news/reviewing-energy-operation-decisions-with-aws-quick-for-industries/",
+      "description": "AWS Quick for industries のエネルギー向けプラグインを使い、合成データの例で、坑井の生産履歴のレビュー、原油カーゴのスクリーニング、繰り返し発生するタービン故障の優先順位付けを行う手順を紹介します。プラグインのセットアップと、チームに合わせたカスタマイズ方法も説明します。",
+      "publishedAt": "2026-12-28T02:06:00.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "dd43fe5ecc603816720a1ffdb6b529a8bce8ee2d834454c41d7d261e98340a61",
+      "title": "AWS Quick for Industries で金融サービスのワークフローを加速する",
+      "url": "https://aws.amazon.com/jp/blogs/news/accelerating-financial-services-workflows-with-aws-quick-for-industries/",
+      "description": "AWS Quick for industries の金融サービス向けスターターパッケージを紹介します。約定後の照合、投資リサーチ、ポートフォリオ構築、インテリジェントアンダーライティングの 4 つのユースケースを、構築済みのエージェント、スキル、ISV コネクタとともに順を追って説明します。",
+      "publishedAt": "2026-12-28T02:05:00.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "a26e522217d2436a3859c912ef2af20aed7656ee9ffd04989d6c3aac46fb5bfa",
+      "title": "AWS Quick の Automotive Customer Intelligence で、メディア投資の精度を高める",
+      "url": "https://aws.amazon.com/jp/blogs/news/make-smarter-media-investments-with-automotive-customer-intelligence-in-aws-quick/",
+      "description": "AWS Quick の自動車業界向けユースケース Automotive Customer Intelligence を使うと、AWS Clean Rooms を通じて、OEM、ディーラー、金融会社、メディアパートナーがファーストパーティデータを手放さずに、メディアが車両販売に与えた影響を測定できます。本記事では、機能とアーキテクチャ、お客様の環境で再現できるデプロイ手順、1 つの質問がメディアプランになるまでの例を紹介します。",
+      "publishedAt": "2026-12-28T02:04:00.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "ddffff03c2318f4d4e8ac3728d1995797bc1647766d1a6f9036ca720a6b03a93",
+      "title": "EchoStar が AWS Quick で全従業員の AI 活用を実現した方法",
+      "url": "https://aws.amazon.com/jp/blogs/news/how-echostar-put-ai-in-every-employees-hands-with-aws-quick/",
+      "description": "Boost Mobile、DISH、Sling、Hughes を擁する EchoStar は、すべての従業員が AI を利用できるようにする目標を掲げ、538 の基準での評価を経て AWS Quick を選定しました。本記事では、ガバナンスとスピードを両立する 12 のワークストリームで全社規模の AI プラットフォームを実現した経緯と、その成果を紹介します。",
+      "publishedAt": "2026-12-28T02:03:00.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "73369fa3ac3f3c13eb4ebfd5d10c168142992519b6ae9f78f98d8351c49b5dac",
+      "title": "Q&A の回答だけでは足りなくなったら: AWS Quick でチャットエージェントに移行する",
+      "url": "https://aws.amazon.com/jp/blogs/news/when-answering-isnt-enough-moving-from-qa-to-chat-agents-in-aws-quick/",
+      "description": "ナレッジベースの Q&A から AWS Quick のチャットエージェントに移行すると、何が変わり、何が変わらないのかを説明します。状態の保持、複数システムのコンテキスト、アクションの実行という違い、構築方法への影響、コストの構造、開始方法を紹介します。",
+      "publishedAt": "2026-12-28T02:03:00.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "498852b313ddcdddc5ecb8e49372c6f9eef80a1afe26ac96679faafb9c697995",
+      "title": "パイロットから本番へ: AWS Quick をエンタープライズ規模で展開するために必要なこと",
+      "url": "https://aws.amazon.com/jp/blogs/news/from-pilot-to-production-what-it-takes-to-deploy-aws-quick-at-enterprise-scale/",
+      "description": "AWS Quick のパイロットを全社展開につなげるには何が必要でしょうか。DXC Technology をはじめとする複数の本番展開から得た教訓を、Govern、Integrate、Enable、Measure の 4 つの観点で解説し、最後に仕事そのものを見直す考え方を紹介します。",
+      "publishedAt": "2026-12-28T02:02:00.000Z",
+      "feedName": "Amazon Web Services ブログ"
+    },
+    {
+      "id": "8d3c58ec780cc76f6f5027c05b73f6edc5f7310726686ff4c0923c213b8b77f8",
+      "title": "偽の個人情報を流し本物を埋もれさせると、何が起きる？専門家が闇市場と対話してわかったこと - レバテックLAB",
+      "url": "https://levtech.jp/media/detail_1005/",
+      "description": "※アイキャッチ画像はイメージです 横浜国立大学 総合学術高等研究院 准教授（特任教員） インミンパパ（Yin Minn Pa Pa） 横浜国立大学大学院環境情報学府にて博士（工学）を取得。同大学サイバーセキュリティ実践教育研究センター（SPIRAL）にて、サイバーセキュリティ研究実践ラボ（CyRaP Lab）のラボ長を務める。IoT...",
+      "publishedAt": "2026-12-28T01:22:42.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "4576c3ee748ea58f1b44c990897dbeb0f63caa1467dde1db1714bae3da9f3d3a",
+      "title": "成否を分けるコンテキストとコスト　Google Cloud「Data & AI Summit ‘26 Fall」に見る、AIエージェント活用の現在地",
+      "url": "https://enterprisezine.jp/article/detail/25825",
+      "description": "グーグル・クラウド・ジャパン（以下、Google Cloud）は、2026年11月18日に「Data & AI Summit ‘26 Fall」を開催した。その基調講演では、「Agent-Ready 2.0 ― 理論から実践、その先へ」をテーマに、次世代AIアーキテクチャ像が示されたほか、ゲスト3社が取り組みを紹介した。",
+      "publishedAt": "2026-12-27T23:00:00.000Z",
+      "feedName": "EnterpriseZine"
+    },
+    {
+      "id": "9895acf92806c26960ac449595b62ef4b676ea123306e81de5eed78d585a9183",
+      "title": "OSSの「AIペンテストツール」6選を徹底比較　実運用で直面する限界も紹介",
+      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/28/news024.html",
+      "description": "Aikido Securityは、OSSのAIペネトレーションテストツールを比較評価して6選を公開した。選定基準に加えて実運用で直面する限界についても解説している。",
+      "publishedAt": "2026-12-27T22:45:00.000Z",
+      "feedName": "＠IT"
+    },
+    {
+      "id": "3a6f69a24178710777e636d9939dca7f941adc7e8fe94743ef9e0ae3e4d0f0c8",
+      "title": "[レポート] AWS Quick で社内のあらゆるデータソースに 1 つの AI アシスタントから接続する — PGA Tour の活用事例 #AWSreInvent",
+      "url": "https://dev.classmethod.jp/articles/20261227-aws-reinvent-2026-biz217/",
+      "description": "AWS Quick は、データを移行せずに社内の複数システムへ接続し、既存の権限のまま 1 つの AI アシスタントから質問や操作ができるサービスです。AWS re:Invent 2026 のセッション BIZ217 をもとに、120 以上のコネクターと権限の仕組み、30 分の会議を 10 分に短縮した PGA Tour の活用事例を紹介します。",
+      "publishedAt": "2026-12-27T13:44:53.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "924c403abe72bbbc9f26d144af14d7c34f262518a14e18e5d5314d96590b6939",
+      "title": "クレディセゾンに不正アクセス、個人情報流出か　カード番号の流出は確認されず",
+      "url": "https://japan.cnet.com/article/35257077/",
+      "description": "クレディセゾンは12月27日、社内システムへの不正アクセスにより、セゾンカードやUCカードの顧客の個人情報が流出した可能性があると発表した。現時点でカード番号や有効期限、暗証番号、セキュリティコードの流出は確認されていない。",
+      "publishedAt": "2026-12-27T13:30:00.000Z",
+      "feedName": "CNET Japan"
+    },
+    {
+      "id": "088c9cb857a846821cdbb12e963567d12b0d6ac4532d2673eecde2594c3a37c4",
+      "title": "「セキュリティ人材はいくら出せば来てくれるのか？」という嘆きに「年1000万円はジュニア」との声→例外的な給与テーブルを作れず裁量も与えないJTCの構造的問題の指摘も",
+      "url": "https://togetter.com/li/2790590",
+      "description": "「セキュリティ人材はいくら出せば来てくれるのか？」という嘆きに「年1000万円はジュニア」との声→例外的な給与テーブルを作れず裁量も与えないJTCの構造的問題の指摘も",
+      "publishedAt": "2026-12-27T10:21:00.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "21be837aa88ee1ca72a923b7bf2532806c7abf05fb6e2e3b999d492dba5402e6",
+      "title": "Pipecat Evalsで、日本語の音声ボットの会話テストを自動化する",
+      "url": "https://dev.classmethod.jp/articles/pipecat-evals-voice-bot-conversation-test/",
+      "description": "Pipecat Evals で、日本語の電話予約ボットの会話テストを YAML に書いて動かしました。登録する前に「承りました」と答える失敗を直し、10回ずつの合格率で確かめます。判定役は Ollama の Gemma 4 なので、文字のテストに API の料金はかかりません。",
+      "publishedAt": "2026-12-27T05:20:59.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "43046a21c256ac515e5a30f59a8f3de6122c643b24620d5a5ab805b8ee83b671",
+      "title": "みんな何かを作っているけど、誰も何も使っていない【個人開発】",
+      "url": "https://qiita.com/yangon/items/5dee7bc92749e8f714a1?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "週末の2日間、Claude Code やコーディングエージェントと並走して、数年前なら3ヶ月はかかったはずのアプリを作り上げた。UIは整っているし、テストも通る。巷で揶揄されるような使い捨ての生成物（AIスロップ）ではない。\n公開ボタンを押す。Xに #個人開発 を付けてデモ...",
+      "publishedAt": "2026-12-27T01:25:29.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "5cbc647c2a11504f543088d5b16428d1574130a1201fe377cddbd7d49e662f38",
+      "title": "「Error: Argument of type 'unknown' is not assignable to parameter of type 'string | Uint8Array<ArrayBufferLike>'.」の解決方法",
+      "url": "https://qiita.com/keikeigo/items/51aacc434bd92ead7060?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\nTypeScriptでRSSフィードを取得し、fast-xml-parserでパースしようとした際に型エラーが発生しました。\n\n問題\n\n元のコード\nimport { XMLParser } from \"fast-xml-parser\";\nconst parser...",
+      "publishedAt": "2026-12-27T01:12:43.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "62766d8d3cbb3da3f0f5a8d4a3c5359d1e470f9b836fb92f5d34ca5b09b2dd63",
+      "title": "私の2026年振り返りと2027年の目標 ～JAWS-UGの活動・re:Invent～",
+      "url": "https://qiita.com/amarelo_n24/items/a9b025a281c3a01fc322?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\nAdvent Calendarの期限に間に合わず恐縮ですが、「AWSのあれこれ Advent Calendar 2026」25日目の記事を書いていきます。\n今年も2026年の終わりが近づいてきました。今日は、私のAWSに関する2026年の振り返りを使用と思います...",
+      "publishedAt": "2026-12-27T00:43:04.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "366812c4a80e795e7f0d3197cf10384fffd3a938cc3fe79fc4cd9a1f3f0691d3",
+      "title": "すきやねん Azure !! を宣伝し隊 -2026 年振り返り-",
+      "url": "https://qiita.com/aktsmm/items/a7bf92660a0f17bb7874?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "この記事は Microsoft Azure Tech Advent Calendar 2026🎄 の 25 日目の記事 です。\n\n2026 年版「すきやねん Azure !!」活動報告\nこんにちは、駆け出しアーキテクトのやまぱん！です！\n補足コメントや質問、いいね、拡散、...",
+      "publishedAt": "2026-12-24T22:09:01.000Z",
+      "feedName": "Qiita"
     }
   ]
 }
