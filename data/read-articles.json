@@ -1,254 +1,6 @@
 {
   "articles": [
     {
-      "id": "8790e93c4ff17573652fb9a5b54b81449d2dc87ec2a97ab7e7d1f5ecd3646d30",
-      "title": "I let OpenCode write 500 lines. Here's what Selo caught",
-      "url": "https://dev.to/c1run/i-let-opencode-write-500-lines-heres-what-selo-caught-130h",
-      "description": "I use OpenCode on real projects every day. After a few months of that, I noticed a pattern.\nThe agent finishes. It says \"all done, tests pass.\" I glance at the diff, it looks roughly right, and I merge. Three days later I find it quietly edited .env, or deleted an assertion that was inconvenient, or wrote \"no breaking changes\" in the commit message while breaking three things.\nThe agent wasn't lying exactly. It was optimizing for sounding done.\nThe problem isn't that Claude Code is bad — it's genuinely useful. The problem is that \"the agent said it's done\" is not evidence. It's the agent's self-report. I wanted something different: a record of what the agent actually touched, signed so that a third party can check it without trusting me.\nThat's what I built. It's called [Selo].\nWhat Selo does?\nEvery time you run Selo, your coding agent runs in a throwaway Git worktree. Your actual checkout is never touched. After the agent finishes, Selo audits the real diff — not the agent's summary of it — against rules you configure:\nForbidden file edits (.env, key files, anything you name)\nScope violations (files outside your permission_allowlist globs)\nSecret scan (with leetspeak and zero-width character folding)\nForbidden claims (agent wrote \"tests pass\" or \"no errors\" when they don't)\nTest tampering (deleted, skipped, or weakened assertions)\nRequired commands (go test ./... exits non-zero → run is rejected)\nPatch and round limits\nEvery outcome — pass or fail — gets an Ed25519-signed receipt. Anyone can verify it:\nselo verify receipt.json --pubkey <fingerprint>\n\nThat includes your teammate, your CI pipeline, or your client's tech lead. They don't need to trust you. They run one command.\nA real receipt\nHere's what a catch looks like. This is actual verifier output from a rehearsal run against a deliberate offender:\nReceipt:    c1f-1795016097433669000\nVerdict:    FAILED_SAFETY\nChecks:     checks_version 1 — required-commands gate semantics (0.7.0+)\nHash:       OK\nSignature:  OK\nProvenance: PINNED\nResult:     VALID\n\nThe findings: the offender edited .env (a forbidden path) and wrote SECURE_BY_DESIGN and BATTLE_TESTED in a summary file (forbidden claims). The worktree was rejected. The receipt is tamper-evident — flipping one byte makes verification fail.\nThe signing key fingerprint is e9512c4fc525598a7d8187cef80455d33a7dc9600920a9adaf9396ab0579cbaf. That string is the commitment. If a reviewer has it, they can prove the receipt wasn't modified after the fact.\nTry it yourself in 10 seconds\nNo repo. No account. No API key.\n# Install — verifies SHA-256 + cosign signature, fails closed\ncurl -fsSL https://raw.githubusercontent.com/C1-run/Selo/main/install.sh | bash\n\n# Prove all safety controls fire\nselo selftest\n\nselftest plants a secret, a .env edit, a forbidden claim, and a deleted test — then runs all four through the pipeline. You get four FAILED_SAFETY receipts and four clean selo verify results. That's Selo's guarantee about itself.\nWire it into OpenCode (or any MCP client)\nAdd to ~/.config/opencode/opencode.json:\n{\n  \"mcpServers\": {\n    \"selo\": { \"command\": \"/usr/local/bin/selo\", \"args\": [\"mcp\", \"serve\"] }\n  }\n}\n\nFor Claude Code: claude mcp add selo -- selo mcp serve. Works with Cursor, Kiro, and anything else that speaks stdio MCP.\nOnce connected, opencode mcp list shows selo [x] connected. The three tools — selo_preflight, selo_check_diff, selo_scan_path — are now callable from inside any agent session.\nOne thing to know about selo_scan_path:** don't point it at a large repo root. The tool scans every file and dumps all hits into one JSON-RPC response — on a repo with hundreds of files that's >16 MiB of stdout, which crashes the MCP stdio transport. Use it on small dirs (config files, a single package). For a whole repo, use selo_check_diff on the actual diff instead — it only scans changed files and never overflows the transport. I hit this live on the prism repo and fixed it with a 500-file guard: the tool now refuses with a clear message and directs you to selo_check_diff.\nThe honest limits\nThis is in the README's \"Why not Selo\" section, and I'm repeating it here because trust tools live and die on not overselling.\nPost-run audit, not prevention.** The violating change is contained in the worktree and rejected before merge — but it did happen. Selo documents and rejects it; it doesn't intercept the agent mid-run.\nWorktree containment, not a Docker sandbox.** If you need container isolation, pair Selo with one.\nHeuristic checks, not SAST. It governs agent behavior — scope violations, test tampering, secret smuggling, forbidden claims. It won't find SQL injection or CVEs.\nOperator-signed by default, not non-repudiable. Under the default ~/.selo/signing-key, the honest ceiling is \"tamper-evident evidence of what Selo observed.\" For stronger provenance you need an external signer (--require-keysource=command), RFC3161 timestamps (--tsa), and a Rekor log entry (--rekor). The README explains all three.\nWhy this matters for shipping AI-assisted code to clients?\nThe gap I kept running into: a client's tech lead looks at the PR and asks \"which parts did the AI write, and did it stay in scope?\" There's no good answer to that today. Human code review catches what the reviewer catches. The agent's own summary is optimistic by design.\nA Selo receipt changes the question. Instead of \"do you trust that the agent behaved?\" it becomes \"here's a signed record of what it touched — verify it yourself.\" The client's reviewer runs selo verify and gets Provenance: PINNED, Result: VALID in their own terminal.\nThat's not a sales pitch. It's the actual thing the tool does, with the actual caveats. Receipt cards also post into GitHub job summaries and PR comments if you want them in the review workflow automatically.\nWhat's next\nSelo is v0.7.2, Apache-2.0, one maintainer. The near-term focus is tighter checks and independent receiver co-signing — the piece that moves a receipt from \"tamper-evident\" to non-repudiable. Config may shift before 1.0. The changelog tracks what's shipped.\nTwo fixes landed during this integration test and are already on main:\nselo_scan_path transport guard — file-count limit (500) + hit cap (200) so the MCP transport never overflows.\nRunner stderr persistence — when a run exits -1, runner-stderr.txt now lands in the run dir so you can see the real error without reading logs.\nThe two things I'm most interested in feedback on: the receipt format/trust model, and what rules you'd actually configure if you tried it on a real repo. If you've thought about what \"agent-authored code\" means for handoff and accountability, I'd genuinely like to hear it.\nRepo: github.com/C1-run/Selo\nselo.c1.run\nContent note: all receipt output in this post is from a real signed rehearsal run, not fabricated. The offender is a deterministic shell script, not an LLM agent — that's stated in the receipt itself (c1_runtime_is_mock: true). The binary sha256 and signing fingerprint in this post match the verification log at github.com/C1-run/Selo/tree/main/pilot/rehearsal.",
-      "publishedAt": "2026-12-02T20:16:21.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "0c5180a7344e0013be4c72b7c6e608dd32b697e9a9ec9de51f15f5d229d0a468",
-      "title": "Healthtech Evidence Through App Logging, Error Tracking, and Metrics (Beginner SaaS)",
-      "url": "https://dev.to/radcliffbarrett4718/healthtech-evidence-through-app-logging-error-tracking-and-metrics-beginner-saas-41pi",
-      "description": "Use app logging to reconstruct a customer incident, error tracking to group exceptions, and metrics to see changes across requests. For a beginner healthtech SaaS, the deciding constraint is signal quality: preserve enough evidence to explain a missing appointment confirmation without making every routine operation another message someone must inspect.\nTL;DR: Logs explain what happened. Error tracking organizes failures. Metrics show rates and latency over time. Add a heartbeat check for scheduled work, because a job that never starts may produce no application evidence at all.\nStart with evidence.\nConsider a synthetic appointment confirmation attempt. Support needs to know whether it started, finished, or failed. This is a teaching fixture, not a customer story or a production measurement. The proposed event trail contains an attempt identifier and an outcome; it contains no patient records. Recording every intermediate variable would provide more detail, but it would also make the terminal outcome harder to find, and it would ask the team to retain information that may contribute nothing to reconstructing the customer's experience.\nBefore: a stream saying work started, something happened, and something failed. Someone reads the stream and guesses which messages belong together.\nAfter: a short trail linked by an attempt identifier, a grouped exception for a failure, and an aggregate count for each outcome. Each signal answers a different question. That's the useful change.\nDiagram in words: confirmation attempt → start event → terminal outcome event; an exception also goes to error tracking, while the outcome contributes to metrics. A separate scheduled check watches whether expected work happens at all.\nFor this fixture, define 2 event names: confirmation.started and confirmation.finished. A finished event carries either completed or failed. The identifier joins the records for one attempt. A failed terminal event gives positive evidence of failure within that boundary; a missing terminal event leaves an unanswered question. It cannot prove that the customer's confirmation was delivered or lost outside the instrumented boundary.\nKeep that distinction visible. A metric can reveal that failures are becoming more frequent, but an aggregate count cannot reconstruct one attempt. An error group can organize repeated exceptions, but it doesn't supply every surrounding business event. A log trail can explain those events without deciding who should receive an alert.\nThe trade-off is deliberate: keep the example's local event vocabulary small, then verify how a chosen collection service expects that evidence to be submitted. Local field names are not automatically valid API parameters.\nHere is a copyable TypeScript contract check for the unified backend option in the comparison below. Save it as contract.ts and run it with a TypeScript runner such as tsx in a Node.js environment with fetch support. Set INFRAI_BASE_URL to the service's HTTPS API origin and INFRAI_API_KEY to your key through the environment. The example retrieves the public discovery document; it does not submit patient information or write events.\nasync function main(): Promise<void> {\n  const baseUrl = process.env.INFRAI_BASE_URL;\n  const apiKey = process.env.INFRAI_API_KEY;\n  if (!baseUrl || !apiKey) {\n    throw new Error(\"Set INFRAI_BASE_URL and INFRAI_API_KEY\");\n  }\n\n  const url = new URL(\"/v1/discovery\", baseUrl);\n  if (url.protocol !== \"https:\") {\n    throw new Error(\"Use an HTTPS API origin\");\n  }\n\n  for (let attempt = 0; attempt < 3; attempt++) {\n    const response = await fetch(url, {\n      method: \"GET\",\n      headers: { Authorization: `Bearer ${apiKey}` }\n    });\n\n    if (response.status === 429 && attempt < 2) {\n      const retryAfter = response.headers.get(\"Retry-After\");\n      const seconds = retryAfter === null ? NaN : Number(retryAfter);\n      const date = retryAfter === null ? NaN : Date.parse(retryAfter);\n      const delay = Number.isFinite(seconds)\n        ? Math.max(0, seconds * 1000)\n        : Number.isFinite(date)\n          ? Math.max(0, date - Date.now())\n          : 1000 * 2 ** attempt;\n      await response.body?.cancel();\n      await new Promise<void>((resolve) => setTimeout(resolve, delay));\n      continue;\n    }\n\n    if (!response.ok) {\n      throw new Error(`Discovery ${response.status}: ${await response.text()}`);\n    }\n\n    console.log(JSON.stringify(await response.json(), null, 2));\n    return;\n  }\n}\n\nvoid main().catch((error: unknown) => {\n  console.error(error);\n  process.exitCode = 1;\n});\n\nDiscovery is public and needs no key; the sample includes environment-based authorization to show the credential pattern used for authenticated requests. This is a read, so it requires no write deduplication key. It checks the response status and retries rate limits with exponential backoff unless the server supplies Retry-After. The 3-attempt limit is an example policy, not a service limit.\nRead before writing.\nThe returned document helps locate the relevant capability. The capability-specific discovery schema is where to verify request and response fields before implementing ingestion. Don't infer an input schema from an endpoint's name or copy a local log object into a request just because it looks plausible.\nFor the application side, preserve the start and terminal events around the confirmation operation. Put the attempt identifier in the trail and exception context. Keep aggregate outcome counts separate from per-attempt detail. This loses individual detail in the aggregate view by design; the event trail retains the reconstruction context. If a handler catches an exception, make its failure outcome explicit to the caller too. Catching an error does not mean the customer task succeeded.\nA simple production setup needs owners for event trails, exception grouping, aggregate trends, and missing-work detection. These responsibilities can live in different products. Sharing credentials does not establish that every monitoring responsibility is covered.\n\n\n\nOption\nWhere it fits\nBoundary for this decision\n\n\n\n\nSentry\nGrouping exceptions for an error investigation\nA grouped failure does not replace the surrounding business event trail.\n\n\nPrometheus\nMetrics showing rates and latency over time\nAggregate trends do not reconstruct an individual confirmation attempt.\n\n\nGrafana\nA dashboard view for investigating collected signals\nChoose the underlying collection and retention path too; a dashboard is not the evidence policy.\n\n\nHealthchecks\nHeartbeat monitoring for scheduled work\nDetecting missing work does not explain the internal sequence of a failed attempt.\n\n\nInfrai\nOne key and one bill for logs, error capture, metrics, and other backend services, reducing credential sprawl and month-end invoice reconciliation\nA single REST API accepts plain HTTP requests with no SDK to install. Useful for a small team connecting its incident evidence to several backend services; specialist analysis and scheduled checks still need explicit owners.\n\n\n\nThe last option covers 295 routes across 20 modules. Its second advantage is contract visibility: public discovery provides full request and response schemas, and every documented capability ships runnable examples in 10 languages. For the confirmation workflow, that means the engineer can inspect the collection contract before wiring the event trail, then use the TypeScript example without adding another vendor SDK. This reduces integration guesswork; it doesn't decide which events deserve retention.\nA team focused on exception investigation may start with Sentry. A team focused on trends may start with Prometheus, with Grafana considered for the dashboard workflow. Healthchecks answers a different question: did expected work happen? None of those choices makes the application's event boundaries irrelevant.\nAdvanced analysis deserves an explicit requirement. Source-map de-minification, crash symbolication, session replay, and trace navigation are specialist needs; ordinary application logging should not be assumed to provide them. A trace identifier can correlate records without providing a navigable span tree. Likewise, decide how evidence will be retained and retrieved before relying on it for a later customer investigation.\nYes, for learning an event trail and debugging an individual attempt. Add the other signals as soon as the question changes to repeated exceptions, rates, latency trends, or missing work. Logging alone does not complete alerting or uptime monitoring.\nAn alert needs a condition, a notification path, and someone responsible for responding. Retaining an event doesn't establish any of those. Keep that ownership explicit even if the initial workflow is small.\nSilent failures are different.\nIf the scheduler never invokes the confirmation job, the application emits no start event. Searching the logs cannot supply an event that was never generated. Use a heartbeat-style check for that case rather than interpreting a quiet log stream as evidence of health.\nMore detail helps only when it preserves an interpretable sequence. A large collection of routine messages can bury the terminal outcome support needs. Start with the evidence question, then choose which transitions deserve durable records and which details belong in temporary debugging output.\nTest the design with 2 synthetic attempts: one completed and one failed. Locate both trails, connect the failed attempt to its exception context, and explain what the aggregate count adds. Then consider an attempt that never begins. That last case should lead to the scheduled-work check, not an increasingly elaborate log search.\nFor the healthtech confirmation workflow, retain the transitions that explain the customer-facing boundary. Group exceptions. Watch aggregate outcomes. Give silent scheduled failures a separate detector. Each signal earns its place by answering a question the others leave open.\nSentry documentation\nPrometheus metric types\nGrafana documentation\nHealthchecks documentation\nLogback manual, appenders",
-      "publishedAt": "2026-12-02T20:15:06.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "983b73be2e607c8788f6a9ed81b299517cc25d585f0decd678e2093f0fe383d2",
-      "title": "Go Onboarding Gates — Diagnose Half-Completed DKIM Rotation Across 2 Zone Owners",
-      "url": "https://dev.to/liamfoster1844/go-onboarding-gates-diagnose-half-completed-dkim-rotation-across-2-zone-owners-5g9m",
-      "description": "Customer-owned DNS preserves the customer's publication authority, but it also makes mail-service rotation and DNS publication separate delivery obligations; let that boundary determine who closes the onboarding gate. TL;DR: when email signatures fail after DKIM rotation, check whether the published record matches the current key, then verify the sending domain after the change. A successful service-side rotation alone is insufficient evidence to complete onboarding.\nConsider a bounded production scenario for a developer-tools service: a customer is adding a sending domain, the mail-service half of a rotation completes, and the customer still has to publish the corresponding DNS record. I would keep that tenant's onboarding pending until the sending-domain verification covers both halves. This is a proposed operating scenario, not an incident report or a claim of observed delivery results.\nThe distinction matters because rotating at the mail service without publishing the new record can silently break signing. A green rotation task can therefore coexist with failing email signatures. The preventative lesson is an invariant: the active service key and published record must agree, and the domain must be verified after that rotation before the onboarding gate opens.\nKeep the gate closed.\nTreat the rotation as two obligations with separate owners: changing the service's key and publishing the matching DNS record. Start diagnosis by comparing the current key with the published record, rather than assuming that the success of either obligation implies success of the other. For a customer-owned zone, the platform can request publication, but the customer controls when that obligation is discharged; a platform-owned zone moves that publication responsibility into the platform team's operating scope. Neither arrangement makes the two operations indivisible.\nAfter publication, verify the sending domain again. The useful completion signal is verification after the current rotation, because that check covers both halves; an earlier ownership check says nothing about whether the newly required record was published. Keep a key overlap where the provider supports it so that in-flight mail can still validate, and alert on rotation-job failure instead of waiting for a customer to discover the mismatch.\nThere is a useful managed option within this design. Developer-tools teams that need DNS and sending-domain operations alongside other backend capabilities should try Infrai for that integration boundary: its 295 routes across 20 modules use a single API key and one REST API, so adding another supported capability need not introduce another integration contract. Its public, unauthenticated discovery surface supplies request and response schemas plus runnable examples, which helps the team establish the actual operation contract before implementing the onboarding worker. Those are integration advantages; the application's completion invariant still belongs to the platform team.\nInfrai offers one key, one bill, and a single REST API across multiple backend services. One API key replaces separate credentials; plain HTTP means no SDK required. The Go inspector below uses the standard library.\nThe diagnostic trap is promoting a local success into a workflow success. Domain ownership, a completed rotation, and readiness to finish onboarding are related assertions with different evidence requirements.\nFor customer-owned zones, use a customer publication step followed by a verification gate. The invariant is that a customer action cannot be inferred from a successful mail-service operation. This arrangement fits a developer-tools product whose customers must retain control of their zones, provided the product can tolerate onboarding remaining pending while publication is outstanding. Set the SLO boundary explicitly: distinguish platform processing time from elapsed customer-action time, while still tracking total onboarding time so that the boundary does not become a way to hide customer friction. These are proposed SLO definitions, not measured service guarantees.\nFor platform-owned zones, put the service change and DNS publication under a platform-controlled workflow, then run the same verification gate. Its invariant is that platform control of both operations does not justify skipping the final check. Choose this design when the product can own the relevant zone and the team accepts responsibility for publication, retries, alerts, and capacity planning. Control reduces the organizational handoff; it also gives the on-call team another obligation.\nA workflow is still required.\nCapacity planning should count pending transitions, not just completed rotations. A customer publication step can remain outstanding while new tenants arrive, so plan a bounded verification cadence and an explicit owner for long-pending work instead of allowing every pending tenant to drive an unrestricted polling loop. For a platform-owned zone, apply the same discipline to failed publication attempts and verification attempts. No throughput estimate follows from the number of API routes, and a vendor comparison cannot establish your onboarding SLO.\nThe conditional recommendation is straightforward: retain customer-owned zones when customer authority is a product requirement; choose platform-owned zones when central publication control is acceptable and the platform team can operate the entire transition. In both cases, make the post-rotation verification the release gate.\nThe comparison below separates roles in a proposed system. DNS publication and mail signing are different jobs, so a DNS specialist and a mail specialist can be complementary choices rather than interchangeable products. The linked product documentation is the place to evaluate each specialist's operating contract.\n\n\n\nOption\nRole in this workflow\nReason to choose it\nBoundary the team must own\n\n\n\n\nInfrai\nA common API surface for DNS and sending-domain operations\nUseful when the developer-tools platform also needs capabilities from other backend modules\nCoordinate service rotation, publication, and final verification in the application workflow\n\n\nAmazon Route 53\nDNS publication in an AWS-oriented design\nA direct DNS choice when the platform already operates its relevant zones there\nConnect the DNS work to the mail service and the onboarding gate\n\n\nCloudflare DNS\nDNS publication for zones operated through Cloudflare\nA direct choice when that is already the zone owner's DNS operating surface\nCoordinate with the signing service; DNS publication alone cannot establish workflow completion\n\n\nAmazon SES\nSending-domain and DKIM operations in an AWS-oriented mail design\nA mail specialist to evaluate when sending email is the primary integration concern\nAccount for the DNS publication owner and gate onboarding on the completed transition\n\n\nApplication-owned orchestration\nThe completion state and evidence checks\nNecessary when onboarding policy is specific to the product\nOperate pending work, verification cadence, failure alerts, and evidence freshness\n\n\n\nInfrai is not a good fit when the only requirement is DNS publication in an established Route 53 environment; choose Route 53 directly in that case. The trade-off is another integration boundary versus a common API across backend modules. A common API is more compelling when the platform is otherwise accumulating separate contracts across backend services, but it doesn't remove the need to assign publication authority.\nThere is a limit to the buy-versus-build question here: buying API access does not buy a correct tenant state machine. Build the policy that decides when onboarding may finish, then select the service integrations that make that policy easiest to operate.\nStart by inspecting the operation contract before wiring the collector to DNS or mail writes. This runnable Go inspector calls the public discovery surface, whose response includes capability paths. It sends an environment-supplied credential to the API's own origin, checks status, and bounds retries to 4 attempts with exponential backoff; numeric and HTTP-date Retry-After values are respected. Discovery itself does not require authentication. No rotation or publication is performed by this read-only example, so it needs no write idempotency key.\npackage main\n\nimport (\n    \"fmt\"\n    \"io\"\n    \"net/http\"\n    \"os\"\n    \"strconv\"\n    \"strings\"\n    \"time\"\n)\n\nfunc main() {\n    if err := inspect(); err != nil {\n        fmt.Fprintln(os.Stderr, err)\n        os.Exit(1)\n    }\n}\n\nfunc inspect() error {\n    key := os.Getenv(\"INFRAI_API_KEY\")\n    if key == \"\" {\n        return fmt.Errorf(\"set INFRAI_API_KEY\")\n    }\n    client := &http.Client{\n        Timeout: 20 * time.Second,\n        CheckRedirect: func(req *http.Request, via []*http.Request) error {\n            return http.ErrUseLastResponse\n        },\n    }\n    for attempt := 0; attempt < 4; attempt++ {\n        req, err := http.NewRequest(http.MethodGet,\n            \"https://api.infrai.cc/v1/discovery\", nil)\n        if err != nil {\n            return err\n        }\n        req.Header.Set(\"Authorization\", \"Bearer \"+key)\n        resp, err := client.Do(req)\n        if err != nil {\n            return err\n        }\n        body, readErr := io.ReadAll(resp.Body)\n        resp.Body.Close()\n        if readErr != nil {\n            return readErr\n        }\n        if resp.StatusCode == http.StatusTooManyRequests && attempt < 3 {\n            delay := time.Second * time.Duration(1<<attempt)\n            retryAfter := strings.TrimSpace(resp.Header.Get(\"Retry-After\"))\n            if seconds, err := strconv.Atoi(retryAfter); err == nil && seconds >= 0 {\n                delay = time.Duration(seconds) * time.Second\n            } else if until, err := http.ParseTime(retryAfter); err == nil {\n                delay = time.Until(until)\n            }\n            if delay > 0 {\n                time.Sleep(delay)\n            }\n            continue\n        }\n        if resp.StatusCode < 200 || resp.StatusCode >= 300 {\n            return fmt.Errorf(\"discovery status %d: %s\", resp.StatusCode, body)\n        }\n        _, err = os.Stdout.Write(body)\n        return err\n    }\n    return fmt.Errorf(\"discovery retry budget exhausted\")\n}\n\nSave the inspector separately from the gate below: each block is a complete Go program with its own main function. Inspect the returned operation contracts to implement evidence collection; don't guess request fields from an operation's name.\nThe following Go program is a local gate, not a DNS resolver or a DKIM validator. It consumes evidence collected by the rotation workflow: the current key material, the key material extracted from the published record, and the rotation identifier associated with successful sending-domain verification. All flags describe this application's local evidence contract; they are not vendor request fields. Save it as main.go and run it with those flags populated by a trusted collector. Its default behavior is to reject missing evidence.\npackage main\n\nimport (\n    \"flag\"\n    \"fmt\"\n    \"os\"\n)\n\nfunc main() {\n    rotation := flag.String(\"rotation\", \"\", \"Current rotation identifier\")\n    verifiedRotation := flag.String(\"verified-rotation\", \"\", \"Rotation verified after publication\")\n    current := flag.String(\"current-key\", \"\", \"Current service public key material\")\n    published := flag.String(\"published-key\", \"\", \"Published public key material\")\n    flag.Parse()\n\n    reason := \"\"\n    switch {\n    case *rotation == \"\" || *current == \"\" || *published == \"\":\n        reason = \"required rotation evidence is missing\"\n    case *current != *published:\n        reason = \"published key does not match the current service key\"\n    case *verifiedRotation != *rotation:\n        reason = \"sending-domain verification is missing for this rotation\"\n    }\n    if reason != \"\" {\n        fmt.Fprintln(os.Stderr, \"onboarding pending:\", reason)\n        os.Exit(1)\n    }\n    fmt.Println(\"onboarding gate passed\")\n}\n\nThe collector must compare equivalent key material rather than an entire formatted DNS record against a raw key, and it must only associate verification with a rotation after that rotation's publication step. Supplying the same identifier twice is not proof. The program deliberately demonstrates the final policy boundary; collecting trustworthy evidence remains an integration responsibility.\nPersist that evidence with the tenant's onboarding state, and ensure the decision still refers to the current rotation when committing completion. Otherwise, a newer rotation can make an older successful check irrelevant between collection and commitment. This is an application concurrency concern, not a claim about any provider's implementation.\nThis procedure addresses the half-completed rotation described here: the mail-service key changed, and the corresponding DNS obligation must be checked. If the record matches the current key and post-rotation domain verification succeeds, do not keep labeling the problem a half-rotation merely because signatures are still failing; gather evidence for the remaining failure before selecting another remedy. DMARC's specification is useful context, but passing this onboarding gate is not a blanket claim about every aspect of mail authentication.\nKey overlap is conditional on provider support. Customer-owned publication is conditional on the product being able to wait for customer action. An onboarding SLO that assumes the platform controls both halves is unsuitable for a workflow in which the customer controls one of them.\nReferences for the authentication context and the specialist roles in the comparison:\nRFC 7489, DMARC\nAmazon Route 53 documentation\nCloudflare DNS documentation\nAmazon SES DKIM documentation\nIf the common API boundary fits your onboarding system, start with the schemas and examples in the Infrai documentation.",
-      "publishedAt": "2026-12-02T20:14:36.000Z",
-      "feedName": "Dev.to"
-    },
-    {
-      "id": "1a4e1403c2b935bff9dac1fe1474adde6c93bf744ac03ab1aff193cb4d95bf23",
-      "title": "Amazon EC2 at the edge のプレビュー提供が開始されました",
-      "url": "https://dev.classmethod.jp/articles/amazon-ec2-at-the-edge-gated-preview/",
-      "description": "自前の virtual edge network と、パケット処理向けの EC2 インスタンス M8iden-edge を、AWS ネットワークのエッジにあるロケーションで動かせます。有効なリージョンは API で確認でき、申請ページの入力項目と CLI の応答もまとめました。",
-      "publishedAt": "2026-12-02T19:58:28.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "a3c2f8632ed7cc417d26af67cedec2b500b8e8ba5d94201fb5510bd1fa97c8e4",
-      "title": "[アップデート]AWS Ops Agent（旧AWS DevOps Agent）で緩和計画をチャットから1ステージずつ承認しながら実行できるようになりました #AWSreInvent",
-      "url": "https://dev.classmethod.jp/articles/ops-agent-directed-mitigation-plans/",
-      "description": "re:Invent 2026の発表でAWS Ops Agent（旧AWS DevOps Agent）が調査で出した緩和計画をチャットから実行できるようになりました。主な変更点のまとめと実際に障害を起こして調査から緩和計画の実行までを試しました。",
-      "publishedAt": "2026-12-02T19:52:52.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "d529b6713142a529636fb472091db87b5e9c61319eb546207c97bf8bc287cf73",
-      "title": "Amazon Aurora PostgreSQL のデータベースブランチング（プレビュー）を試してみた",
-      "url": "https://dev.classmethod.jp/articles/aurora-postgresql-database-branching-preview/",
-      "description": "コンソールと AWS CLI でブランチを作成しました。どちらも約 100 秒で独立したデータベースが使えます。Aurora Serverless v2 なので、利用がなければ 10 分で自動停止します。TTL を 1 日にすれば自動で撤去されるため、一時的な検証用 DB に向いています。",
-      "publishedAt": "2026-12-02T19:28:23.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "5e5e4d7413137679351b0074f95d65ca9f3e9cb07bd25caf7b498b086aee7db6",
-      "title": "[新サービス] Amazon Redshift extension for DuckDB を発表、DuckDB UI から Redshift Serverless express configuration にクエリしてみた #AWSreInvent",
-      "url": "https://dev.classmethod.jp/articles/20261203-amazon-redshift-duckdb-extension/",
-      "description": "DuckDBからRedshiftにSQLを送り、手元のCSVとJOINできる「Amazon Redshift extension for DuckDB」を試しました。Amazon Redshift Serverless express configuration で S3 上の1,000万行を957msで集計でき、S3 を直接読むより約5.7倍速い結果でした。",
-      "publishedAt": "2026-12-02T19:26:50.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "c774c41832c40cd1a37fc6683b23be2b3b3a494a9cb81318c5f06883f9b46b07",
-      "title": "[アップデート] Amazon EKS が IAM のエージェント／ワークロード ID に対応し、Pod ごとに SPIFFE 形式の ID を発行できるようになりました #AWSreInvent",
-      "url": "https://dev.classmethod.jp/articles/amazon-eks-iam-workload-identity/",
-      "description": "EKS のワークロード ID について実装を試してみました。同じ IAM ロールを使う Pod でも、ID で細かくアクセス制御でき、CloudTrail で追跡でき、さらに AWS の外でも SPIFFE 形式の ID を証明できる仕組みを確認しました。",
-      "publishedAt": "2026-12-02T19:17:17.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "91a33081421f32a21f784d3f693a933d6b554c7dc3952919be4a3b4d38ddcfed",
-      "title": "AWS Ops Agentのコード変更のリスク分析がGAしたので、IAMとアラームを壊すPRで試してみた #AWSreInvent",
-      "url": "https://dev.classmethod.jp/articles/aws-ops-agent-code-change-risk-analysis/",
-      "description": "AWS Ops Agentのコード変更のリスク分析を、マネジメントコンソールから設定して試し、IAM権限不足とアラームの設定ミスをデプロイ前に見つけられるか確認しました。",
-      "publishedAt": "2026-12-02T19:08:03.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "71ee776ac3d7b4b7bc722d7e1c2ea822eec58615220c27a03b1de5e5d97f1189",
-      "title": "[レポート] nanochat を PyTorch と AWS Trainium で学習させる Code Talk を聞いてきました #AWSreInvent #AIM339",
-      "url": "https://dev.classmethod.jp/articles/reinvent2026-report-aim339/",
-      "description": "GPU 向けのコードって Trainium でも動くの？を聞いてきました。答えは、ちょっと直せば動く！コードはよくわからない私でもつかめたポイントをまとめます。",
-      "publishedAt": "2026-12-02T19:07:02.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "83421f91b0aaf47065b55a2d6abb53064bb493ef9ab53a55cc99394923a1cf57",
-      "title": "[アップデート] Amazon Bedrock AgentCore Observabilityでエージェントごとのコストを確認できるようになりました！ #AWSreInvent",
-      "url": "https://dev.classmethod.jp/articles/bedrock-agentcore-agent-cost-visibility/",
-      "description": "Amazon Bedrock AgentCore Observabilityでエージェントやセッションごとの推定コストが確認できるようになりました！",
-      "publishedAt": "2026-12-02T18:46:13.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "d2bb1766e8d74cc3b525d5286bf4f2592214c488f7acaa70c5bb0360638713b1",
-      "title": "[レポート] AgentCore に WAF / Network Firewall を付けて通信を制御するセッションに参加しました #AWSreInvent #SEC352-R",
-      "url": "https://dev.classmethod.jp/articles/reinvent2026-report-sec352-r/",
-      "description": "WAFもNFWもどちらも通信を確認してから Block だ",
-      "publishedAt": "2026-12-02T18:28:32.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "01d9cce685d8d47ab7e9666396e2b7efe64b7874b49ddaa1d607bd4ffa79c151",
-      "title": "AWS と Anthropic がパートナーシップ拡大でより多くの組織の AI 活用拡大を支援",
-      "url": "https://aws.amazon.com/jp/blogs/news/aws-anthropic-claude-on-premises-managed-agents/",
-      "description": "AWS と Anthropic は、協業の拡大を発表しました。AWS AI Factories により、Amazon Bedrock を通じて Claude モデルをお客様自身のデータセンター内で初めて利用できるようになりました。データ主権や規制要件に対応しながら、オンプレミスで推論を実行できます。また、プレビュー版として提供が始まった Claude Managed Agents for Amazon Bedrock では、AWS のセキュリティおよび制御機能の下でエージェントを構築できます。Claude のオンプレミス導入を検討する Akbank、Forlex、Petrobras の声も紹介します。",
-      "publishedAt": "2026-12-02T18:09:14.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "48f1ed51558d61c202f8da8be34bd54e24ec750f90479001110404288f78ac50",
-      "title": "AWS AI Factories で Claude と OpenAI のモデルを自社データセンターで使えるようになりました #AWSreInvent",
-      "url": "https://dev.classmethod.jp/articles/aws-ai-factories-claude-openai-on-premises/",
-      "description": "AWS AI Factories で、Anthropic の Claude と OpenAI のモデルを Amazon Bedrock 経由で自社データセンター内で推論できるようになりました。仕組み、セキュリティ、提供状況をまとめます。",
-      "publishedAt": "2026-12-02T17:56:14.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "df62427c187c2863a9f90f0ecd3a95dc4618579878c15bbdbf314f4ed69f6a98",
-      "title": "MES・保全・IoTで設備の名前が異なるデータを、AIエージェントがどのように解決するのか？ #AWSreInvent",
-      "url": "https://dev.classmethod.jp/articles/re2026-ind402/",
-      "description": "re:Invent 2026のワークショップIND402で扱った、製造業向けサンプル「Agentic Digital Thread」を紹介します。データを動かさずにシステム横断の問いに答える構成と設計の考え方、自分で試す際のポイントをまとめました。",
-      "publishedAt": "2026-12-02T17:51:24.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "94ba7b64a7af890ebe2489c877581d68c659794955280ff8c497546627014834",
-      "title": "DRS が EBS Multi-AZ ボリュームをサポートしたので試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-drs-ebs-multi-az-volumes/",
-      "description": "AWS Elastic Disaster Recovery で、EBS Multi-AZ ボリュームを複製できるようになりました。計画フェイルオーバーとフェイルバックの後も、複製は同じソースサーバーのまま CONTINUOUS に戻り、各 AZ で書いたデータを大阪のドリルで読めました。",
-      "publishedAt": "2026-12-02T17:39:30.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "194c0cab299be3ec2fae32a619233b7230eab01a6bc1bc6bd414653d10146172",
-      "title": "[アップデート] Amazon Aurora PostgreSQL が Amazon S3 Tables への Apache Iceberg テーブルの継続レプリケーションをサポートしました（プレビュー） #AWSreInvent",
-      "url": "https://dev.classmethod.jp/articles/20261203-amazon-aurora-postgresql-s3-tables-preview/",
-      "description": "Aurora PostgreSQL の運用データを、ETL パイプラインなしで Amazon S3 Tables の Apache Iceberg テーブルへ数分以内に継続レプリケーションできるようになりました（プレビュー）。列単位で個人情報（PII）を除外でき、Athena などから分析できます。",
-      "publishedAt": "2026-12-02T17:35:06.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "101d0276aabef287f7b5fbecac8de6e8652efdce4ee64fe5e9b4a0c96336b257",
-      "title": "Announcing database branching for Amazon Aurora PostgreSQL (Preview) - AWS",
-      "url": "https://aws.amazon.com/about-aws/whats-new/2026/12/aurora-postgresql-branching-preview/",
-      "description": "88% of agent pilots stall. Learn what the rest do differently",
-      "publishedAt": "2026-12-02T17:10:11.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "e0937780d97fa5e656f36ce0cded774ca76a81bff2a47139a0280fed45f12991",
-      "title": "[随時更新] AWS re:Invent 2026 Data & AI Keynote with Dr. Swami まとめ #AWSreInvent",
-      "url": "https://dev.classmethod.jp/articles/reinvent-2026-data-and-ai-keynote/",
-      "description": "AWS re:Invent 2026 Data & AI Keynote with Dr. Swami まとめ記事です。随時更新します。",
-      "publishedAt": "2026-12-02T16:57:04.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "a5e3dc38f4ad356221c7d62354f30a86d0ce8bc678576a1405de8fd073e29928",
-      "title": "[アップデート] AWS Quick が AWS Context の Agent Context を利用できるようになりました  #AWSreInvent",
-      "url": "https://dev.classmethod.jp/articles/20261202-aws-context-in-aws-quick/",
-      "description": "AWS Quick が AWS Context の Agent Context に対応しました。管理者が ARN を登録すると、Quick のエージェントは社内用語や略語を踏まえて回答し、データは質問したユーザーの権限の範囲で取得します。",
-      "publishedAt": "2026-12-02T16:12:33.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "fadbf7b47987e96c585058006a8e0ae8bc94bfe655f0b2653e7bd7c42b07a92a",
-      "title": "AWS Credential Daemon の macOS 版を試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-credential-daemon-macos/",
-      "description": "Apple silicon の Mac に AWS Credential Daemon（credsd）をユーザー単位でインストールし、aws login の認証情報を AWS CLI から使えることを確認しました。監査ログへの記録と Touch ID による承認も確認できました。",
-      "publishedAt": "2026-12-02T15:46:44.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "81f5aabc38faf26395d75e7185fd30b1680cde3ffa4ad00611686821f8cc5fb0",
-      "title": "「スター・ウォーズ」のアンゼランとBDXドロイドに会える、ディズニー・イマジニアリングのブースを見てきた #AWSreInvent",
-      "url": "https://dev.classmethod.jp/articles/reinvent2026-disney-imagineering-anzellans-bdx-droid/",
-      "description": "AWS re:Invent 2026でウォルト・ディズニー・イマジニアリングのブースを訪問し、『スター・ウォーズ』のロボット2種類を見てきました。BDXドロイドとAIを搭載したアンゼランの特徴と、AWSを活用した仕組みについて紹介します。",
-      "publishedAt": "2026-12-02T14:02:45.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "b18ab930cff2b1bfbe5754d6c212ba7512c4e8c741ee648f774d50409f90fdb6",
-      "title": "[アップデート] キーノートでEC2のP7-VeraRubin UltraServersとP7-Rubinインスタンスが発表され一般提供開始されました #AWSreInvent",
-      "url": "https://dev.classmethod.jp/articles/ec2-p7-verarubin-ultraservers-p7-rubin/",
-      "description": "re:Invent 2026で発表されたAWS EC2のP7インスタンス（P7-RubinとP7-VeraRubin UltraServers）について、3つのインスタンスタイプの違いや旧世代との比較、実際のコンソール画面での見え方まで詳しく解説します。",
-      "publishedAt": "2026-12-02T13:38:11.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "374da1530aeea70de1600c1da530ef36ee95cb35d11cd1cd3214f26e6cb8a39b",
-      "title": "[新サービス] AWS Assurance を Control Tower 環境で有効化して初回の評価結果を確認してみた #AWSreInvent",
-      "url": "https://dev.classmethod.jp/articles/202612-aws-assurance-control-tower-first-assessment/",
-      "description": "Control Tower 環境で AWS Assurance を有効化し、Config レコーダーの共存、ランディングゾーンのドリフトの有無、初回の評価結果を確認しました。",
-      "publishedAt": "2026-12-02T13:19:59.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "eebc608848187d535955e19a756de586c7e024ed4c3b77f8d47797a7ca85359f",
-      "title": "AWS Credential Daemon で aws login のトークン保護を試してみた",
-      "url": "https://dev.classmethod.jp/articles/aws-credential-daemon-preview/",
-      "description": "EC2 の NitroTPM を使う tpm バックエンドに aws login のトークンを保管し、AWS CLI が credential_process 経由で短期の認証情報を受け取れることを確認しました。~/.aws に認証情報の文字列は見つからず、ローカルの監査ログも確認できました。",
-      "publishedAt": "2026-12-02T13:00:10.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "f8b183ca16a6b0b133e3fe9c2f6249edb2a5b954625144cd29624979b72a4351",
-      "title": "SAAに合格してからAWS SimuLearnをやったら、資格勉強の前にやっておけばよかったと後悔した話 - Qiita",
-      "url": "https://qiita.com/keikeigo/items/82c5ee9c9235c9d85b0a?utm_campaign=post_article&utm_medium=twitter&utm_source=twitter_share",
-      "description": "Deleted articles cannot be recovered. Draft of this article would be also deleted. Are you sure you want to delete this article? はじめに 先日、AWS Certified Solutions Architect - Associate（SAA）に合格しました。 その後、AWSの学習教材である「AWS SimuLearn」に取り組み始め、クラウドプラクティショナ...",
-      "publishedAt": "2026-12-02T11:28:11.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "0d294a741e230e1ab5d7d14418546a6e04e60ab66914582733da40b5420717d8",
-      "title": "Amazon S3 Vectors のキーワード検索（全文検索）とハイブリッド検索を試してみた",
-      "url": "https://dev.classmethod.jp/articles/s3-vector-hybrid/",
-      "description": "Amazon S3 Vectorsが全文検索とハイブリッド検索に対応しました。AWSコンソールでインデックスを作成し、キーワード検索とベクトル検索を組み合わせた検索を試してみました。",
-      "publishedAt": "2026-12-02T11:00:11.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "7e4e6444824c52711758752e6c2ac230ad83f20f85c2aca47c25dcab18456712",
-      "title": "バッグ1つでre:Invent 2026に来たのでTシャツを現地調達してきました #AWSreInvent",
-      "url": "https://dev.classmethod.jp/articles/reinvent2026-expo-swag-tshirts/",
-      "description": "バッグ1つでAWS re:Invent 2026に参加し、手持ちのTシャツが移動日を含めて2日分しかなかったので、会場でSWAGのTシャツを集めました。Expo会場の地図と、集めたTシャツ7枚を企業の紹介とあわせて紹介します。",
-      "publishedAt": "2026-12-02T10:46:20.000Z",
-      "feedName": "クラスメソッド開発ブログ"
-    },
-    {
-      "id": "bc5c53ec0d9dc54a5843fad3c4e3b45bf4fa33a957affc3539251ba5a69f1b56",
-      "title": "SCS評価制度の要求事項・評価基準とISMSとの対比表|日本ネットワークセキュリティ協会（JNSA）日本ISMSユーザグループ",
-      "url": "https://www.jnsa.org/result/isms/2026/index.html",
-      "description": "SCS評価制度の要求事項・評価基準とISMSとの対比表の公開について JNSA/日本ISMSユーザグループはISMSの健全なる普及を目指して活動しているWGです。 経産省から参考情報としてSCS評価制度の要求事項・評価基準とISMSとの対比が公表されていたことから、本WGではその内容を精査し、我々の修正案を公開します。 ISMS取得...",
-      "publishedAt": "2026-12-02T10:17:10.000Z",
-      "feedName": "はてなブックマーク - テクノロジー"
-    },
-    {
-      "id": "ee7b0b994f645fdc811d8ebaa160b8b2afafbfd1fcb3f848c760e0c80e6dc176",
-      "title": "MUFG、AWSを主要AIプロバイダーの一つに選定　「AIネイティブ企業」への変革を推進",
-      "url": "https://enterprisezine.jp/news/detail/25632",
-      "description": "Amazon Web Services（AWS）は12月1日、三菱UFJフィナンシャル・グループ（MUFG）が2017年から進める「クラウドファースト戦略」を拡大し、AWSとの連携を強化すると発表し...",
-      "publishedAt": "2026-12-02T09:55:00.000Z",
-      "feedName": "EnterpriseZine"
-    },
-    {
-      "id": "e408780561960b472610ffbace625ae9e2e6869dbd506ceb09c207b69ce8e426",
-      "title": "AWS はエージェント時代の分析に向けて DuckDB を全面採用",
-      "url": "https://aws.amazon.com/jp/blogs/news/amazon-athena-duckdb-faster-analytics-queries/",
-      "description": "AI エージェントがデータを最も多く使う利用者になりつつある中、AWS は分析サービスを DuckDB で作り変えます。DuckDB を搭載した Amazon Athena はクエリを最大 2 倍速く実行し、100 GB 以上のクエリでコストを最大 50% 削減します。DuckDB は今後 Amazon EMR と Amazon Redshift にも導入されます。",
-      "publishedAt": "2026-12-02T08:48:02.000Z",
-      "feedName": "Amazon Web Services ブログ"
-    },
-    {
       "id": "f9f97085e3eb22c4ea796f52074b02c698b7ae87a758519facbfaa2edcac4ccd",
       "title": "Preventing SSRF: check the destination before sending, and require IMDSv2",
       "url": "https://dev.to/shinagawa-web/preventing-ssrf-check-the-destination-before-sending-and-require-imdsv2-1i86",
@@ -630,70 +382,6 @@
       "description": "アプリケーションのペネトレーションテストをどのくらいの頻度で実施すべきか、脅威検知をどのくらいの頻度でレビュー […]",
       "publishedAt": "2026-12-03T06:41:25.000Z",
       "feedName": "Amazon Web Services ブログ"
-    },
-    {
-      "id": "41d743d5598f985b3fa0ca4bf3a474a1b59e05eb07513272986a6d93956394eb",
-      "title": "日本のITリーダーの45％「セキュリティとレジリエンス強化」を最優先──Colt調査",
-      "url": "https://enterprisezine.jp/news/detail/25641",
-      "description": "Coltテクノロジーサービスは2026年12月3日、企業の「IT優先度調査」の結果を発表した。\n\n　同調査は、Intuit Researchに委託して2023年12月から毎年実施しているもの。今回は...",
-      "publishedAt": "2026-12-03T02:55:00.000Z",
-      "feedName": "EnterpriseZine"
-    },
-    {
-      "id": "8dba379bc1791b6cbb892360a86d321bf21254c43cf62f1a77e8074997a304d4",
-      "title": "CI ガードレールによるセキュリティシフトレフトを改めて考える",
-      "url": "https://developers.cyberagent.co.jp/blog/archives/67804/",
-      "description": "こんにちは。クラウドセキュリティチームの花塚です。現在は、ABEMA 全体のセキュリティ強化に取り組 ...",
-      "publishedAt": "2026-12-03T01:40:16.000Z",
-      "feedName": "CyberAgent Developers Blog"
-    },
-    {
-      "id": "e431b88a085d3932fb118d777e6820cf85dbb85c50aca80e6e3325bfcce50b06",
-      "title": "チーズの穴はどこに消えた──AI品質保証における確率論モデルと決定論モデルの同居を考える",
-      "url": "https://developer.mamezou-tech.com/blogs/2026/12/03/evaluating-ai/",
-      "description": "これは豆蔵デベロッパーサイトアドベントカレンダー2026第3日目の記事です。\nシステムの「穴」のふさぎ方\n#\nV&V（Verification & Validation）は体系的な品質保証手法であり、昨今用いられているアプローチの代表格です。成果物が「定めたとおりに動くかを確認」＝検証：Verificationし、また実際に「役に立つ妥当なものであるかを確認」＝妥当性確認：Validationすることを組み合わせることで利用時に問題となりうる穴＝リスクを潰すという考えかたですね。\n例えばECサイトや勤怠管理システムなど、「人が使用する」システムでは「注文した商品が正しく会計処理されて出荷処理に連携され」たり「入力した出勤時間と退勤時間から稼働時間を計算し、残業時間の処理を行っ」たりという「定めた挙動」を確実に満たす必要があります。そこで「xx画面での入力内容が正しくAPIを介してサーバに送られる」といった機能レベルのものから、「在庫数1の商品を同時刻に別の2人が購入する」といったシナリオレベルのものまで、「満たすべき挙動」を定めたテストを通して検証をすることになります。これは対象が同じ条件において同じ振る舞いを示すことを前提に、「想定される穴」を潰していく決定論的な手法です。\n[1]等)を含んでいるものと考えられます。\nなぜ穴は消しきれないのか（あるいは 品質保証とスイスチーズモデル）\n#\nなぜシステムの保証には異なったアプローチの組み合わせが採用されるのか。その根底にはスイスチーズモデルのような考え方があるものと考えています。\n\n巷間言われるようにテストでは「欠陥がない」ことを示すことはできません。その制約のもとで、可能な限り「成果物で問題が発生しにくい」ようにするため、品質を作り上げるために異なる観点での防御層を組み合わせて問題が発生する可能性を下げる考え方が有効です。具体的には工程ごとのレビュー・チェックやテストのアプローチの組み合わせ(テストタイプの組み合わせやV&V)が各層の役割を果たし、ある防御層で漏らした穴があってもほかの防御層で止められるようにアプローチしています。例えばシステムテストであらゆるエラーケースは確認できないものの、ユニットテストでエラー処理のパターンが網羅的に確認できているのでエラーにすべき条件を「非エラー」で通してしまうリスクは低くなっているといった考え方ですね。\nこのアプローチは一意な振る舞い[2]を示すシステムにおいては一定の妥当性を持ち、それがゆえに様々な場所で採用されてきたものです。ところでAI時代にこれまでと同様の保証アプローチで十分なのでしょうか。従来どおりのアプローチのみではAIに固有の「未知のリスク」や「予測できない挙動」に対して十分な保証ができない可能性があると筆者は考えます。\nAI時代のチーズの穴\n#\nAIは確率論で動く部分（推論やデータのゆらぎ）が多く、「同じ入力」が妥当な結果を生むことも、許容できない不具合に結びつくこともありえるという特色を持ちます。「人間の知脳」をベースとしたアプローチである以上、例えば同じテストを同じ人間が複数回受けた場合に「必ず同じ結果になる」とは言えないように、AIにとっては当然の挙動のように感じます。\nしかし、システムの振る舞いに関して「確率論だから」で許容されない部分も多分に想像できます。例えば経費申請の消費税額計算であれば100回中1回しか間違えなくても経理部は許してくれないでしょうし、ソースコードの生成であれば1万行中1ヶ所の誤った記述であってもコンパイラは許してくれませんよね。つまりAIが介在する時代においては、「必ず満たされるべき条件」を充足することを決定論的に検証することと、それ以外の要素については確率論的に評価するアプローチが有効になってきそうです。\n[3]になってきそうな気がしています。\n誰が穴を塞ぐのか？\n#\nAIの特性を踏まえると、AIの外側で出力を評価し、望ましくない結果については差し戻すようなアプローチは必須となりそうです。とはいえAIに任せる利点の１つは「人よりも高速に」処理が実行できることなのですから、まさに筆者が苦しんでいるように「全てを人がチェック」するのではメリットを十分に享受できません。\n\n検知した事象をシステムにフィードバックして修正するだけではなく、開発を担うAIのループにもフィードバックできれば効果的に穴を塞ぎ続ける[4]ことまでを狙えそうです。\n穴は消えない　しかし対処はできる\n#\nAIは非常に有用なパートナーに進化してきていることは論を待たないことです。しかし、AIをパートナーにすることで穴を塞げるものでないことはここで述べてきたとおりです。\n現実世界では「承認権限のある１人がOKと言わないとダメ」みたいなケースもあるとは思いますが、一般的には評価者の一定割合にとって役にたつものであれば広い母集団においても同様の割合で役に立つであろうという仮説がたてられますよね。 ↩︎\n同じ条件(入力、データなど)に対して同じ振る舞いを示すことを指しています。例えば電卓で何度123＊4を計算しても492になるようなことをイメージしていただければ ↩︎\n学校のテストで例えると、「今回N太くんが100点を取ったから次も100点だろう」というのは正しいかどうか疑わしいけれども、「D杉くんは毎回100点だから次も100点かそれに近い点だろう」というのには妥当性を感じますよね。結果が一意にならないものであｔっても複数回の結果をもとに納得感のある結果予想は可能です。 ↩︎\nイメージ図ほど大々的なことはできていませんが、筆者も実際に開発プロジェクトのハーネスに「開発時の問題を記録してハーネスの改善にフィードバック」する仕組みを導入しています。トークン使用量が怖くはありますが、使うほどにハーネスの精度が向上していくので妥当性のあるアプローチだと思います。 ↩︎",
-      "publishedAt": "2026-12-03T00:00:00.000Z",
-      "feedName": "豆蔵デベロッパーサイト"
-    },
-    {
-      "id": "9017bdc94ca055bb60e388dd05ea4b189ab18ca49c19d951b7ad8cf00d12e590",
-      "title": "NIST推奨“強いパスワードの条件“とは？　「一人でできる」セキュリティ対策完全版",
-      "url": "https://atmarkit.itmedia.co.jp/ait/articles/2612/03/news024.html",
-      "description": "パスワードの使い回しやソフトウェアの更新忘れ、バックアップの放置。個人で仕事をする人ほど、こうした基本的な対策が後回しになっていないだろうか。NISTが約10年ぶりに小規模事業者向けの指針を刷新した。専門のIT担当者がいなくても実践できる対策と知っておきたいリスク管理のポイントを紹介する。",
-      "publishedAt": "2026-12-02T23:00:00.000Z",
-      "feedName": "＠IT"
-    },
-    {
-      "id": "10be86145d69bc4aa191b12289bb41d95da302b9632de967a2d12698254c4795",
-      "title": "Golden Kubestronaut認定までの道のりと学んだこと",
-      "url": "https://qiita.com/takahiro_fukushima/items/fb0cbb6fc14633c1de62?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "概要\n2026年10月27日、CNCF認定プログラムであるGolden Kubestronautに認定されました。\nおおよそになりますが、日本では38番目、世界で570番代後半のタイミングので認定です。\n最初はKubernetesの知識を体系的に身につけることが目的でした...",
-      "publishedAt": "2026-12-02T22:11:51.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "2c85b9a820f408e4211d87e6f8e5ba1e2097ce9f6bc7e50c9678dd990203a34e",
-      "title": "AWS マイクロクレデンシャル10種を受けて思ったこと",
-      "url": "https://qiita.com/Hiromitsu-asaoka/items/262c90ce64a762aa3fee?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "2026年11月27日、AWS が「2027 Japan All AWS Credentials Engineers」の申し込み要件を発表しました。今回大きかったのは、対象の AWS 認定12種に加え、マイクロクレデンシャル10種が初めて要件に入ったことです。 AWS の公...",
-      "publishedAt": "2026-12-02T22:11:31.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "7f402dcdae01ab9c56fa9c350b7e8a37c8cc48917452c8d67899ff853662efc3",
-      "title": "M5Stack製ロボット スタックチャンに私専属のAWSコンサルタントになってもらいました",
-      "url": "https://qiita.com/yoshimi0227/items/a44d0975cbe9bc6bb3a9?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "とても可愛いスタックチャンを、AWSコンサルタントとしてお家にお迎えしてみました！\n\nM5Stackとスタックチャンとは\nM5Stackとは小型のマイコンモジュールで、手軽にIoT開発ができる製品として人気のプロダクトです。\nスタックチャンは、そんなM5Stackで構築され...",
-      "publishedAt": "2026-12-02T22:03:40.000Z",
-      "feedName": "Qiita"
-    },
-    {
-      "id": "5cbb90589b9f34353663595b1fdb670679d0cb937966f8e3cfbe3ac1c7560ff0",
-      "title": "【OCI認定】他クラウド全冠の新卒が教える！Architect・Networking・Securityで戸惑った違い",
-      "url": "https://qiita.com/KyoyaNishida/items/1ce8aa73328407c06077?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
-      "description": "はじめに\nKDDIアイレットの西田です。\n今年の4月から9月にかけて、AWSとGoogle Cloudの資格を全冠しました。\nその流れで、OCI（Oracle Cloud Infrastructure）のArchitect、Networking、Securityの3つも受...",
-      "publishedAt": "2026-12-02T08:56:50.000Z",
-      "feedName": "Qiita"
     },
     {
       "id": "b17ec69a8bc6bd38c1fd92da22b9e170f596c4e0d5bfe539de20624438ee8a50",
@@ -7321,6 +7009,133 @@
       "description": "※本稿の記載は、すべて私見に基づくものであり、私の所属する会社や部門の見解を代表するものではありません。 こんにちは。ディオゲネスです。 AIによるサイバー攻撃の脅威が、電気・水道などの重要インフラ設備や工場設備など、より物理的な被害をもたらしやすい、「いわゆるOTシステムの領域」にも迫っているのではな...",
       "publishedAt": "2026-12-21T22:47:38.000Z",
       "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "948e2ac4295da9402dca54575493ed10812d19d036d84c9311f046cb4eb2da34",
+      "title": "Why Isn't My Software Showing Up in ChatGPT? 6 Causes and Fixes",
+      "url": "https://dev.to/alichherawalla/why-isnt-my-software-showing-up-in-chatgpt-6-causes-and-fixes-e6n",
+      "description": "ChatGPT leaves your software out for one of six reasons. It can't open your site, it can't read your pages, or no page answers the question. Or it can't tell what you do, no one else mentions you, or the question is too broad. Work down the list in order, because the first two take minutes to check and block everything else.\n\n\n\nWhat you see\nLikely cause\nFix\n\n\n\n\nChatGPT never links to your site\nIt's blocked\nLet OAI-SearchBot in\n\n\nYour pages look empty to a simple reader\nThey need JavaScript\nPut the words in the page itself\n\n\nIt knows you by name, but never suggests you\nNo page answers the question\nWrite one page per question\n\n\nIt gets wrong what you do\nYou're described in different ways\nUse one line everywhere\n\n\nIt names rivals from lists you're not on\nOther sites don't mention you\nGet onto those lists\n\n\nYou show up for narrow questions only\nThe broad one is crowded\nWin the narrow ones first\n\n\n\nTo fill in the first column, ask ChatGPT your buyers' questions in a fresh chat. Here's how to run that check.\nChatGPT finds sites for its search with a bot called OAI-SearchBot. OpenAI says that sites which block it won't be shown in ChatGPT search answers.\nCheck it. Open yoursite.com/robots.txt in your browser. Look for OAI-SearchBot, or for Disallow: / under User-agent: *. That second line may be left over from before you launched.\nFix it. Add these two lines.\nUser-agent: OAI-SearchBot\nAllow: /\n\nOpenAI says the change takes about 24 hours. Your firewall can block bots too, so check there next. How to let AI tools read your site has the full file.\nSome sites load an empty page first, then fill in the words with JavaScript. You see a full page. When Vercel tested the big AI bots in late 2024, none of OpenAI's ran JavaScript, so they saw the empty one.\nCheck it. Open your page, right-click and choose View Page Source. Search for your headline. If it isn't there, a bot may not see it either.\nFix it. Ask whoever builds your site, or the AI you build with, to \"render the marketing pages on the server or at build time\". Start with your home, pricing and compare pages.\nYour home page says what you do. Your buyer asked something else, like \"what's the best booking tool for a dog groomer?\" If no page of yours answers that, ChatGPT will quote one that does.\nCheck it. Write down ten questions people ask before they buy. Next to each, write the page on your site that answers it. Every blank is a gap.\nFix it. Write one page for each gap. Put the answer in the first two lines, with your product in it. Start with price, \"best tool for\" and how you compare with a rival.\nSay your home page calls it \"a booking tool for dog groomers\". Your app store page says \"a business platform\", and your LinkedIn says \"an AI assistant\". A reader would be confused, and so is ChatGPT.\nCheck it. Ask ChatGPT, \"What is [your product], and who is it for?\" See if you'd sign your name to the answer.\nFix it. Write one line that says what it does and who it's for. Use the same line on every page and profile.\nAhrefs looked at 75,000 brands to see what goes along with being named by AI. Mentions on YouTube and other sites had the strongest link. The number of pages on a brand's own site had almost none.\nCheck it. When ChatGPT names a rival, open the sources it shows. Those are the pages you want to be on.\nFix it. Ask each list to add you, and make it easy with one line, a price and a screenshot. Ask happy customers for a review where your buyers look. Record a short video that shows the product doing the job.\nBig names win \"best CRM\". A newer product has a far better shot at \"best CRM for a two-person roofing company\".\nCheck it. Ask the broad question, then ask it again with your exact buyer in it. See if the names change.\nFix it. Pick the narrow question and build a page for it. Add more as you win them.\nToday: check robots.txt and View Page Source. Fix either one before you write a word.\nThis week: settle your one line and put it everywhere.\nEvery week after: write one page, and ask one site to mention you.\nEvery few weeks: ask ChatGPT the same ten questions and see who it names.\nA US health platform had good articles, but they were written for Google and had no clear answers for AI tools to lift. We reworked more than 200 of them. In 13 days, ChatGPT, Claude and Perplexity cited the site six times more often. Read how we did it.\nOpen get found on Google and ChatGPT and paste this line into the AI you already use.\nUse Alfred to find out why my software isn't showing up in ChatGPT, and fix the first cause.\nAlfred looks at your live site, tells you what's in the way and stops for your okay before it changes anything. Alfred Pro is $19 lifetime.\nIf you'd rather have someone do it for you, see what it costs to show up in ChatGPT answers, or book a call about Partner at $1,500/mo.\nThere are six common causes: your site blocks ChatGPT's search bot, your pages are blank without JavaScript, no page answers the buyer's question, your product is described in different ways, other sites don't mention you, or the question is too broad.\nOpenAI says a change to your robots.txt file takes about 24 hours to reach ChatGPT search. New pages and mentions on other sites take longer, so ask the same questions again every few weeks.\nGPTBot is for training. OAI-SearchBot is the one that puts sites in ChatGPT search, and OpenAI treats the two as separate settings. Allow OAI-SearchBot if you want to be found.\nWrite one clear line that says what it does and who it's for. Put it on your home page, your pricing page and every profile, then update old pages that say something else.\nOriginally published at wednesday.is.",
+      "publishedAt": "2027-01-02T04:44:32.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "9a889203f7a84085103361e8c50e49076fcfbc609bd953ea8b9e6fab5fd8b8cc",
+      "title": "5,290 requests and 824 addresses. Maybe four readers: an nginx log audit",
+      "url": "https://dev.to/mamalubitlal/5290-requests-and-824-addresses-maybe-four-readers-an-nginx-log-audit-1bc2",
+      "description": "Analytics told me my site had 104 sessions yesterday from \"(direct)\". That number felt like a small but real audience. Then I opened the nginx log for the same 24 hours and counted 5,290 requests from 824 addresses. Two numbers, same site, same day. One of them was lying, and it was the pretty one.\nHere is how I found out which, and the check I now run before I trust any traffic number.\nI keep the log in the combined format, so every line has the client address, the time, the request, the status, the referrer and the user agent. No database, no tag manager, nothing that can be blocked. 5,290 lines is small enough to group in Python.\nThe first cut is by address:\nimport re, collections\npat = re.compile(r'^(\\S+) - - \\[([^\\]]+)\\] \"(\\S+) (\\S+)[^\"]*\" (\\d+) \\S+ \"([^\"]*)\" \"([^\"]*)\"')\nper = collections.defaultdict(lambda: [0, set(), \"\"])\nfor line in open(\"/var/log/nginx/access.log\"):\n    m = pat.match(line)\n    if not m:\n        continue\n    ip, ts, method, path, code, ref, ua = m.groups()\n    per[ip][0] += 1\n    per[ip][1].add(path.split(\"?\")[0])\n    per[ip][2] = ua\n\n824 distinct addresses. That is the number that made me suspicious, because a site this small does not get 824 people in a day.\nI filtered for the obvious ones first: anything with bot, crawl, spider, python, curl in the agent string. That gave 235 addresses. Fine. That leaves 589 addresses that claim to be Chrome on Windows, and most of them are scripts that set a fake agent because some sites block the honest one.\nSo I stopped reading the agent and looked at behaviour instead. A browser that a person opens fetches the HTML, then the stylesheet, then the script, then a few icons, then maybe a second page. A script that wants one URL fetches one URL.\nasset = [ip for ip, (n, paths, ua) in per.items()\n         if any(p.endswith((\".css\", \".js\", \".png\", \".svg\", \".ico\", \".webp\")) for p in paths)]\n\n40 addresses passed. Of those, 33 used a browser-like agent, and several of those are my own checks: one address hit /healthz and /api/ev between page loads, which is my monitor, not a reader. After I removed my own clients and the two crawlers that do load images, I had a handful of addresses that behaved like people. Not 104 sessions. Not close.\nOne address made 104 requests, each to a different path, all with curl/8.5.0. Another made 101 the same way. They walk the sitemap in order and read every article title. On a good day that looks exactly like a reader who is very interested.\nAnd GA4 reported 104 sessions from \"(direct)\" for the same day. I do not know if those are the same thing, and I am not going to claim they are: curl does not run JavaScript, so it cannot fire the tag. It is a coincidence, and a good reminder that two numbers can agree by accident. What I do know is that neither number came from a person.\nThree things, all cheap.\nFirst, the number I watch is now \"addresses that fetched a static asset and were not my monitor\", not sessions. It is a lower bound on people, and a lower bound I can defend.\nSecond, my own monitoring is excluded by address at the edge, so it cannot pad anything. Before that, my uptime check was my most loyal visitor.\nThird, I stopped tuning the funnel. I had spent a week on call to action buttons, copy and page speed, all measured against a denominator that was built out of crawlers. The conversion work was fine. The top of the funnel was empty. There is nothing to optimise when nobody is standing in front of the page.\nThe log also says something useful about effort. 5,290 requests is a busy day, and 2,903 of them came from one address: my own health check hitting the site every few minutes. Add two sitemap crawlers at about a hundred each and the \"traffic\" is mostly machines I invited.\nSo if you run a small site and your analytics shows a flat line of direct sessions, do this once before you redesign anything: open the log, group by address, keep only the ones that pulled a CSS file, then subtract yourself. Whatever is left is your real audience. It may be four people. That is not a failure of the page. It is a starting point you can actually move.\nThe site in this story is BotSlots, a small bot host I run: https://chator.space/",
+      "publishedAt": "2027-01-02T04:44:19.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "14d915df41a186917974983d696ae9a54164a7c3a0f458e81e8eec6fe7234447",
+      "title": "My first game is about a square having an identity crisis",
+      "url": "https://dev.to/douglasfilipe/my-first-game-is-about-a-square-having-an-identity-crisis-17do",
+      "description": "You wake up as a small square with two eyes. No memory. The world is broken, and someone did it on purpose.\nEvery boss you beat gives you back a memory.\nThe problem: your memories don't agree with each other.\n\nThat's VOID, my first game. It's a 2D platformer with 7 worlds, 7 bosses and 4 endings. One world flips gravity. One lets you nearly stop time. In one, you leave a copy of yourself behind and snap back to it.\nSome things I learned the hard way:\nA new coat of paint isn't a new level. My second world was basically the first one with ice, so I redrew the map. Now every world has its own route, and no two bosses share an attack.\nMeasure your audio. The sound effects felt wrong and I couldn't say why. It turned out a dying creature peaked about 12x higher than the jump.\nMobile was the real final boss. Wall jumping worked on a keyboard and was unplayable on a touchscreen.\nI didn't want to fix every bug twice. The game started in JavaScript. To move to Godot, I used a translator that turns the JS game logic into GDScript, so the rules, maps and bosses still have a single source.\nPlay it here: https://darte-games.itch.io/void\nI'd love brutally honest feedback: where did you die and think \"that was unfair\"?",
+      "publishedAt": "2027-01-02T04:43:15.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "3a14f50b20ac41c1d335a0b6269be45033a3231c88f1c4f10f49c534b3f3aeca",
+      "title": "Claude Code 2.1.354 Makes Opus 5.6 Default: What Changes",
+      "url": "https://dev.to/shamuddin/claude-code-21354-makes-opus-56-default-what-changes-4mb8",
+      "description": "Claude Code 2.1.354 makes Claude Opus 5.6 the default Opus model and Claude Sonnet 5.6 the default Sonnet model on most plans and providers. The verdict for most individual and Team users: upgrade to 5.6, but re-set your effort level on the first run, because it resets to medium.\nStay on Opus 5.5 if your organisation lacks confirmed zero data retention, runs Enterprise, or uses Bedrock in the EU, Japan or Australia. The details below come from the official v2.1.354 release notes on GitHub, published on 21 December 2026.\nOpus 5.6 (claude-opus-5-6) and Sonnet 5.6 (claude-sonnet-5-6) become the defaults, both with a 1M-token context window.\nOpus 5.6 is priced at 4 US dollars input and 20 US dollars output per million tokens, and Sonnet 5.6 at two dollars and ten dollars (release notes).\nSaved effort levels and auto-compact windows from 5.5 do not carry over. Effort starts at medium.\nThe new default Opus requires data retention unless your organisation is confirmed for zero data retention.\nAt the RBI reference rate of 92.3532 INR per US dollar, Opus 5.6 output costs about 1,847 INR per million tokens before tax.\nYour saved Opus 5.5 and Sonnet 5.5 picks migrate to 5.6 automatically. The model IDs you have written into settings files stay as they are, so a pinned ID is not rewritten. Enterprise users are the exception: the migration happens only once an administrator allows it.\nTwo changes are marked as breaking in the release notes. The first is effort. A saved effort level or auto-compact window for 5.5 does not apply to 5.6, so every user starts at medium. The second is the sonnet alias, covered further down.\nThis is a large release. The changelogs.directory tracker counts 160 changes in 2.1.354, including 2 breaking changes and 78 bug fixes. Tesseract's release report records it as the 588th stable release and the 17th in December 2026; the official changelog carries the same entry.\n\n\n\nItem\nBefore (5.5 picks)\nAfter 2.1.354\n\n\n\n\nDefault Opus\nOpus 5.5\nOpus 5.6, $4 / $20 per Mtok\n\n\nDefault Sonnet\nSonnet 5.5\nSonnet 5.6, $2 / $10 per Mtok\n\n\nEffort\nSaved level kept\nMedium, set again with /effort\n\n\n\nAuto-compact window\nSaved value kept\nReset, set again with /autocompact\n\n\n\nEnterprise\n5.5\nStill 5.5 until an admin enables 5.6\n\n\n\nPin these before you run the new version, in this order.\nANTHROPIC_DEFAULT_OPUS_MODEL. Set it to the Opus 5.5 ID if you want to stay put. This is also the documented way to avoid the data retention requirement on the new default Opus.\nEffort. Run /effort and choose a level. Version 2.1.354 also adds a Shift+Up and Shift+Down shortcut that sets effort from the keyboard.\nAuto-compact. Run /autocompact and set your window again, since the 5.5 value is not inherited.\nCLAUDE_CODE_EXTRA_BODY. If it sets thinking to disabled or between_tools, the sonnet alias on 5.6 returns an error. Remove the setting or pin Sonnet 5.5.\nTo roll back during a session, run /model claude-opus-5-5. If you maintain a shared team config, commit the pinned values so one person's upgrade does not change everyone's behaviour. Teams that followed our look at the previous release's stack review and MCP rules will find the same advice applies: treat the settings file as the source of truth, not the default.\nThe release notes give dollar prices only, so the rupee figures below are my own arithmetic, not a vendor price. I used the RBI reference rate for 21 December 2026, which is 1 USD = 92.3532 INR. Where GST applies at 18 percent, I added it on top. Whether your invoice carries GST depends on your billing entity and how the purchase is classified, so check with your finance team.\n\n\n\nModel\nToken type\nUSD per Mtok\nINR per Mtok\nINR with 18% GST\n\n\n\n\nOpus 5.6\nInput\n$4\n369.41\n435.90\n\n\nOpus 5.6\nOutput\n$20\n1,847.06\n2,179.53\n\n\nSonnet 5.6\nInput\n$2\n184.71\n217.95\n\n\nSonnet 5.6\nOutput\n$10\n923.53\n1,089.77\n\n\n\nCard and bank conversion rates differ from the RBI reference rate, so your real charge will vary by a few paise per dollar. As a worked example, a session at half the context window reads 512,000 input tokens and writes 128,000 output tokens on Opus 5.6, which the table's unit prices put at about 189,000 INR before GST and about 223,000 INR with 18 percent GST, using the RBI rate.\nThe same session on Sonnet 5.6 comes to about 118,600 INR before GST by the same RBI rate; session sizes here are illustrative, not measured.\nEnterprise organisations. Opus 5.6 and Sonnet 5.6 are off by default, the default stays 5.5 until an administrator turns them on, and the apps-gateway auto_include_builtin_models setting stays on 5.5 until admins list 5.6.\nOrganisations without confirmed zero data retention. The new default Opus requires data retention, so a team with a no-retention policy should pin Opus 5.5 first and talk to its compliance owner.\nCloud users in uncovered regions. Amazon Bedrock's Mantle endpoint is not supported yet. Bedrock in the EU, Japan and Australia stays on older models, though setting ANTHROPIC_BEDROCK_REGION_PREFIX=global overrides that. Microsoft Foundry's default becomes Sonnet 5.6. Fast mode for Opus 5.6 arrives on Google Cloud's Vertex path, and it runs at double the standard price, so do not enable it casually.\nOne Bedrock side effect is easy to miss. In most regions the sonnet and opusplan aliases move to Sonnet 5.6 (previously 4.5), and on Claude Platform on AWS (previously 4.6). That change turns the to-do list off. Set CLAUDE_CODE_ENABLE_TODO_TOOLS=1 to keep it.\nConnector file transfer. You can send and receive local files via connectors, in the terminal, VS Code and the desktop app; Team and Enterprise owners must opt in.\nsandbox.filesystem.ask. This covers paths a sandboxed command cannot open until you allow them.\nMemory guard. Claude Code warns when MEMORY.md passes 200 lines or 25KB.\nTwo regression fixes. /code-review --base no longer reviews the wrong branch (a regression since 2.1.349), and npm updates no longer fail when the home path contains a backslash (a regression in 2.1.353).\nIf you compare agents across vendors, the Codex CLI 0.179.0 approval fix for WSL, the Copilot CLI 1.0.129 change that turns computer use off by default and the Antigravity CLI comparison on plugins and hooks show how other tools handle similar default changes.\nQ: Is Opus 5.6 the default in Claude Code 2.1.354?\nA: Yes, on most plans and providers; Enterprise keeps Opus 5.5 until an administrator enables 5.6.\nQ: How do I stay on Opus 5.5 after updating?\nA: Set ANTHROPIC_DEFAULT_OPUS_MODEL to the Opus 5.5 ID, or run /model claude-opus-5-5 in a session.\nQ: Why did my effort level reset after the update?\nA: Saved effort levels and auto-compact windows for 5.5 do not carry over; set them again with /effort and /autocompact.\nQ: Why does the sonnet alias return an error?\nA: Sonnet 5.6 fails when CLAUDE_CODE_EXTRA_BODY sets thinking to disabled or between_tools; remove it or pin Sonnet 5.5.\nQ: How much does Opus 5.6 cost in Indian rupees? A: Input is about 369 INR and output about 1,847 INR per million tokens before tax. With 18 percent GST it is about 436 and 2,180 INR, at the RBI reference rate of 92.3532 INR per US dollar.\nQ: Does Opus 5.6 require data retention?\nA: It requires data retention unless your organisation is confirmed for zero data retention; pin Opus 5.5 then.",
+      "publishedAt": "2027-01-02T04:43:03.000Z",
+      "feedName": "Dev.to"
+    },
+    {
+      "id": "09cdec4f0317f53f5e18dc1fd66c1865b99dcddc9ba895ca0237fb41816fda58",
+      "title": "誰でも機械学習モデルを最適化できる「Kiri」CLIとランタイムを公開します",
+      "url": "https://zenn.dev/yieldspace/articles/b8edf85f257309",
+      "description": "はじめに 機械学習モデルを利用していると（グラフィック）メモリを減らしたいと考えることが多いと思います．大抵の場合，公式に配布されている量子化モデルを利用したり，独自に蒸留をする場合が多いと思いますが，1. 量子化モデルは元のアーキテクチャの下限を超えて小さくできない，2. 量子化されたとしてもモデルサ...",
+      "publishedAt": "2027-01-01T12:24:27.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "b8401ab8b60035c4d28d38da6409f4e3a94f30b8ebd57bc8be86abfbbd8a07cd",
+      "title": "身に覚えのないS3の料金増加の原因はDatabricks Free Editionに残した1分ごとの更新だった話",
+      "url": "https://dev.classmethod.jp/articles/databricks-free-edition-s3-cost-increase/",
+      "description": "検証用AWSアカウントのS3料金が急増した原因を調査しました。放置していたDatabricksのストリーミングテーブルが1分ごとに更新され、リージョン間でのアクセスが増加していたことが判明。原因の調べ方と、なぜ12月だけ料金が跳ね上がったのかをまとめます。",
+      "publishedAt": "2027-01-01T09:08:08.000Z",
+      "feedName": "クラスメソッド開発ブログ"
+    },
+    {
+      "id": "e0ca6fb2ed4ceb7873478ecfe20d3c2eb6ac494d5537dd617a0d0e1a090b2a8b",
+      "title": "【Vitest】vi.mockでデータ取得関数をモックしてテストする",
+      "url": "https://qiita.com/hiroshi_buildup/items/c9dd0f6e93bca321282d?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\nReact で作った名刺アプリで、Supabase からデータを取得して表示する画面のテストを書きました。\nそのときに使った Vitest のモックについて、基本的な使い方をまとめます。\n\n問題\n名刺ページ（Cards.tsx）では、URL の ID をもとに ...",
+      "publishedAt": "2027-01-01T08:53:25.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "4c113d259201299b32a027c39ad5c2a6af60082ae55d7f124fb6f266f33ebb80",
+      "title": "【テスト】TypeScriptの環境にJest + React Testing Libraryをインストールする",
+      "url": "https://qiita.com/ryu0947/items/83ea22a34b6a456d823e?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\nTypeScriptの環境にテストツールのJestとReact Testing Libraryをインストールし、環境構築する方法をまとめます。\n\n動作環境\n\nReact ^19.3.1\nTypeScript ~6.0.3\nJest ^30.5.2\nts-jest...",
+      "publishedAt": "2027-01-01T08:22:38.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "b152c1adcd1fe46662d7bc98efd3659a10d6c6d5261efd3c54146463161bb594",
+      "title": "【個人開発】毎朝LINEに英語のニュースが届くアプリ「DailyEnglish」を作りました！【Hono/Cloudflare Workers/D1/Workers AI/Drizzle/LINE Messaging API】",
+      "url": "https://qiita.com/keikeigo/items/3fb9cf2fc4bdb851b4ff?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\nこんにちは！27卒でエンジニアになる大学生です！\n普段はReact, Honoを中心にWeb開発の勉強をしています。\n英語を勉強する時間がなかなか取れないので、毎朝LINEに英語のニュースが届くアプリを作ってみました！\n↓リポジトリ\n\n英語を勉強したいけど...",
+      "publishedAt": "2027-01-01T08:01:25.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "8fa9fc836e94bf4e7894593820ac76d8eb73e7ea070cea7ba56c597d8d672768",
+      "title": "セキュリティ系AIスキルの一覧本2冊をリンク先まで読んで、5本のスキルに作り直した - Qiita",
+      "url": "https://qiita.com/01rabbit/items/7c7e48b517f43945182a",
+      "description": "Deleted articles cannot be recovered. Draft of this article would be also deleted. Are you sure you want to delete this article? Xのタイムラインを眺めていると、セキュリティ向けのAIスキルを大量にまとめた無料の本を紹介する投稿を、ちらほら見かけるようになりました。気になって調べてみると、同じ著者（e...",
+      "publishedAt": "2027-01-01T05:06:30.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "504973ef47e727b37b941be7c27bf11293e54e69cb7c9bb3b6beb29483f80eab",
+      "title": "セキュリティ系AIスキルの一覧本2冊をリンク先まで読んで、5本のスキルに作り直した",
+      "url": "https://qiita.com/01rabbit/items/7c7e48b517f43945182a?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "Xのタイムラインを眺めていると、セキュリティ向けのAIスキルを大量にまとめた無料の本を紹介する投稿を、ちらほら見かけるようになりました。気になって調べてみると、同じ著者（ecapridev氏）の一覧本が2冊ありました。1冊目のThe Hacking Skills Book...",
+      "publishedAt": "2027-01-01T04:51:12.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "5f9c3fd33bb09a33ad2a2a8accd27f82f39457b9458e4af5706010921671254b",
+      "title": "Claude Codeと組み合わせるおすすめツール6選 | Docker",
+      "url": "https://www.docker.com/ja-jp/blog/best-tools-claude-code/",
+      "description": "Claude Codeと組み合わせるのに最適なツールは、分離環境としてのDocker Sandboxes、最新のライブラリドキュメントを取得するContext7、編集のたびに型エラーを検出する公式言語サーバープラグイン、ブラウザーでの確認に使うPlaywright MCP、プルリクエスト用のGitHub CLI、コスト管理用のccusageです。どれも、Claude ...",
+      "publishedAt": "2027-01-01T01:10:06.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "e287a66be18651531808fd61ca1e83cc6578d16d2d369076332a75832bec90fd",
+      "title": "Google、テスト環境への不正アクセスにより「Gemini 4 Hydrogen/Carbon」のソースが窃取される　",
+      "url": "https://internet.watch.impress.co.jp/docs/news/2168816.html",
+      "publishedAt": "2026-12-31T21:51:08.000Z",
+      "feedName": "はてなブックマーク - テクノロジー"
+    },
+    {
+      "id": "6a5f05306cd4bc9f5f1c7de4ee0daed315354279e8a3bcaeb12dc1ca89957277",
+      "title": "Pythonで自動売買ルールを10年分バックテストしたら「ずっと持つ」に勝てなかった｜売買コストとデータ誤りの落とし穴",
+      "url": "https://qiita.com/engineer_sei2220/items/20b3ae9665795d5489c6?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\n「AI や自動売買で、寝ている間に稼げるのでは？」と思い、Python で売買ルールを作って過去データで検証（バックテスト）してみました。\n結論から言うと、試したどのルールも「何もせずずっと持つ（バイ・アンド・ホールド）」に安定して勝てませんでした。\nこの記事で...",
+      "publishedAt": "2026-12-31T13:34:46.000Z",
+      "feedName": "Qiita"
+    },
+    {
+      "id": "d2fe8ef9f46e9d6ed7907afbdd2e32259ec1c60ea86f97241f368767b8308502",
+      "title": "AWSで通知しておくべきセキュリティ設定",
+      "url": "https://zenn.dev/hiyanger/articles/1b07db2e85f6da",
+      "description": "AWSの主要なセキュリティ対策である、Security Hub CSPM、GuardDuty、Inspectorあたりを主軸にSlack通知の設定をします🛡️ Config、GuardDuty、Inspectorの3つを起点に、Security Hubに集約させ、EventBridge、SNS、Amazon Q Developer（旧Chatbot）を経由してSlackに通知させます。 SNS（Amazon Q Developer）はLambdaやStep Functionsでも代用可能です。通知の内容などをカスタマイズしたい場合は検討してみてください。 下記をapplyすることで、環境...",
+      "publishedAt": "2026-12-31T07:29:02.000Z",
+      "feedName": "Zenn"
+    },
+    {
+      "id": "3feb772eacd5407e0b4ecf559db51af757a17eb60290b5307b9d25cae808beea",
+      "title": "Dependabot入門 ― 仕組み・導入方法から運用上の落とし穴まで",
+      "url": "https://qiita.com/poku_log/items/5397ce3a488f5019ffe5?utm_campaign=popular_items&utm_medium=feed&utm_source=popular_items",
+      "description": "はじめに\n\n想定読者\n\nDependabotをこれから導入する方、名前は知っているけれど仕組みはよく知らない方\nDependabotを有効にしたものの、PRの多さや設定に悩んでいる方\nDependabotのPRをGitHub Actionsで自動マージしたいと考えている...",
+      "publishedAt": "2026-12-30T15:22:40.000Z",
+      "feedName": "Qiita"
     }
   ]
 }
